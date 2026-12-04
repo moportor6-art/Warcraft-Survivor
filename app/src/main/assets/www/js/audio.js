@@ -6,7 +6,7 @@ const AUDIO = (() => {
   let ctx = null, sfxG = null, vozG = null;
   const buf = new Map(), cargando = new Map(), ultimo = {};
   let musEl = null, musLista = [], musI = 0, musCual = null, musPrevia = null;
-  let suspendido = false;
+  let suspendido = false, dialogoAct = null, musBaja = false;
 
   function init() {
     if (ctx) { if (ctx.state === 'suspended' && !suspendido) ctx.resume(); return; }
@@ -20,7 +20,7 @@ const AUDIO = (() => {
   }
   function volumen() {
     if (sfxG) { sfxG.gain.value = AJ.sfx ? AJ.volSfx * 0.9 : 0; vozG.gain.value = AJ.sfx ? AJ.volSfx * 1.1 : 0; }
-    if (musEl) { musEl.volume = AJ.musica ? Math.min(1, AJ.volMus * 0.6) : 0; if (!AJ.musica) musEl.pause(); else if (musEl.paused && musCual && !suspendido) musEl.play().catch(() => {}); }
+    if (musEl) { musEl.volume = AJ.musica ? Math.min(1, AJ.volMus * 0.6) * (musBaja ? 0.3 : 1) : 0; if (!AJ.musica) musEl.pause(); else if (musEl.paused && musCual && !suspendido) musEl.play().catch(() => {}); }
   }
   function cargar(f) {
     if (!ctx || buf.has(f) || cargando.has(f)) return;
@@ -88,10 +88,37 @@ const AUDIO = (() => {
     if (cual) { if (musCual !== cual) { musPrevia = musPrevia || musCual; musicaInicia(cual); } }
     else if (musPrevia) { const p = musPrevia; musPrevia = null; musicaInicia(p); }
   }
+  // Diálogo de una cinemática: suena entero (sin variar el tono) y avisa al terminar. Devuelve false si no puede sonar.
+  function dialogo(f, alTerminar) {
+    dialogoPara();
+    if (!ctx || !AJ.sfx) return false;
+    const yo = { fin: alTerminar, src: null, parado: false };
+    dialogoAct = yo;
+    const tocarBuf = b => {
+      if (yo.parado || dialogoAct !== yo) return;
+      if (!b) { const f2 = yo.fin; yo.fin = null; f2 && f2(); return; }
+      const s = ctx.createBufferSource(); s.buffer = b; s.connect(vozG);
+      s.onended = () => { if (dialogoAct === yo) dialogoAct = null; const f2 = yo.fin; yo.fin = null; if (!yo.parado && f2) f2(); };
+      yo.src = s; s.start();
+    };
+    const ruta = 'cine/' + f + '.ogg';
+    if (buf.has(ruta)) tocarBuf(buf.get(ruta));
+    else fetch('assets/audio/' + ruta).then(r => r.ok ? r.arrayBuffer() : null).then(b => b && ctx.decodeAudioData(b)).then(a => { if (a) buf.set(ruta, a); tocarBuf(a || null); }).catch(() => tocarBuf(null));
+    return true;
+  }
+  function dialogoPara() {
+    if (!dialogoAct) return;
+    const d = dialogoAct; dialogoAct = null; d.parado = true; d.fin = null;
+    try { d.src && d.src.stop(); } catch (e) { /* ya paró */ }
+  }
+  function soltarDialogos() { for (const k of [...buf.keys()]) if (k.startsWith('cine/')) buf.delete(k); }
+  function precargarDialogos(lista) { if (ctx) for (const f of lista) { const r = 'cine/' + f + '.ogg'; if (!buf.has(r)) cargar(r); } }
+  // Música más baja mientras hablan los personajes
+  function musicaBaja(si) { musBaja = si; volumen(); }
   function silencio(si) {
     suspendido = si;
     if (ctx) { if (si) ctx.suspend(); else ctx.resume(); }
     if (musEl) { if (si) musEl.pause(); else if (AJ.musica && musCual) musEl.play().catch(() => {}); }
   }
-  return { init, sfx, hab, muerte, voz, precargar, volumen, musicaInicia, musicaPara, musicaJefe, silencio, get ctx() { return ctx; } };
+  return { init, sfx, hab, muerte, voz, precargar, volumen, musicaInicia, musicaPara, musicaJefe, silencio, dialogo, dialogoPara, precargarDialogos, soltarDialogos, musicaBaja, get ctx() { return ctx; } };
 })();

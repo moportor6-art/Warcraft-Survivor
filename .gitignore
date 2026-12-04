@@ -8,3 +8,4 @@ capturas/
 *.part
 __pycache__/
 app/src/main/assets/contenido-base.json
+tools/render/viewer.min.js

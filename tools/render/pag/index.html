@@ -104,7 +104,7 @@ window.hoja = async (ruta, color, filtro) => {
   if (r.error) return r;
   inst.setTeamColor(color);
   const gl = viewer.gl;
-  const seqs = modelo.sequences.map((s, i) => ({ i, n: s.name, a: s.interval[0], b: s.interval[1] })).filter(s => util(s.n) && (!filtro || new RegExp(filtro, 'i').test(s.n)));
+  const seqs = modelo.sequences.map((s, i) => ({ i, n: s.name, a: s.interval[0], b: s.interval[1] })).filter(s => filtro ? new RegExp(filtro, 'i').test(s.n) : util(s.n));
   // quitar repetidas con el mismo nombre
   const vistos = new Set(); const lista = [];
   for (const s of seqs) { const k = s.n.toLowerCase().trim(); if (vistos.has(k)) continue; vistos.add(k); lista.push(s); }

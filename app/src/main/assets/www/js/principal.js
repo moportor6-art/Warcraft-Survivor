@@ -18,6 +18,7 @@ function bucle(ahora) {
   const dt = Math.min(0.05, acumulado / 1000);
   acumulado = lim ? acumulado % lim : 0;
   if (!G) return;
+  if (CINE.activa()) { CINE.actualizar(dt); if (CINE.activa()) { CINE.dibujar(); return; } }
   if (!G.pausa && !G.fin) actualizar(dt);
   dibujar();
 }
@@ -25,6 +26,7 @@ requestAnimationFrame(bucle);
 
 // Botón atrás de Android: en partida pausa; en una ventana la cierra; en el menú, pregunta si salir
 window.psBack = () => {
+  if (CINE.activa()) { CINE.saltar(); return 'ok'; }
   if (G && !G.fin) {
     if (G.modal === 'pausa') { UI.botonPausa(); return 'ok'; }
     if (!G.modal) { UI.botonPausa(); return 'ok'; }

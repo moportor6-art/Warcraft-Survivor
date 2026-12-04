@@ -5,6 +5,8 @@ Survivor tipo Vampire Survivors con los héroes de Warcraft III (uso personal). 
 - **8 unidades básicas y 23 héroes** con sus habilidades de Warcraft III adaptadas a disparo automático, definitivas desde nivel 6,
   rasgos prestados para los que flojean y **rutas de destino** (Arthas: Luz o Frostmourne → Rey Exánime; Grom: sangre de
   Mannoroth → Redención; Illidan: Cráneo de Gul'dan; Kael'thas: magia vil) y evoluciones (Kel'Thuzad, Sylvanas).
+- **Cinemáticas de destino** con los modelos y los diálogos originales en español (de la campaña y de las películas): Frostmourne,
+  la sangre de Mannoroth y la redención de Grom, el Cráneo de Gul'dan, el pacto de Kael'thas, el Pozo del Sol, la caída de Sylvanas y el Trono Helado.
 - **Modelos y animaciones originales** de Warcraft III 1.31 renderizados a sprites en 5 direcciones (el oeste se espeja):
   caminar, todas las variantes de ataque y de hechizo, canalizar, muerte, victoria y formas alternativas (Metamorfosis, Avatar…).
 - **Mapas originales de la campaña** horneados con su terreno, acantilados, agua, árboles y edificios, y su rejilla de paso
@@ -17,6 +19,7 @@ Survivor tipo Vampire Survivors con los héroes de Warcraft III (uso personal). 
 ## Herramientas (`tools/`)
 - `casc.py`: lee el almacenamiento CASC de Warcraft III 1.31 (`casc.py <juego> sacar <salida> <regex>`).
 - `render/hacer_sprites.cjs`: renderiza los `.mdx` a hojas webp (`assets/sprites/<id>/aN.webp` + `js/sprites-datos.js`).
+- `cinematicas.py`: saca los diálogos en español y los trozos de las películas para las cinemáticas (`assets/audio/cine/`).
 - `render/hacer_mapas.cjs`: hornea los mapas (`assets/mapas/<id>/i_j.webp` + `js/mapas-datos.js`).
 
 Warcraft III y sus personajes son de Blizzard Entertainment. Proyecto de fans sin fines de lucro.

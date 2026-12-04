@@ -6,7 +6,7 @@ const PERFIL = leer(CLAVE_PERFIL, {
   oro: 0, pjs: {}, mejoras: {}, mapas: { lordaeron: true }, ganados: {}, records: {}, partidas: 0, muertes: 0, matados: 0, ultimoPj: 'soldado', ultimoMapa: 'lordaeron', modo: 'normal',
 });
 const AJ = leer(CLAVE_AJ, {
-  sfx: true, musica: true, volSfx: 0.8, volMus: 0.6, fps: 0, numeros: true, vibrar: true, autoUlt: false, zoom: 1, sombras: true, joyFijo: false,
+  sfx: true, musica: true, volSfx: 0.8, volMus: 0.6, fps: 0, numeros: true, vibrar: true, autoUlt: false, zoom: 1, sombras: true, joyFijo: false, cine: true,
 });
 function guardarPerfil() { try { localStorage.setItem(CLAVE_PERFIL, JSON.stringify(PERFIL)); } catch (e) { /* lleno */ } }
 function guardarAjustes() { try { localStorage.setItem(CLAVE_AJ, JSON.stringify(AJ)); } catch (e) { /* lleno */ } }

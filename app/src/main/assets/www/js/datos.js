@@ -265,6 +265,7 @@ const INVOC = {
 // kit: [ataque, habilidad, habilidad, habilidad] (las de su juego) · ult: definitiva (héroes, desde nivel 6)
 // rasgo: pasiva prestada de otro héroe para equilibrar a los que lo tienen difícil en un survivor
 // destino: rutas a elegir (o evolución automática si solo hay una) según la historia del héroe
+// cine: cinemática de cine.js que se juega antes de elegir (destino), tras elegir (opción) o al llegar (etapa2)
 const PJ = {
   // ═══ Unidades básicas (gratis) ═══
   soldado:   { n: 'Soldado', sub: 'Infantería de la Alianza', raza: 'humano', tipo: 'unidad', vida: 140, vel: 150, arm: 2, kit: ['espadazo', 'defensa', 'golpe_escudo'], look: 'soldado', d: 'Aguanta como nadie. Ideal para empezar.' },
@@ -280,35 +281,35 @@ const PJ = {
   arthas: { n: 'Arthas', sub: 'Príncipe de Lordaeron · Paladín', raza: 'humano', tipo: 'heroe', precio: 0, vida: 150, vel: 150, arm: 3,
     kit: ['martillo_luz', 'luz_sagrada', 'escudo_divino', 'aura_devocion'], ult: 'resurreccion', look: 'arthas_paladin',
     d: 'Empieza como paladín. A nivel 10 decide su destino: la Luz o Frostmourne.',
-    destino: { nivel: 10, titulo: 'Frostmourne te llama', texto: 'En Rasganorte, la espada rúnica espera. Tus hombres están cansados y el enemigo no muere...',
+    destino: { nivel: 10, cine: 'arthas', titulo: 'Frostmourne te llama', texto: 'En Rasganorte, la espada rúnica espera. Tus hombres están cansados y el enemigo no muere...',
       opciones: [
         { id: 'luz', n: 'Seguir la Luz', sub: 'Paladín Supremo', d: 'Rechazas la espada. Luz Sagrada se vuelve Nova Sagrada, ganas Martillo de Justicia, más armadura y más vida.',
-          look: 'arthas_supremo', cambia: { luz_sagrada: 'nova_sagrada' }, agrega: ['martillo_justicia'], stats: { arm: 3, vida: 40 }, titulo: 'Arthas, Paladín Supremo' },
+          look: 'arthas_supremo', cine: 'arthas_luz', cambia: { luz_sagrada: 'nova_sagrada' }, agrega: ['martillo_justicia'], stats: { arm: 3, vida: 40 }, titulo: 'Arthas, Paladín Supremo' },
         { id: 'muerte', n: 'Tomar Frostmourne', sub: 'Caballero de la Muerte', d: 'La espada te consume: Espiral de la Muerte, Pacto de Muerte, Aura Profana, Ataque Hendiente y Animar Muertos. Más daño, menos cura.',
-          look: 'arthas_dk', cambia: { martillo_luz: 'frostmourne', luz_sagrada: 'espiral_muerte', escudo_divino: 'pacto_muerte', aura_devocion: 'aura_profana' }, agrega: ['hendiente'], ult: 'animar_muertos', stats: { dano: 0.2, arm: -1 }, titulo: 'Arthas, Caballero de la Muerte' },
+          look: 'arthas_dk', cine: 'arthas_muerte', cambia: { martillo_luz: 'frostmourne', luz_sagrada: 'espiral_muerte', escudo_divino: 'pacto_muerte', aura_devocion: 'aura_profana' }, agrega: ['hendiente'], ult: 'animar_muertos', stats: { dano: 0.2, arm: -1 }, titulo: 'Arthas, Caballero de la Muerte' },
       ],
-      etapa2: { nivel: 20, de: 'muerte', n: 'El Rey Exánime', d: 'Te fundes con el Trono Helado: Aura de Escarcha y Frostmourne roba las almas de los caídos.', look: 'rey_exanime', agrega: ['aura_escarcha', 'roba_almas'], stats: { vida: 80, dano: 0.15 }, titulo: 'Arthas, el Rey Exánime' } } },
+      etapa2: { nivel: 20, de: 'muerte', cine: 'arthas_rey', n: 'El Rey Exánime', d: 'Te fundes con el Trono Helado: Aura de Escarcha y Frostmourne roba las almas de los caídos.', look: 'rey_exanime', agrega: ['aura_escarcha', 'roba_almas'], stats: { vida: 80, dano: 0.15 }, titulo: 'Arthas, el Rey Exánime' } } },
   jaina: { n: 'Jaina', sub: 'Archimaga de Dalaran', raza: 'humano', tipo: 'heroe', precio: 300, vida: 95, vel: 150, arm: 0,
     kit: ['arcano', 'ventisca', 'elemental_agua', 'aura_brillo'], ult: 'tele_masivo', look: 'jaina', d: 'Ventiscas y elementales de agua.' },
   muradin: { n: 'Muradin', sub: 'Rey de la Montaña', raza: 'humano', tipo: 'heroe', precio: 350, vida: 165, vel: 140, arm: 3,
     kit: ['martillo_enano', 'martillo_tormenta', 'atronar', 'golpe_aturdidor'], ult: 'avatar', look: 'muradin', d: 'Martillos, aturdimientos y forma de Avatar.' },
   kael: { n: 'Kael\'thas', sub: 'Mago de Sangre', raza: 'humano', tipo: 'heroe', precio: 450, vida: 100, vel: 150, arm: 0,
     kit: ['bola_fuego', 'ataque_llamas', 'destierro', 'sifon'], ult: 'fenix', look: 'kael', d: 'Fuego y magia de sangre. A nivel 10 elige: magia vil o Quel\'Thalas.',
-    destino: { nivel: 10, titulo: 'El hambre de magia', texto: 'Tu pueblo sufre sin el Pozo del Sol. Illidan te ofrece el poder vil...',
+    destino: { nivel: 10, cine: 'kael', titulo: 'El hambre de magia', texto: 'Tu pueblo sufre sin el Pozo del Sol. Illidan te ofrece el poder vil...',
       opciones: [
-        { id: 'vil', n: 'Aceptar la magia vil', sub: 'Príncipe Vil', d: 'Ataque de Llamas se vuelve Llamas Viles; el sifón cura más. Pierdes vida máxima.', look: 'kael_vil', cambia: { ataque_llamas: 'llamas_viles' }, stats: { dano: 0.2, vida: -20, robo: 0.03 }, titulo: 'Kael\'thas, Príncipe Vil' },
+        { id: 'vil', n: 'Aceptar la magia vil', sub: 'Príncipe Vil', d: 'Ataque de Llamas se vuelve Llamas Viles; el sifón cura más. Pierdes vida máxima.', look: 'kael_vil', cine: 'kael_vil', cambia: { ataque_llamas: 'llamas_viles' }, stats: { dano: 0.2, vida: -20, robo: 0.03 }, titulo: 'Kael\'thas, Príncipe Vil' },
         { id: 'fiel', n: 'Fiel a Quel\'Thalas', sub: 'Guardián del Fénix', d: 'Más área, recarga y vida.', look: 'kael', stats: { area: 0.25, cd: 0.1, vida: 30 }, titulo: 'Kael\'thas, Guardián del Sol' },
       ] } },
 
   // ═══ Héroes de la Horda ═══
   grom: { n: 'Grom', sub: 'Maestro de Espadas', raza: 'orco', tipo: 'heroe', precio: 300, vida: 130, vel: 160, arm: 1,
     kit: ['espada_orca', 'imagen_reflejada', 'golpe_critico', 'viento_veloz'], ult: 'torbellino', look: 'grom', d: 'Críticos y torbellino. A nivel 10, Mannoroth le ofrece su sangre.',
-    destino: { nivel: 10, titulo: 'La sangre de Mannoroth', texto: 'En Vallefresno, el foso de sangre demoníaca brilla. Tus guerreros están agotados...',
+    destino: { nivel: 10, cine: 'grom', titulo: 'La sangre de Mannoroth', texto: 'En Vallefresno, el foso de sangre demoníaca brilla. Tus guerreros están agotados...',
       opciones: [
-        { id: 'beber', n: 'Beber la sangre', sub: 'Berserker demoníaco', d: 'Mucho más daño y Torbellino Sangriento, pero menos armadura. A nivel 20 llega la redención.', look: 'grom_sangre', agrega: ['sangre_mannoroth'], ult: 'torbellino_llamas', stats: { dano: 0.25, arm: -2 }, titulo: 'Grom, Hijo de la Sangre' },
+        { id: 'beber', n: 'Beber la sangre', sub: 'Berserker demoníaco', d: 'Mucho más daño y Torbellino Sangriento, pero menos armadura. A nivel 20 llega la redención.', look: 'grom_sangre', cine: 'grom_beber', agrega: ['sangre_mannoroth'], ult: 'torbellino_llamas', stats: { dano: 0.25, arm: -2 }, titulo: 'Grom, Hijo de la Sangre' },
         { id: 'honor', n: 'Rechazar la sangre', sub: 'Espadachín de honor', d: 'Más crítico, evasión y velocidad.', look: 'grom', stats: { crit: 0.08, eva: 0.06, vel: 0.08 }, titulo: 'Grom, Espada de Honor' },
       ],
-      etapa2: { nivel: 20, de: 'beber', n: 'Redención', d: 'Matas a Mannoroth y liberas a la Horda: ganas Grito de Libertad.', look: 'grom', agrega: ['grito_libertad'], stats: { arm: 3, vida: 60 }, titulo: 'Grom Hellscream, el Libertador' } } },
+      etapa2: { nivel: 20, de: 'beber', cine: 'grom_redencion', n: 'Redención', d: 'Matas a Mannoroth y liberas a la Horda: ganas Grito de Libertad.', look: 'grom', agrega: ['grito_libertad'], stats: { arm: 3, vida: 60 }, titulo: 'Grom Hellscream, el Libertador' } } },
   thrall: { n: 'Thrall', sub: 'Vidente', raza: 'orco', tipo: 'heroe', precio: 350, vida: 115, vel: 150, arm: 1,
     kit: ['rayo', 'cadena_relampagos', 'espiritu_lobo', 'vision_lejana'], ult: 'terremoto', look: 'thrall', d: 'Relámpagos, lobos y terremotos.' },
   cairne: { n: 'Cairne', sub: 'Jefe Tauren', raza: 'orco', tipo: 'heroe', precio: 400, vida: 190, vel: 140, arm: 2,
@@ -319,7 +320,7 @@ const PJ = {
   // ═══ Héroes de la Plaga ═══
   kelthuzad: { n: 'Kel\'Thuzad', sub: 'Nigromante → Liche', raza: 'nomuerto', tipo: 'heroe', precio: 350, vida: 100, vel: 145, arm: 1,
     kit: ['rayo_escarcha', 'nova_escarcha', 'armadura_escarcha', 'ritual_oscuro'], ult: 'muerte_descomposicion', look: 'kelthuzad_vivo', d: 'Hielo y muerte. A nivel 10 renace como Liche.',
-    destino: { nivel: 10, titulo: 'El Pozo del Sol', texto: 'Arthas sumerge tus restos en el Pozo del Sol. Vuelves... como algo más.',
+    destino: { nivel: 10, cine: 'kelthuzad', titulo: 'El Pozo del Sol', texto: 'Arthas sumerge tus restos en el Pozo del Sol. Vuelves... como algo más.',
       opciones: [ { id: 'liche', n: 'Renacer como Liche', sub: 'Liche', d: 'Más vida, más armadura y novas más grandes.', look: 'kelthuzad', stats: { vida: 60, arm: 2, area: 0.2 }, titulo: 'Kel\'Thuzad, el Liche' } ] } },
   tichondrius: { n: 'Tichondrius', sub: 'Señor del Terror', raza: 'nomuerto', tipo: 'heroe', precio: 400, vida: 125, vel: 150, arm: 1,
     kit: ['garras_terror', 'enjambre_carronero', 'sueno', 'aura_vampirica'], ult: 'infernal', look: 'tichondrius', d: 'Vampirismo y un Infernal.' },
@@ -327,16 +328,16 @@ const PJ = {
     kit: ['pinzas', 'empalar', 'caparazon', 'escarabajos'], ult: 'langostas', look: 'anubarak', d: 'Púas, escarabajos y un enjambre de langostas.' },
   sylvanas: { n: 'Sylvanas', sub: 'Forestal → Alma en Pena', raza: 'nomuerto', tipo: 'heroe', precio: 500, vida: 105, vel: 160, arm: 0,
     kit: ['flecha_forestal', 'flecha_penetrante', 'lamento', 'silencio'], ult: 'encanto', look: 'sylvanas_viva', d: 'Muere a nivel 10 y vuelve como banshee; a nivel 20, Reina Alma en Pena.',
-    destino: { nivel: 10, titulo: 'La caída de Quel\'Thalas', texto: 'Arthas te arranca el alma y te convierte en banshee...',
+    destino: { nivel: 10, cine: 'sylvanas', titulo: 'La caída de Quel\'Thalas', texto: 'Arthas te arranca el alma y te convierte en banshee...',
       opciones: [ { id: 'banshee', n: 'Alma en Pena', sub: 'Banshee', d: 'Te vuelves etérea: más evasión y Flecha Negra.', look: 'sylvanas_banshee', agrega: ['flecha_negra'], stats: { eva: 0.08 }, titulo: 'Sylvanas, Alma en Pena' } ],
-      etapa2: { nivel: 20, de: 'banshee', n: 'Reina Alma en Pena', d: 'Recuperas tu cuerpo y te liberas del Rey Exánime: Exploradora Oscura.', look: 'sylvanas_oscura', stats: { dano: 0.2, vida: 50, proy: 1 }, titulo: 'Sylvanas, la Reina Alma en Pena' } } },
+      etapa2: { nivel: 20, de: 'banshee', cine: 'sylvanas_reina', n: 'Reina Alma en Pena', d: 'Recuperas tu cuerpo y te liberas del Rey Exánime: Exploradora Oscura.', look: 'sylvanas_oscura', stats: { dano: 0.2, vida: 50, proy: 1 }, titulo: 'Sylvanas, la Reina Alma en Pena' } } },
 
   // ═══ Héroes de los Elfos de la Noche ═══
   illidan: { n: 'Illidan', sub: 'Cazador de Demonios', raza: 'elfo', tipo: 'heroe', precio: 450, vida: 130, vel: 165, arm: 1,
     kit: ['gujas', 'quemadura_mana', 'inmolacion', 'evasion'], ult: 'metamorfosis', look: 'illidan', d: 'Ágil e inmolante. A nivel 10, el Cráneo de Gul\'dan.',
-    destino: { nivel: 10, titulo: 'El Cráneo de Gul\'dan', texto: 'El cráneo susurra. Con su poder podrías destruir a la Legión... o convertirte en ella.',
+    destino: { nivel: 10, cine: 'illidan', titulo: 'El Cráneo de Gul\'dan', texto: 'El cráneo susurra. Con su poder podrías destruir a la Legión... o convertirte en ella.',
       opciones: [
-        { id: 'craneo', n: 'Consumir el Cráneo', sub: 'Forma demoníaca', d: 'Te vuelves demonio para siempre: Forma Demoníaca (más vida y daño) y todo tu fuego abarca más área.', look: 'illidan_demonio', agrega: ['forma_demonio'], stats: { area: 0.2, eva: -0.03 }, titulo: 'Illidan, el Traidor' },
+        { id: 'craneo', n: 'Consumir el Cráneo', sub: 'Forma demoníaca', d: 'Te vuelves demonio para siempre: Forma Demoníaca (más vida y daño) y todo tu fuego abarca más área.', look: 'illidan_demonio', cine: 'illidan_craneo', agrega: ['forma_demonio'], stats: { area: 0.2, eva: -0.03 }, titulo: 'Illidan, el Traidor' },
         { id: 'juramento', n: 'Mantener el juramento', sub: 'Cazador de Demonios', d: 'Fiel a tu juramento: más evasión, velocidad y recarga.', look: 'illidan', agrega: ['juramento'], stats: { cd: 0.08 }, titulo: 'Illidan, el Cazador' },
       ] } },
   tyrande: { n: 'Tyrande', sub: 'Sacerdotisa de la Luna', raza: 'elfo', tipo: 'heroe', precio: 350, vida: 110, vel: 155, arm: 1,

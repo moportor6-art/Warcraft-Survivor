@@ -149,7 +149,7 @@ const UI = (() => {
     volverOpciones = desde || 'menu';
     pantalla('opciones');
     $('op-sfx').checked = AJ.sfx; $('op-mus').checked = AJ.musica; $('op-volsfx').value = AJ.volSfx; $('op-volmus').value = AJ.volMus;
-    $('op-num').checked = AJ.numeros; $('op-autoult').checked = AJ.autoUlt; $('op-vib').checked = AJ.vibrar; $('op-joy').checked = AJ.joyFijo;
+    $('op-num').checked = AJ.numeros; $('op-autoult').checked = AJ.autoUlt; $('op-vib').checked = AJ.vibrar; $('op-joy').checked = AJ.joyFijo; $('op-cine').checked = AJ.cine !== false;
     $('op-sombras').checked = AJ.sombras; $('op-zoom').value = String(AJ.zoom); $('op-fps').value = String(AJ.fps);
     let info = {};
     try { info = NATIVO ? JSON.parse(NATIVO.updInfo()) : {}; } catch (e) { info = {}; }
@@ -158,7 +158,7 @@ const UI = (() => {
   }
   function guardarOpciones() {
     AJ.sfx = $('op-sfx').checked; AJ.musica = $('op-mus').checked; AJ.volSfx = +$('op-volsfx').value; AJ.volMus = +$('op-volmus').value;
-    AJ.numeros = $('op-num').checked; AJ.autoUlt = $('op-autoult').checked; AJ.vibrar = $('op-vib').checked; AJ.joyFijo = $('op-joy').checked;
+    AJ.numeros = $('op-num').checked; AJ.autoUlt = $('op-autoult').checked; AJ.vibrar = $('op-vib').checked; AJ.joyFijo = $('op-joy').checked; AJ.cine = $('op-cine').checked;
     AJ.sombras = $('op-sombras').checked; AJ.zoom = +$('op-zoom').value; AJ.fps = +$('op-fps').value;
     guardarAjustes(); AUDIO.volumen(); ajustarPantalla(); aplicarFps();
   }
@@ -195,7 +195,7 @@ const UI = (() => {
       const cv2 = document.createElement('canvas'); cv2.width = cv2.height = 160;
       b.appendChild(cv2);
       b.insertAdjacentHTML('beforeend', `<b>${o.n}</b><span class="tag">${o.sub}</span><span>${o.d}</span>`);
-      b.onclick = () => { cerrarModal('destino'); aplicarDestino(o); };
+      b.onclick = () => { cerrarModal('destino'); elegirDestino(o); };
       c.appendChild(b);
       ARTE.retrato(cv2, o.look || G.p.look);
     }
@@ -241,9 +241,11 @@ const UI = (() => {
     $('notas-texto').innerHTML = `
       <h3>Cómo se juega</h3>
       <p>Mueve con el dedo en cualquier parte de la pantalla (o WASD / mando). Tus ataques y habilidades se lanzan solos. Al subir de nivel eliges entre 3 mejoras: habilidades de tu propio personaje u objetos. Desde nivel ${NIVEL_ULT} aparece la <b>definitiva</b>: se usa con el botón ★ cuando está cargada.</p>
-      <p>Algunos héroes tienen <b>destino</b>: al nivel 10 eliges su camino (Arthas: la Luz o Frostmourne; Grom: beber o no la sangre de Mannoroth; Illidan: el Cráneo de Gul'dan; Kael'thas: la magia vil). Otros evolucionan solos (Kel'Thuzad, Sylvanas).</p>
+      <p>Algunos héroes tienen <b>destino</b>: al nivel 10 eliges su camino (Arthas: la Luz o Frostmourne; Grom: beber o no la sangre de Mannoroth; Illidan: el Cráneo de Gul'dan; Kael'thas: la magia vil). Otros evolucionan solos (Kel'Thuzad, Sylvanas). Cada destino llega con su <b>cinemática</b> y los diálogos originales en español (toca la pantalla para pasar de frase; se pueden saltar o apagar en Opciones).</p>
       <p>Al ganar un mapa puedes <b>seguir luchando</b>: los enemigos se vuelven más duros y al minuto 30 llega un jefe secreto…</p>
       <p>Los élites (brillo dorado) y los jefes sueltan cofres. Cada mapa dura 15 minutos y termina con un jefe; ganarlo abre el siguiente, más difícil. El oro sirve para desbloquear héroes y comprar mejoras en el Altar.</p>
+      <h3>Versión 0.3</h3>
+      <p>Cinemáticas de destino con los modelos y los diálogos originales: Arthas ante Frostmourne (y el Trono Helado), Grom y la sangre de Mannoroth (y su redención), Illidan y el Cráneo de Gul'dan, Kael'thas e Illidan, el renacer de Kel'Thuzad en el Pozo del Sol y la caída de Sylvanas (y su libertad).</p>
       <h3>Versión 0.1</h3>
       <p>8 unidades básicas, 23 héroes con sus habilidades de Warcraft III adaptadas, rutas de destino, 14 objetos, 12 mejoras permanentes, 5 mapas (Fácil → Infierno) con 15 jefes, modo Infinito y actualizador dentro de la app.</p>
       <p>Personajes, enemigos y jefes con los modelos y animaciones originales de Warcraft III 1.31 (renderizados en 5 direcciones). Mapas originales de la campaña (Human01, Human06, Orc07, Human09 y NightElf07) con su terreno, árboles y edificios. Música, efectos y voces en español originales del juego.</p>
@@ -261,7 +263,7 @@ const UI = (() => {
   $('btn-creditos').onclick = notas;
   $('notas-volver').onclick = menu;
   $('op-volver').onclick = () => { guardarOpciones(); if (volverOpciones === 'pausa' && G) { pantalla(null); G.modal = null; botonPausa(); } else menu(); };
-  for (const id of ['op-sfx', 'op-mus', 'op-volsfx', 'op-volmus', 'op-num', 'op-autoult', 'op-vib', 'op-joy', 'op-sombras', 'op-zoom', 'op-fps']) $(id).onchange = guardarOpciones;
+  for (const id of ['op-sfx', 'op-mus', 'op-volsfx', 'op-volmus', 'op-num', 'op-autoult', 'op-vib', 'op-joy', 'op-cine', 'op-sombras', 'op-zoom', 'op-fps']) $(id).onchange = guardarOpciones;
   $('op-buscar').onclick = () => NATIVO && NATIVO.updCheck();
   $('op-reset').onclick = () => NATIVO && NATIVO.updReset();
   $('op-borrar').onclick = () => { if (confirm('¿Borrar todo el progreso (oro, héroes, mejoras y récords)?')) { localStorage.removeItem(CLAVE_PERFIL); location.reload(); } };

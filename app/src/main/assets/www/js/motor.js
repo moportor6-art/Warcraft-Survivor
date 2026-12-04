@@ -111,6 +111,7 @@ function nuevaPartida(pjId, mapaIdx, modo) {
   AUDIO.precargar(looksMapa, d.kit.concat(d.ult || [], d.rasgo || []));
   setTimeout(() => { if (G && G.p.pj === pjId) AUDIO.voz(d.look, 'listo') || AUDIO.voz(d.look, 'si'); }, 700);
   for (let i = 0; i < 8; i++) generarEnemigo();
+  if (AJ.cine !== false) CINE.precargar(escenasDe(pjId));
   AUDIO.musicaInicia(mapa.id);
   return G;
 }
@@ -487,15 +488,32 @@ function revisarDestino() {
   const p = G.p, ds = PJ[p.pj].destino;
   if (!ds) return false;
   if (!p.destino && p.nivel >= ds.nivel) {
-    if (ds.opciones.length === 1) { aplicarDestino(ds.opciones[0]); return false; }
+    // cinemática de destino (si está activada): luego la ventana para elegir, o la evolución si solo hay una
+    const cine = ds.cine && CINE.puede(ds.cine);
+    if (ds.opciones.length === 1) {
+      if (cine) { CINE.reproducir(ds.cine, () => aplicarDestino(ds.opciones[0])); return true; }
+      aplicarDestino(ds.opciones[0]); return false;
+    }
+    if (cine) { CINE.reproducir(ds.cine, () => UI.mostrarDestino(ds)); return true; }
     UI.mostrarDestino(ds);
     return true;
   }
   if (ds.etapa2 && p.destino === ds.etapa2.de && p.etapa < 2 && p.nivel >= ds.etapa2.nivel) {
+    if (ds.etapa2.cine && CINE.puede(ds.etapa2.cine)) { CINE.reproducir(ds.etapa2.cine, () => aplicarEtapa(ds.etapa2, 2)); return true; }
     aplicarEtapa(ds.etapa2, 2);
     return false;
   }
   return false;
+}
+// La opción elegida en la ventana de destino: su desenlace (si tiene) y luego el cambio
+function elegirDestino(op) {
+  if (op.cine && CINE.puede(op.cine)) CINE.reproducir(op.cine, () => aplicarDestino(op));
+  else aplicarDestino(op);
+}
+// Escenas de un personaje (para precargarlas al empezar la partida)
+function escenasDe(pj) {
+  const ds = PJ[pj].destino; if (!ds) return [];
+  return [ds.cine, ...ds.opciones.map(o => o.cine), ds.etapa2 && ds.etapa2.cine].filter(Boolean);
 }
 function aplicarDestino(op) {
   const p = G.p;

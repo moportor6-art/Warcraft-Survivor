@@ -55,6 +55,11 @@ const LISTA = {
   engendro: ['Units/Creeps/LavaSpawn/LavaSpawn.mdx', T], arquero_esq: ['Units/Creeps/SkeletonArcher/SkeletonArcher.mdx', U], alma: ['Units/Undead/Shade/Shade.mdx', U],
   // la oveja
   oveja: ['Units/Critters/Sheep/Sheep.mdx', EN], oveja_voladora: ['Units/Critters/FlyingSheep/FlyingSheep.mdx', EN],
+  // cinemáticas de destino (personajes y objetos de escena; el 3.er dato filtra las animaciones)
+  medico_brujo: ['Units/Orc/WitchDoctor/WitchDoctor.mdx', O],
+  frostmourne: ['Buildings/Other/Frostmourne/Frostmourne.mdx', EN, '^stand third$|^death$'],
+  fuente_sangre: ['Buildings/Other/FountainOfLifeBlood/FountainOfLifeBlood.mdx', EN, '^stand$'],
+  pozo_sol: ['Doodads/Cinematic/SunWell/SunWell.mdx', EN, '^stand'],
 };
 srv(8766, async () => {
   const out = path.join(WWW, 'assets/sprites'); fs.mkdirSync(out, { recursive: true });
@@ -67,9 +72,9 @@ srv(8766, async () => {
   await p.goto('http://127.0.0.1:8766/'); await p.waitForFunction(() => window.listo);
   const ids = SOLO.length ? SOLO : Object.keys(LISTA);
   for (const id of ids) {
-    const [ruta, color] = LISTA[id];
+    const [ruta, color, filtro] = LISTA[id];
     const t0 = Date.now();
-    const r = await p.evaluate(([ruta, color]) => hoja(ruta, color), [ruta, color]);
+    const r = await p.evaluate(([ruta, color, filtro]) => hoja(ruta, color, filtro), [ruta, color, filtro]);
     if (r.error || !r.anims.length) { console.log('✗', id, r.error, (r.errores || []).slice(0, 3)); continue; }
     const dir = path.join(out, id); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
     const anims = {}; let kb = 0;

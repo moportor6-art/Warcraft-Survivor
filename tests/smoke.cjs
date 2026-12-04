@@ -56,7 +56,7 @@ async function main() {
   await shot('4-kit');
   // destinos: cada opción de cada héroe (y su etapa 2)
   const dest = await page.evaluate(async () => {
-    const out = [];
+    const out = []; AJ.cine = false;   // aquí se prueban los cambios; las cinemáticas, más abajo
     for (const [id, d] of Object.entries(PJ)) {
       if (!d.destino) continue;
       for (const op of d.destino.opciones) {
@@ -72,21 +72,51 @@ async function main() {
         out.push(id + '/' + op.id + ':' + G.p.look + ':' + (G.p.etapa));
       }
     }
+    AJ.cine = true;
     return out;
   });
   if (dest.length < 10) fail.push('destinos incompletos: ' + dest);
-  // la ventana de destino aparece al llegar a nivel 10 con Arthas
+  // cinemáticas: cada escena se juega entera (sin sonido, a paso rápido) sin errores, con sus modelos y audios
+  const cines = await page.evaluate(async () => {
+    const out = [], sfx = AJ.sfx; AJ.sfx = false;
+    for (const id of Object.keys(ESCENAS)) {
+      const s = ESCENAS[id], base = s.de ? ESCENAS[s.de] : s;
+      for (const a of Object.values(base.actores || {})) if (a.look && !SPRITES_META[a.look]) out.push(id + ': sin modelo ' + a.look);
+      for (const p of s.pasos) {
+        if (p.voz && !(await fetch('assets/audio/cine/' + p.voz + '.ogg')).ok) out.push(id + ': falta ' + p.voz);
+        for (const ac of [...(p.hacer || []), ...(p.en || []).flatMap(e => e.slice(1))]) if (ac[0] === 'look' && !SPRITES_META[ac[2]]) out.push(id + ': sin modelo ' + ac[2]);
+      }
+      const pj = Object.keys(PJ).find(k => { const d = PJ[k].destino; return d && (d.cine === id || d.cine === s.de || (d.etapa2 && d.etapa2.cine === id)); });
+      nuevaPartida(pj, 3, 'normal'); UI.pantalla(null); G.p.vida = G.p.vidaMax = 99999;
+      let fin = false; CINE.reproducir(id, () => { fin = true; });
+      for (let i = 0; i < 6000 && !fin; i++) { CINE.actualizar(0.05); if (i % 25 === 0) CINE.dibujar(); }
+      if (!fin) out.push(id + ': no terminó');
+      if (G.modal) out.push(id + ': quedó la partida en pausa');
+    }
+    AJ.sfx = sfx;
+    return out;
+  });
+  if (cines.length) fail.push('cinemáticas: ' + cines.join(' · '));
+  const nCines = await page.evaluate(() => Object.keys(ESCENAS).length);
+  // al llegar a nivel 10 con Arthas: cinemática de Frostmourne y luego la ventana de destino
   const ventana = await page.evaluate(async () => {
     nuevaPartida('arthas', 0, 'normal'); UI.pantalla(null); G.p.vida = G.p.vidaMax = 99999;
     G.p.nivel = 9; G.p.xp = 0; ganarXp(G.p.xpSig + 1); G.colaSubidas = 0;
+    await new Promise(r => setTimeout(r, 1500));
+    const cine = CINE.escena === 'arthas' && document.getElementById('cine').classList.contains('ver');
+    CINE.saltar();
     await new Promise(r => setTimeout(r, 300));
-    return document.getElementById('destino').style.display === 'flex' && document.querySelectorAll('#destino-ops .carta').length === 2;
+    return cine && document.getElementById('destino').style.display === 'flex' && document.querySelectorAll('#destino-ops .carta').length === 2;
   });
-  if (!ventana) fail.push('no apareció la ventana de destino de Arthas');
+  if (!ventana) fail.push('no apareció la cinemática o la ventana de destino de Arthas');
   await shot('5-destino');
   await page.evaluate(() => document.querySelectorAll('#destino-ops .carta')[1].click());
-  await sleep(500);
-  if (!(await page.evaluate(() => G.p.destino === 'muerte' && G.p.look === 'arthas_dk'))) fail.push('Arthas no se volvió Caballero de la Muerte');
+  await sleep(1200);
+  await shot('5b-cinematica');
+  if (!(await page.evaluate(() => CINE.escena === 'arthas_muerte'))) fail.push('no empezó la cinemática de Frostmourne');
+  await page.evaluate(() => CINE.saltar());
+  await sleep(300);
+  if (!(await page.evaluate(() => G.p.destino === 'muerte' && G.p.look === 'arthas_dk' && !G.modal))) fail.push('Arthas no se volvió Caballero de la Muerte');
   // subida de nivel con ventana de cartas
   const sub = await page.evaluate(async () => { G.colaSubidas = 1; await new Promise(r => setTimeout(r, 300)); const n = document.querySelectorAll('#cartas .carta').length; document.querySelector('#cartas .carta').click(); return n; });
   if (sub < 3) fail.push('la subida de nivel no mostró 3 cartas');
@@ -184,5 +214,5 @@ async function main() {
   await shot('10-horda');
   await b.close(); srv.close();
   if (fail.length) { console.error('FALLÓ:\n' + [...new Set(fail)].join('\n')); process.exit(1); }
-  console.log('OK: menú, preparar, ' + ids.length + ' personajes, destinos (' + dest.length + '), jefes (' + jefes.length + '), victoria, derrota, altar y opciones.');
+  console.log('OK: menú, preparar, ' + ids.length + ' personajes, destinos (' + dest.length + '), cinemáticas (' + nCines + '), jefes (' + jefes.length + '), victoria, derrota, altar y opciones.');
 }

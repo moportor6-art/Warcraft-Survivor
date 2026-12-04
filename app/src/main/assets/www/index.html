@@ -13,6 +13,11 @@
   <button id="btn-pausa" aria-label="Pausa">II</button>
   <button id="btn-ult" aria-label="Definitiva"><span>★</span></button>
   <div id="anuncio"><b></b><small></small></div>
+  <!-- Cinemática de destino: barras negras, lugar, retrato de quien habla y subtítulos -->
+  <div id="cine">
+    <div class="cine-barra sup"><span id="cine-lugar"></span><button id="cine-saltar">Saltar ⏭</button></div>
+    <div class="cine-barra inf"><div id="cine-caja"><canvas id="cine-retrato" width="150" height="150"></canvas><div class="cine-txt"><b id="cine-n"></b><p id="cine-t"></p></div></div></div>
+  </div>
 
   <!-- Menú principal -->
   <div class="pantalla" id="menu">
@@ -76,6 +81,7 @@
         <label class="op"><span>Definitiva automática</span><input type="checkbox" id="op-autoult"></label>
         <label class="op"><span>Vibración</span><input type="checkbox" id="op-vib"></label>
         <label class="op"><span>Joystick fijo (no se arrastra)</span><input type="checkbox" id="op-joy"></label>
+        <label class="op"><span>Cinemáticas de destino</span><input type="checkbox" id="op-cine"></label>
       </div>
       <div class="op-col">
         <h3>Gráficos</h3>
@@ -131,6 +137,7 @@
   <script src="js/motor.js"></script>
   <script src="js/render.js"></script>
   <script src="js/ui.js"></script>
+  <script src="js/cine.js"></script>
   <script src="js/entrada.js"></script>
   <script src="js/principal.js"></script>
 </body>
