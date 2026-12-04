@@ -104,6 +104,19 @@ HAB = {
     'puercoespin': 'lobos', 'halcon': 'lobos', 'estampida': 'estampida', 'lluvia_fuego': 'lluvia_fuego', 'aullido_terror': 'aullido', 'portal_condenatorio': 'portal',
     'cohetes': 'cohetes', 'fabrica': 'fabrica', 'robo_goblin': 'robo', 'quemar_alma': 'quemar_alma', 'engendro_lava': 'lava', 'volcan': 'volcan', 'niebla_curativa': 'niebla',
     'furia_quimica': 'furia_quimica', 'transmutar': 'transmutar', 'balido': 'oveja', 'rebano': 'oveja', 'polimorfia': 'polimorfia',
+    # 0.4: unidades nuevas, héroes de campaña y la Legión
+    'espada_caballero': 'corte', 'carga_caballero': 'avatar', 'rayo_sagrado': 'luz', 'sanar': 'ola_curativa', 'misil_hechicera': 'arcano',
+    'ralentizar': 'maldicion', 'polimorfia_h': 'polimorfia', 'martillo_grifo': 'martillo', 'espada_incursor': 'corte', 'red': 'raices',
+    'rayo_chaman': 'rayo', 'ansia_sangre': 'furia_quimica', 'golpe_tauren': 'golpe', 'lanza_wyvern': 'lanza', 'cuchilla_abom': 'tajo_hacha',
+    'rayo_banshee': 'oscuro', 'maldicion_banshee': 'maldicion', 'concha_antimagia': 'abolir', 'telarana_disparo': 'veneno', 'telarana': 'raices',
+    'enterrarse': 'terremoto', 'garra_gargola': 'garra', 'forma_piedra': 'metamorfosis', 'guja_lunar': 'lunar', 'zarpazo': 'garra',
+    'rejuvenecer': 'tranquilidad', 'forma_oso': 'metamorfosis', 'rayo_talon': 'natural', 'ciclon': 'tornado', 'fuego_feerico': 'abolir',
+    'forma_cuervo_d': 'metamorfosis', 'puno_gigante': 'golpe', 'mofa': 'atronar', 'martillo_uther': 'golpe', 'lanza_garithos': 'corte',
+    'carga_garithos': 'avatar', 'grito_garithos': 'avatar', 'refuerzos': 'portal', 'ojo_arcano': 'arcano', 'explosion_arcana': 'teletransporte',
+    'forma_cuervo': 'metamorfosis', 'portal_oscuro': 'portal', 'explosion_vil': 'llamas', 'hoja_akama': 'corte', 'paso_sombrio': 'viento_veloz',
+    'abanico_sombras': 'abanico', 'espiritus_ashtongue': 'animar', 'arco_shandris': 'flecha', 'flecha_buscadora': 'flecha_fuego',
+    'lluvia_flechas': 'flecha', 'fuego_vil_kj': 'caos', 'nova_sombria': 'silencio', 'legion_ardiente': 'infernal', 'tridente': 'tajo_hacha',
+    'golpe_destructor': 'onda_choque', 'furia_destructor': 'avatar', 'garra_profanador': 'garra', 'dedo_muerte': 'espiral', 'tormenta_fuego': 'lluvia_fuego',
 }
 
 meta = {'musica': {}, 'sfx': {}, 'hab': HAB, 'voces': {}, 'muertes': {}}

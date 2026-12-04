@@ -137,6 +137,22 @@ async function main() {
     return out;
   });
   if (jefes.some(j => j.endsWith('false'))) fail.push('jefes: ' + jefes);
+  // la Legión: vencer a Mannoroth, Archimonde y Kil'jaeden (jefe secreto de Hyjal al minuto 20) los desbloquea
+  const legion = await page.evaluate(async () => {
+    for (const id of ['mannoroth_j', 'archimonde_j', 'kiljaeden_j']) delete PERFIL.pjs[id];
+    const out = [];
+    nuevaPartida('muradin', 4, 'normal'); UI.pantalla(null); G.p.vida = G.p.vidaMax = 1e7;
+    G.extra = true; G.gano = true; G.t = 20 * 60 + 1; for (const [m, id] of G.mapa.jefes) G.jefesVistos[id + m] = true;
+    await new Promise(r => setTimeout(r, 400));
+    const kj = G.en.find(e => e.jefe === 'kiljaeden');
+    out.push('kj:' + !!kj);
+    if (kj) { kj.vida = 1; golpear(kj, 1e9, { crit: false }); }
+    for (const id of ['mannoroth', 'archimonde']) { const e = generarJefe(id); e.vida = 1; golpear(e, 1e9, { crit: false }); }
+    G.modal = null; G.pausa = false;
+    out.push(['mannoroth_j', 'archimonde_j', 'kiljaeden_j'].map(pjDesbloqueado).join(','));
+    return out.join(' ');
+  });
+  if (legion !== 'kj:true true,true,true') fail.push('legión: ' + legion);
   await sleep(600);
   await shot('7-jefe');
   // el jefe final termina la partida con victoria

@@ -488,7 +488,7 @@ const ARTE = (() => {
   const PAT = {
     stand: [/^stand( - 1| 1)?$/i, /^stand ready$/i, /^stand\b(?!.*(victory|channel|alternate|swim))/i, /^stand/i],
     walk: [/^walk( - 1| 1)?$/i, /^walk(?!.*(alternate|swim|defend))/i, /^walk/i],
-    attack: [/^attack(?!.*(alternate|defend|walk))/i, /^attack/i],
+    attack: [/^attack(?!.*(alternate|defend|walk))/i, /^attack/i, /^spell attack/i, /^spell/i],
     spell: [/^spell(?!.*(alternate|channel))/i, /^spell/i, /^stand channel/i, /^attack/i],
     channel: [/^stand channel/i, /^spell channel/i, /^spell/i],
     death: [/^death(?!.*(alternate|swim))/i, /^death/i],

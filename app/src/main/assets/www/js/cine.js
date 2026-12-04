@@ -14,7 +14,8 @@ const CINE_DUR = { A05Illidan49: 7.7, A05Illidan51: 11.7, A05Illidan53: 6.7, A05
   H09Arthas14: 5.1, H09Muradin15: 24.1, H09Muradin17: 6.6, L01Sylvanas48: 8.1, L01Sylvanas56: 9.4, N06Furion23: 3.2, N06Furion27: 11.9, N06Illidan15: 13.5, N06Illidan16: 3.5,
   N06Illidan17: 5.7, N06Illidan24: 4.2, N06Illidan28: 3.5, N06Tyrande25: 4.0, O05Grom23: 8.1, O05Grom25: 11.0, O05Grom26: 12.9, O05Grom40: 3.0, O05Grom42: 4.4,
   O05Mannoroth39: 6.2, O05Mannoroth41: 15.2, O05Mannoroth43: 23.9, O05WarsongOrc24: 7.0, O05WitchDoctor22: 6.8, OrcEd_a: 20.3, OrcEd_b: 33.2, OrcEd_c: 12.5,
-  OutroX_a: 9.4, OutroX_b: 5.6, U04AArthas19: 4.0, U04AArthas22: 5.7, U04ASylvanas20: 3.9, U04ASylvanas21: 5.0, U04ASylvanas23: 2.9, U05AArthas30: 4.5, U05AKelThuzad31: 6.5 };
+  OutroX_a: 9.4, OutroX_b: 5.6, U04AArthas19: 4.0, U04AArthas22: 5.7, U04ASylvanas20: 3.9, U04ASylvanas21: 5.0, U04ASylvanas23: 2.9, U05AArthas30: 4.5, U05AKelThuzad31: 6.5,
+  N06Medivh38: 3.8, N06Medivh39: 5.6, N06Medivh40: 4.4, N06Medivh42: 16.1, T01Medivh63_a: 9.8 };
 
 const ESCENAS = {
   // ─── Arthas · Rasganorte, ante Frostmourne (Human09) ───
@@ -161,6 +162,28 @@ const ESCENAS = {
       { esperar: 1.0 },
       { d: 'yo', voz: 'L01Sylvanas48', t: [[0, 'Por algún motivo he dejado de oír la voz del Rey Lich en mi cabeza.'], [5.9, 'He recuperado mi propia voluntad.']], en: [[5.9, ['look', 'yo', 'sylvanas_oscura', '#c070ff'], ['fx', 'anillo', '#c070ff', 'yo']]] },
       { d: 'yo', voz: 'L01Sylvanas56', t: [[0, 'Lo odio. Tengo mis propios motivos para buscar venganza.'], [4.7, 'Arthas asesinó a mi gente y a mí me convirtió en esta... monstruosidad.']] },
+    ] },
+
+  // ─── Medivh · el Último Guardián (interludio de NightElf06) ───
+  medivh: { lugar: 'Kalimdor · Las faldas del Monte Hyjal',
+    actores: { yo: { x: 40, y: -10, ang: ABAJO, oculto: true }, thrall: { look: 'thrall', n: 'Thrall', x: -120, y: 50, ang: DER },
+      jaina: { look: 'jaina', n: 'Jaina', x: -40, y: 52, ang: ARRIBA }, tyrande: { look: 'tyrande', n: 'Tyrande', x: 130, y: 60, ang: IZQ } },
+    pasos: [
+      { esperar: 1.4, hacer: [['mostrar', 'yo'], ['fx', 'anillo', '#c0a0ff', 'yo'], ['mirar', 'thrall', 'yo'], ['mirar', 'jaina', 'yo'], ['mirar', 'tyrande', 'yo']] },
+      { d: 'yo', voz: 'N06Medivh38', t: '¡Yo soy la razón del regreso de la Legión!', hacer: [['anim', 'yo', 'spell']] },
+      { d: 'yo', voz: 'N06Medivh39', t: 'Hace años traje a los orcos a este mundo. Y, al hacerlo, también abrí el camino para los demonios.', hacer: [['mirar', 'yo', 'thrall']] },
+      { d: 'yo', voz: 'N06Medivh40', t: 'Por mis pecados, fui asesinado por mano de aquellos a quienes yo más quería.', hacer: [['mirar', 'yo', ABAJO]] },
+    ] },
+  medivh_profeta: { de: 'medivh',
+    pasos: [
+      { d: 'yo', voz: 'N06Medivh42', t: [[0, 'Ahora, por fin, he regresado para enderezar las cosas.'], [4.6, 'Yo soy Medivh, el Último Guardián, y os digo que la única posibilidad que le queda a este mundo'],
+        [10.5, 'es que todos vosotros unáis vuestras armas contra los enemigos de todo lo vivo.']], en: [[4.6, ['fx', 'anillo', '#ffe27a', 'yo'], ['anim', 'yo', 'spell']]] },
+    ] },
+  medivh_sargeras: { de: 'medivh',
+    pasos: [
+      { esperar: 2.2, hacer: [['anim', 'yo', 'spell'], ['fx', 'destello', '#70ff40'], ['fx', 'sacudir'], ['fx', 'anillo', '#70ff40', 'yo'], ['look', 'yo', 'medivh_vil', '#70ff40'],
+        ['mover', 'thrall', -190, 70], ['mover', 'jaina', -110, 70], ['mover', 'tyrande', 210, 80]] },
+      { d: 'yo', voz: 'T01Medivh63_a', t: [[0, '¿Humano?'], [2.8, 'Dejé atrás mi humanidad hace mucho tiempo.'], [6.4, 'Ahora soy algo... diferente.']] },
     ] },
 };
 

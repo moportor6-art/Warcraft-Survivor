@@ -599,6 +599,11 @@ function jefeMuerto(e) {
   if (G.jefe === e) G.jefe = null;
   if (!G.en.some(o => o.jefe && o.vida > 0 && o !== e)) AUDIO.musicaJefe(null);
   if (e.final && G.modo === 'normal' && !G.gano) { G.gano = true; registrarVictoria(); G.victoriaEn = 2.5; UI.anunciar('¡Victoria!', e.nombre + ' ha caído'); AUDIO.sfx('victoria'); }
+  // la Legión: vencer a su señor lo desbloquea como personaje
+  for (const [id, d] of Object.entries(PJ)) if (d.vence === e.jefe && !PERFIL.pjs[id]) {
+    PERFIL.pjs[id] = true; guardarPerfil();
+    setTimeout(() => { UI.anunciar('¡' + d.n + ' desbloqueado!', 'Ya puedes jugar con él (pestaña Legión Ardiente)'); AUDIO.sfx('secreto'); }, 1800);
+  }
   if (e.oveja) {
     PERFIL.pjs.oveja = true; PERFIL.ovejaVencida = (PERFIL.ovejaVencida || 0) + 1; PERFIL.oro += 3000; guardarPerfil();
     G.oroPartida += 0; G.ovejaMuerta = true;
@@ -891,6 +896,9 @@ function generar(dt) {
     const ronda = Math.floor((G.t - DURACION) / 300);
     if (!G.jefesVistos['inf' + ronda]) { G.jefesVistos['inf' + ronda] = true; generarJefe(elegir(G.mapa.jefes)[1]); }
   }
+  // jefe secreto del mapa (Kil'jaeden en Hyjal): si sigues luchando tras ganar, o en Infinito
+  const jx = G.mapa.jefeExtra;
+  if (jx && (G.modo === 'infinito' || G.extra) && min >= jx[0] && !G.jefesVistos['extra']) { G.jefesVistos['extra'] = true; generarJefe(jx[1]); G.sacudir = 0.5; }
   if (G.jefe && G.jefe.final && G.jefe.vida > 0) dt *= 0.4;   // durante el jefe final, menos relleno
   const ritmo = (1.3 + min * 0.55) * (0.85 + G.mapa.mult * 0.15);
   G.sigSpawn -= dt * ritmo;

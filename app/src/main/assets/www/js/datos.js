@@ -11,6 +11,7 @@ const RAZAS = {
   nomuerto: { n: 'Plaga',            c: '#9b6fd6' },
   elfo:     { n: 'Elfos de la Noche', c: '#38b8a0' },
   taberna:  { n: 'Taberna',          c: '#e0a030' },
+  legion:   { n: 'Legión Ardiente',  c: '#5ccf3a' },
 };
 
 // ─── Habilidades ───────────────────────────────────────────────────────────
@@ -235,6 +236,100 @@ H.lana_acero = { n: 'Lana de Acero', ico: '🧶', t: 'pasiva', st: { arm: 3, reg
 H.rebano = { n: 'Rebaño', ico: '🐑', t: 'invocar', cd: 6, cant: 3, mas: { cant: 1 }, inv: 'oveja_bomba', dur: 12, d: 'Ovejas que corren hacia los enemigos y explotan.' };
 H.polimorfia = { n: 'Polimorfia Masiva', ico: '✨', t: 'polimorfia', ult: true, c: '#ffe0ff', cd: 45, dur: 5, d: 'DEFINITIVA: todos los enemigos en pantalla (jefes incluidos) se vuelven ovejas indefensas.' };
 
+// ── Unidades básicas nuevas (0.4) ──
+Object.assign(H, {
+  // Alianza
+  espada_caballero: { n: 'Espada del Caballero', ico: '⚔', t: 'tajo', c: '#e6ecf6', dano: 19, cd: 1.0, r: 78, d: 'Tajos desde el caballo.' },
+  carga_caballero: { n: 'Carga', ico: '🐎', t: 'buff', c: '#d8e4ff', cd: 11, dur: 3, st: { vel: 0.45, dano: 0.25 }, inmune: 0.4, mas: { dur: 0.4 }, d: 'Galopa a toda velocidad y golpea más fuerte.' },
+  barda: { n: 'Barda de Acero', ico: '🛡', t: 'pasiva', st: { arm: 2, vida: 20 }, d: 'El caballo acorazado aguanta mucho más.' },
+  rayo_sagrado: { n: 'Proyectil Sagrado', ico: '✧', t: 'disparo', c: '#fff0b0', dano: 11, cd: 0.85, vel: 520, cant: 1, tam: 5, d: 'Proyectiles de luz.' },
+  sanar: { n: 'Sanar', ico: '✚', t: 'cura', c: '#fff2a0', cd: 6, cura: 0.1, mas: { cura: 0.015 }, d: 'Te curas cada pocos segundos.' },
+  fuego_interno: { n: 'Fuego Interno', ico: '🔆', t: 'pasiva', st: { dano: 0.08, arm: 1 }, d: 'Más daño y armadura.' },
+  misil_hechicera: { n: 'Misil Arcano', ico: '✦', t: 'disparo', c: '#e0a0ff', dano: 12, cd: 0.85, vel: 520, cant: 1, tam: 5, d: 'Misiles de magia arcana.' },
+  ralentizar: { n: 'Ralentizar', ico: '🐌', t: 'area', c: '#c8a0ff', dano: 6, cd: 5, r: 95, cant: 1, retraso: 0, lento: 0.5, dur: 3, mas: { r: 8 }, d: 'Los enemigos de una zona se vuelven muy lentos.' },
+  polimorfia_h: { n: 'Polimorfia', ico: '🐑', t: 'area', c: '#ffd0ff', dano: 4, cd: 8, r: 70, cant: 1, retraso: 0, aturde: 2.5, vulnera: 0.2, mas: { r: 8 }, d: 'Vuelve inofensivos a los enemigos de una zona un momento.' },
+  martillo_grifo: { n: 'Martillo de Tormenta', ico: '⚡', t: 'disparo', c: '#a8d8ff', dano: 18, cd: 1.1, vel: 520, cant: 1, tam: 7, perf: 2, d: 'Martillos que atraviesan a varios enemigos.' },
+  martillos_rebote: { n: 'Martillos de Tormenta', ico: '↯', t: 'pasiva', st: { perf: 0.5, dproy: 0.08 }, d: 'Tus martillos atraviesan aún más.' },
+  vuelo_grifo: { n: 'Jinete de Grifo', ico: '🦅', t: 'pasiva', st: { vel: 0.08, eva: 0.04 }, d: 'Vuelas: más rápido y difícil de alcanzar.' },
+  // Horda
+  espada_incursor: { n: 'Espada del Incursor', ico: '⚔', t: 'tajo', c: '#f0e0c8', dano: 16, cd: 0.85, r: 76, d: 'Tajos desde el lobo.' },
+  red: { n: 'Red de Captura', ico: '🕸', t: 'area', c: '#d0c0a0', dano: 6, cd: 7, r: 70, cant: 1, retraso: 0, aturde: 2, mas: { r: 8 }, d: 'Atrapa a los enemigos de una zona.' },
+  pillaje: { n: 'Pillaje', ico: '💰', t: 'pasiva', st: { oro: 0.12, vel: 0.06 }, d: 'Más oro y más velocidad.' },
+  rayo_chaman: { n: 'Rayo del Chamán', ico: '⚡', t: 'disparo', c: '#a8e0ff', dano: 12, cd: 0.85, vel: 620, cant: 1, tam: 4, d: 'Rayos de los espíritus.' },
+  ansia_sangre: { n: 'Ansia de Sangre', ico: '🩸', t: 'buff', c: '#ff5040', cd: 14, dur: 6, st: { cd: 0.3, dano: 0.15 }, crece: 1.15, mas: { dur: 0.6 }, d: 'Creces y atacas mucho más rápido un rato.' },
+  escudo_relampago: { n: 'Escudo de Relámpagos', ico: '🌩', t: 'aura', c: '#a8e0ff', dano: 10, r: 80, mas: { r: 6 }, d: 'Un escudo eléctrico daña a los que te rodean.' },
+  golpe_tauren: { n: 'Golpe de Tauren', ico: '🪵', t: 'tajo', c: '#e0c090', dano: 26, cd: 1.25, r: 86, d: 'Golpes enormes con el tótem.' },
+  pulverizar: { n: 'Pulverizar', ico: '💥', t: 'pasiva', st: { hend: 0.2 }, d: 'Tus golpes alcanzan a todos los de alrededor.' },
+  piel_tauren: { n: 'Resistencia Tauren', ico: '🐂', t: 'pasiva', st: { vida: 30, regen: 0.4 }, d: 'Más vida y regeneración.' },
+  lanza_wyvern: { n: 'Lanza Envenenada', ico: '➶', t: 'disparo', c: '#a0e070', dano: 15, cd: 0.9, vel: 560, cant: 1, tam: 5, veneno: 0.5, d: 'Lanzas que envenenan.' },
+  armas_envenenadas: { n: 'Armas Envenenadas', ico: '☠', t: 'pasiva', st: { lentoP: 0.12, dproy: 0.06 }, d: 'Tus lanzas ralentizan y pegan más.' },
+  vuelo_wyvern: { n: 'Jinete de Wyvern', ico: '🐉', t: 'pasiva', st: { vel: 0.08, eva: 0.04 }, d: 'Vuelas: más rápido y difícil de alcanzar.' },
+  // Plaga
+  cuchilla_abom: { n: 'Cuchilla de Carnicero', ico: '🔪', t: 'tajo', c: '#d0e0a0', dano: 22, cd: 1.15, r: 80, d: 'Golpes de cuchilla.' },
+  nube_enfermedad: { n: 'Nube de Enfermedad', ico: '☣', t: 'aura', c: '#a0d060', dano: 7, r: 90, lento: 0.15, mas: { r: 8 }, d: 'Una peste daña a los que se acercan.' },
+  rayo_banshee: { n: 'Lamento Espectral', ico: '👻', t: 'disparo', c: '#c0d8e8', dano: 12, cd: 0.85, vel: 480, cant: 1, tam: 6, d: 'Proyectiles espectrales.' },
+  maldicion_banshee: { n: 'Maldición', ico: '☠', t: 'area', c: '#9080b0', dano: 6, cd: 5, r: 90, cant: 1, retraso: 0.2, vulnera: 0.25, lento: 0.2, dur: 3, mas: { r: 8 }, d: 'Los malditos fallan y reciben más daño.' },
+  concha_antimagia: { n: 'Concha Antimagia', ico: '◯', t: 'escudo', c: '#a0ffb0', cd: 15, dur: 1.6, mas: { dur: 0.3 }, d: 'Una burbuja te hace intocable un momento.' },
+  telarana_disparo: { n: 'Púa de Cripta', ico: '➶', t: 'disparo', c: '#c0e080', dano: 15, cd: 0.95, vel: 500, cant: 1, tam: 6, d: 'Lanza púas a distancia.' },
+  telarana: { n: 'Telaraña', ico: '🕸', t: 'area', c: '#e8f0e0', dano: 4, cd: 6, r: 75, cant: 1, retraso: 0, aturde: 1.6, mas: { r: 8 }, d: 'Atrapa a los enemigos en una telaraña.' },
+  enterrarse: { n: 'Enterrarse', ico: '⛰', t: 'escudo', c: '#c0a070', cd: 14, dur: 1.5, mas: { dur: 0.3 }, d: 'Te escondes bajo tierra: nada te toca.' },
+  garra_gargola: { n: 'Garras de Piedra', ico: '〃', t: 'tajo', c: '#b8b0c8', dano: 13, cd: 0.7, r: 68, d: 'Zarpazos en picada.' },
+  forma_piedra: { n: 'Forma de Piedra', ico: '🗿', t: 'buff', c: '#b0a8a0', cd: 18, dur: 4, st: { arm: 12, regen: 6, vel: -0.6 }, alt: true, mas: { dur: 0.5 }, d: 'Te vuelves estatua: casi inmune y regeneras rapidísimo, pero lento.' },
+  vuelo_gargola: { n: 'Alas de Gárgola', ico: '🦇', t: 'pasiva', st: { vel: 0.1, eva: 0.03 }, d: 'Vuelas: más rápido y esquivo.' },
+  // Elfos de la Noche
+  guja_lunar: { n: 'Guja Lunar', ico: '☾', t: 'disparo', c: '#d8e0ff', dano: 14, cd: 0.9, vel: 520, cant: 1, tam: 6, reb: 2, mas: { reb: 0.5 }, d: 'Gujas que rebotan entre enemigos.' },
+  centinela: { n: 'Centinela', ico: '🦉', t: 'pasiva', st: { iman: 0.2, crit: 0.04 }, d: 'Un búho vigila: recoges desde más lejos y aciertas más críticos.' },
+  zarpazo: { n: 'Zarpazo', ico: '🐾', t: 'tajo', c: '#e0d0b0', dano: 17, cd: 0.95, r: 76, d: 'Zarpazos de druida.' },
+  rejuvenecer: { n: 'Rejuvenecer', ico: '🌿', t: 'cura', c: '#a0ffa0', cd: 8, cura: 0.12, mas: { cura: 0.02 }, d: 'La naturaleza te cura.' },
+  forma_oso: { n: 'Forma de Oso', ico: '🐻', t: 'buff', c: '#c09060', cd: 22, dur: 12, st: { arm: 4, vida: 80, dano: 0.35 }, crece: 1.15, alt: true, mas: { dur: 1.5 }, d: 'Te conviertes en oso: mucha más vida, armadura y daño.' },
+  rayo_talon: { n: 'Rayo Lunar', ico: '☄', t: 'disparo', c: '#c0b0ff', dano: 12, cd: 0.85, vel: 520, cant: 1, tam: 5, d: 'Proyectiles de energía lunar.' },
+  ciclon: { n: 'Ciclón', ico: '🌀', t: 'area', c: '#d0f0ff', dano: 10, cd: 7, r: 75, cant: 1, retraso: 0, aturde: 2.2, mas: { r: 8 }, d: 'Un ciclón levanta a los enemigos de una zona.' },
+  fuego_feerico: { n: 'Fuego Feérico', ico: '✨', t: 'area', c: '#ff90ff', dano: 6, cd: 5, r: 90, cant: 1, retraso: 0, vulnera: 0.3, dur: 4, mas: { r: 8 }, d: 'Marca a los enemigos: reciben mucho más daño.' },
+  forma_cuervo_d: { n: 'Forma de Cuervo', ico: '🐦', t: 'buff', c: '#6070a0', cd: 16, dur: 5, st: { vel: 0.5, eva: 0.15 }, inmune: 0.5, alt: true, mas: { dur: 0.5 }, d: 'Vuelas como cuervo: rapidísimo y esquivo.' },
+  puno_gigante: { n: 'Puño de Piedra', ico: '👊', t: 'tajo', c: '#c0b090', dano: 28, cd: 1.4, r: 90, empuje: 20, d: 'Puñetazos que lo arrollan todo.' },
+  piel_endurecida: { n: 'Piel Endurecida', ico: '🪨', t: 'pasiva', st: { arm: 3, bloq: 0.1 }, d: 'Piel de roca: muchísima armadura.' },
+  mofa: { n: 'Mofa', ico: '😤', t: 'nova', c: '#e0d0a0', dano: 14, cd: 6, r: 140, aturde: 0.8, mas: { r: 10 }, d: 'Provoca y aturde a los que te rodean.' },
+
+  // ── Héroes de campaña (0.4) ──
+  martillo_uther: { n: 'Martillo del Señor de la Luz', ico: '🔨', t: 'tajo', c: '#fff0b0', dano: 20, cd: 1.0, r: 80, d: 'El martillo del primer paladín.' },
+  lanza_garithos: { n: 'Espada de Garithos', ico: '⚔', t: 'tajo', c: '#e8ecf6', dano: 21, cd: 1.0, r: 80, d: 'Golpes del gran mariscal a caballo.' },
+  carga_garithos: { n: 'Carga de Caballería', ico: '🐎', t: 'buff', c: '#c8d8ff', cd: 10, dur: 3, st: { vel: 0.45, dano: 0.3 }, inmune: 0.6, mas: { dur: 0.4 }, d: 'Arrolla a los enemigos a galope.' },
+  aura_mando: { n: 'Aura de Mando', ico: '🎖', t: 'pasiva', st: { dano: 0.08, arm: 1 }, d: 'Liderazgo: más daño y armadura.' },
+  grito_garithos: { n: 'Grito de Guerra', ico: '📣', t: 'nova', c: '#ffd890', dano: 18, cd: 6, r: 130, aturde: 1, mas: { r: 8 }, d: 'Su grito aturde a los cercanos.' },
+  refuerzos: { n: 'Refuerzos de Lordaeron', ico: '🏰', t: 'invocar', ult: true, cd: 55, cant: 4, inv: 'caballero', dur: 30, d: 'DEFINITIVA: llegan cuatro caballeros a ayudarte.' },
+  ojo_arcano: { n: 'Ojo de la Tormenta', ico: '✧', t: 'disparo', c: '#c0a0ff', dano: 15, cd: 0.8, vel: 540, cant: 1, tam: 6, d: 'Proyectiles de magia arcana.' },
+  explosion_arcana: { n: 'Explosión Arcana', ico: '✺', t: 'nova', c: '#d0b0ff', dano: 40, cd: 5, r: 140, mas: { r: 10 }, d: 'La magia estalla a tu alrededor.' },
+  forma_cuervo: { n: 'Forma de Cuervo', ico: '🐦', t: 'buff', c: '#5060a0', cd: 14, dur: 5, st: { vel: 0.5, eva: 0.2 }, inmune: 1, alt: true, mas: { dur: 0.5 }, d: 'Te conviertes en cuervo: rapidísimo y esquivo.' },
+  sabiduria_guardian: { n: 'Sabiduría del Guardián', ico: '📖', t: 'pasiva', st: { cd: 0.06, xp: 0.06 }, d: 'Recargas antes y aprendes más rápido.' },
+  portal_oscuro: { n: 'El Portal Oscuro', ico: '🌀', t: 'invocar', ult: true, cd: 60, cant: 5, inv: 'grunt_aliado', dur: 30, impacto: 120, d: 'DEFINITIVA: abres el Portal Oscuro y llegan orcos a pelear por ti.' },
+  explosion_vil: { n: 'Explosión Vil', ico: '✺', t: 'nova', c: '#70ff40', dano: 70, cd: 4.5, r: 160, quema: 0.4, mas: { r: 10 }, d: 'El poder de Sargeras estalla a tu alrededor.' },
+  vision_profeta: { n: 'Visión del Profeta', ico: '👁', t: 'pasiva', st: { xp: 0.1, iman: 0.3, eva: 0.05 }, d: 'Ves el futuro: aprendes más, esquivas y recoges desde lejos.' },
+  hoja_akama: { n: 'Hoja de Akama', ico: '🗡', t: 'tajo', c: '#c0e0ff', dano: 16, cd: 0.75, r: 74, d: 'Cortes rápidos del anciano draenei.' },
+  paso_sombrio: { n: 'Paso Sombrío', ico: '👤', t: 'buff', c: '#7080c0', cd: 10, dur: 2.5, st: { vel: 0.4, dano: 0.35 }, inmune: 0.8, mas: { dur: 0.3 }, d: 'Te fundes con las sombras y tu siguiente golpe pega más.' },
+  abanico_sombras: { n: 'Abanico de Sombras', ico: '✳', t: 'nova', c: '#8090d0', dano: 22, cd: 4, r: 120, veneno: 0.5, mas: { r: 10 }, d: 'Cuchillas envenenadas a tu alrededor.' },
+  sabiduria_ancestral: { n: 'Sabiduría Ancestral', ico: '🌀', t: 'pasiva', st: { regen: 0.6, eva: 0.04 }, d: 'Regeneras y esquivas.' },
+  espiritus_ashtongue: { n: 'Espíritus Ashtongue', ico: '👻', t: 'invocar', ult: true, cd: 50, cant: 6, inv: 'espiritu', dur: 25, d: 'DEFINITIVA: los espíritus de tu tribu pelean por ti.' },
+  arco_shandris: { n: 'Arco de la Centinela', ico: '➵', t: 'disparo', c: '#e8f0ff', dano: 15, cd: 0.6, vel: 680, cant: 1, tam: 4, d: 'Flechas rapidísimas.' },
+  flecha_buscadora: { n: 'Flecha Buscadora', ico: '➰', t: 'disparo', c: '#c0e0ff', dano: 30, cd: 2.4, vel: 520, cant: 1, tam: 6, busca: true, mas: { cant: 0.4 }, d: 'Flechas que persiguen a su objetivo.' },
+  precision_centinela: { n: 'Precisión', ico: '◎', t: 'pasiva', st: { crit: 0.06, dproy: 0.08 }, d: 'Más críticos y daño a distancia.' },
+  aura_tirador: { n: 'Aura de Tirador', ico: '☽', t: 'pasiva', st: { dano: 0.07, vel: 0.04 }, d: 'Más daño y velocidad.' },
+  lluvia_flechas: { n: 'Lluvia de Flechas', ico: '🏹', t: 'area', ult: true, c: '#e8f0ff', cd: 50, dano: 30, r: 55, cant: 4, olas: 10, retraso: 0.2, d: 'DEFINITIVA: una lluvia de flechas cae sobre los enemigos.' },
+
+  // ── La Legión Ardiente (se desbloquean al vencerlos) ──
+  fuego_vil_kj: { n: 'Fuego Vil', ico: '☄', t: 'disparo', c: '#60ff40', dano: 22, cd: 0.8, vel: 520, cant: 1, tam: 8, expl: 40, d: 'Proyectiles de fuego vil que estallan.' },
+  nova_sombria: { n: 'Nova de Sombras', ico: '✺', t: 'nova', c: '#a060ff', dano: 45, cd: 5, r: 150, vulnera: 0.2, mas: { r: 10 }, d: 'Una onda oscura debilita a todos.' },
+  aura_engano: { n: 'El Engañador', ico: '👁', t: 'pasiva', st: { dano: 0.12, robo: 0.02 }, d: 'Más daño y robo de vida.' },
+  legion_ardiente: { n: 'La Legión Ardiente', ico: '🔥', t: 'invocar', ult: true, cd: 60, cant: 2, inv: 'infernal', dur: 40, impacto: 180, d: 'DEFINITIVA: dos Infernales caen del cielo.' },
+  tridente: { n: 'Tridente del Destructor', ico: '🔱', t: 'tajo', c: '#90ff60', dano: 28, cd: 1.1, r: 92, d: 'Golpes enormes con su arma.' },
+  golpe_destructor: { n: 'Golpe del Destructor', ico: '〰', t: 'onda', c: '#80ff40', dano: 40, cd: 4, ancho: 80, largo: 320, vel: 600, mas: { ancho: 8 }, d: 'Una onda vil que lo atraviesa todo.' },
+  sangre_demonio: { n: 'Sangre Demoníaca', ico: '🩸', t: 'pasiva', st: { dano: 0.12, vida: 30 }, d: 'Su sangre hierve: más daño y vida.' },
+  furia_destructor: { n: 'Furia del Destructor', ico: '😈', t: 'buff', ult: true, c: '#80ff40', cd: 55, dur: 15, st: { arm: 8, dano: 0.6, area: 0.3 }, crece: 1.3, d: 'DEFINITIVA: creces y lo destrozas todo.' },
+  garra_profanador: { n: 'Garras del Profanador', ico: '〃', t: 'tajo', c: '#a0c0ff', dano: 24, cd: 0.9, r: 86, d: 'Zarpazos del señor de la Legión.' },
+  dedo_muerte: { n: 'Dedo de la Muerte', ico: '☝', t: 'cadena', c: '#80ff60', dano: 90, cd: 5, saltos: 0, r: 320, mas: { saltos: 0.5 }, d: 'Un rayo que fulmina al enemigo.' },
+  aura_profanacion: { n: 'Aura de Profanación', ico: '☣', t: 'aura', c: '#60ff60', dano: 12, r: 110, lento: 0.2, mas: { r: 8 }, d: 'Todo lo que te rodea se marchita.' },
+  tormenta_fuego: { n: 'Lluvia de Fuego Infernal', ico: '☄', t: 'area', ult: true, c: '#70ff40', cd: 55, dano: 55, r: 80, cant: 4, olas: 12, retraso: 0.3, quema: 0.5, d: 'DEFINITIVA: el cielo arde sobre los enemigos.' },
+});
+
 // ─── Invocaciones (aliados) ───
 const INVOC = {
   esqueleto:      { n: 'Esqueleto', vida: 50, dano: 8, vel: 160, cd: 0.9, r: 9, look: 'esqueleto' },
@@ -259,11 +354,14 @@ const INVOC = {
   arquero_esq:    { n: 'Arquero Esqueleto', vida: 55, dano: 11, vel: 150, cd: 1, r: 9, distancia: 250, proyC: '#e0e0e0', look: 'arquero_esq' },
   encantado:      { n: 'Encantado', vida: 1, dano: 1, vel: 150, cd: 1, r: 10 },
   oveja_bomba:    { n: 'Oveja Bomba', vida: 30, dano: 60, vel: 230, cd: 0.3, r: 9, look: 'oveja', explota: 80 },
+  caballero:      { n: 'Caballero', vida: 220, dano: 20, vel: 190, cd: 0.9, r: 14, look: 'caballero' },
+  grunt_aliado:   { n: 'Grunt', vida: 180, dano: 18, vel: 170, cd: 0.9, r: 12, look: 'grunt' },
 };
 
 // ─── Personajes ────────────────────────────────────────────────────────────
 // kit: [ataque, habilidad, habilidad, habilidad] (las de su juego) · ult: definitiva (héroes, desde nivel 6)
 // rasgo: pasiva prestada de otro héroe para equilibrar a los que lo tienen difícil en un survivor
+// vence: jefe que hay que derrotar para desbloquearlo
 // destino: rutas a elegir (o evolución automática si solo hay una) según la historia del héroe
 // cine: cinemática de cine.js que se juega antes de elegir (destino), tras elegir (opción) o al llegar (etapa2)
 const PJ = {
@@ -275,6 +373,22 @@ const PJ = {
   necrofago: { n: 'Necrófago', sub: 'Carroñero de la Plaga', raza: 'nomuerto', tipo: 'unidad', vida: 120, vel: 168, arm: 0, kit: ['garras', 'canibalizar', 'frenesi_necrofago'], look: 'necrofago', d: 'Rápido y se cura devorando.' },
   necromante:{ n: 'Necromante', sub: 'Brujo del Culto', raza: 'nomuerto', tipo: 'unidad', vida: 90, vel: 148, arm: 0, kit: ['rayo_oscuro', 'levantar_muertos', 'maldicion'], look: 'necromante', d: 'Levanta esqueletos y maldice.' },
   arquera:   { n: 'Arquera', sub: 'Centinela kaldorei', raza: 'elfo', tipo: 'unidad', vida: 95, vel: 162, arm: 0, kit: ['flecha', 'punteria', 'fusion_sombria'], look: 'arquera', d: 'Rápida y certera.' },
+  caballero: { n: 'Caballero', sub: 'Caballería de Lordaeron', raza: 'humano', tipo: 'unidad', vida: 170, vel: 165, arm: 3, kit: ['espada_caballero', 'carga_caballero', 'barda'], look: 'caballero', d: 'Rápido, duro y con carga.' },
+  sacerdote: { n: 'Sacerdote', sub: 'Clérigo de la Luz', raza: 'humano', tipo: 'unidad', vida: 85, vel: 145, arm: 0, kit: ['rayo_sagrado', 'sanar', 'fuego_interno'], look: 'sacerdote', d: 'Se cura solo y pega con luz.' },
+  hechicera: { n: 'Hechicera', sub: 'Maga de Dalaran', raza: 'humano', tipo: 'unidad', vida: 85, vel: 150, arm: 0, kit: ['misil_hechicera', 'ralentizar', 'polimorfia_h'], look: 'hechicera', d: 'Frena y anula a las hordas.' },
+  jinete_grifo: { n: 'Jinete de Grifo', sub: 'Enano del Nido del Águila', raza: 'humano', tipo: 'unidad', vida: 150, vel: 170, arm: 1, kit: ['martillo_grifo', 'martillos_rebote', 'vuelo_grifo'], look: 'jinete_grifo', d: 'Martillos que atraviesan filas.' },
+  incursor:  { n: 'Incursor', sub: 'Jinete de lobo', raza: 'orco', tipo: 'unidad', vida: 150, vel: 178, arm: 1, kit: ['espada_incursor', 'red', 'pillaje'], look: 'incursor', d: 'Veloz, atrapa con redes y saquea.' },
+  chaman:    { n: 'Chamán', sub: 'Lanzador de hechizos orco', raza: 'orco', tipo: 'unidad', vida: 95, vel: 150, arm: 0, kit: ['rayo_chaman', 'ansia_sangre', 'escudo_relampago'], look: 'chaman', d: 'Relámpagos y Ansia de Sangre.' },
+  tauren:    { n: 'Tauren', sub: 'Guerrero de Mulgore', raza: 'orco', tipo: 'unidad', vida: 220, vel: 135, arm: 2, kit: ['golpe_tauren', 'pulverizar', 'piel_tauren'], look: 'tauren', d: 'Enorme: golpea a todos a la vez.' },
+  jinete_wyvern: { n: 'Jinete de Wyvern', sub: 'Lancero aéreo', raza: 'orco', tipo: 'unidad', vida: 130, vel: 175, arm: 0, kit: ['lanza_wyvern', 'armas_envenenadas', 'vuelo_wyvern'], look: 'jinete_wyvern', d: 'Lanzas envenenadas desde el aire.' },
+  abominacion_j: { n: 'Abominación', sub: 'Carne cosida de la Plaga', raza: 'nomuerto', tipo: 'unidad', vida: 230, vel: 130, arm: 2, kit: ['cuchilla_abom', 'nube_enfermedad', 'canibalizar'], look: 'abominacion_j', d: 'Lenta, enorme y apestosa.' },
+  banshee:   { n: 'Banshee', sub: 'Espíritu de elfa', raza: 'nomuerto', tipo: 'unidad', vida: 85, vel: 160, arm: 0, kit: ['rayo_banshee', 'maldicion_banshee', 'concha_antimagia'], look: 'banshee', d: 'Maldice y se vuelve intocable.' },
+  demonio_cripta: { n: 'Demonio de Cripta', sub: 'Arácnido nerubiano', raza: 'nomuerto', tipo: 'unidad', vida: 130, vel: 140, arm: 1, kit: ['telarana_disparo', 'telarana', 'enterrarse'], look: 'demonio_cripta', d: 'Púas, telarañas y se entierra.' },
+  gargola_j: { n: 'Gárgola', sub: 'Bestia alada de piedra', raza: 'nomuerto', tipo: 'unidad', vida: 120, vel: 185, arm: 1, kit: ['garra_gargola', 'forma_piedra', 'vuelo_gargola'], look: 'gargola_j', d: 'Rapidísima; se vuelve piedra para sanar.' },
+  cazadora:  { n: 'Cazadora', sub: 'Jinete de sable de la noche', raza: 'elfo', tipo: 'unidad', vida: 140, vel: 170, arm: 1, kit: ['guja_lunar', 'centinela', 'fusion_sombria'], look: 'cazadora', d: 'Gujas que rebotan de enemigo en enemigo.' },
+  druida_garra: { n: 'Druida de la Garra', sub: 'Cambiaformas', raza: 'elfo', tipo: 'unidad', vida: 120, vel: 150, arm: 1, kit: ['zarpazo', 'rejuvenecer', 'forma_oso'], look: 'druida_garra', d: 'Se cura y se vuelve oso.' },
+  druida_talon: { n: 'Druida del Talón', sub: 'Cambiaformas', raza: 'elfo', tipo: 'unidad', vida: 90, vel: 155, arm: 0, kit: ['rayo_talon', 'ciclon', 'fuego_feerico', 'forma_cuervo_d'], look: 'druida_talon', d: 'Ciclones, Fuego Feérico y forma de cuervo.' },
+  gigante_j: { n: 'Gigante de la Montaña', sub: 'Guardián de piedra', raza: 'elfo', tipo: 'unidad', vida: 280, vel: 125, arm: 3, kit: ['puno_gigante', 'piel_endurecida', 'mofa'], look: 'gigante_j', d: 'Un muro de piedra que aturde.' },
   driada:    { n: 'Dríade', sub: 'Hija de Cenarius', raza: 'elfo', tipo: 'unidad', vida: 105, vel: 165, arm: 1, kit: ['lanza_veneno', 'abolir_magia', 'inmunidad'], look: 'driada', d: 'Veneno, lentitud y resistencia.' },
 
   // ═══ Héroes de la Alianza ═══
@@ -293,6 +407,17 @@ const PJ = {
     kit: ['arcano', 'ventisca', 'elemental_agua', 'aura_brillo'], ult: 'tele_masivo', look: 'jaina', d: 'Ventiscas y elementales de agua.' },
   muradin: { n: 'Muradin', sub: 'Rey de la Montaña', raza: 'humano', tipo: 'heroe', precio: 350, vida: 165, vel: 140, arm: 3,
     kit: ['martillo_enano', 'martillo_tormenta', 'atronar', 'golpe_aturdidor'], ult: 'avatar', look: 'muradin', d: 'Martillos, aturdimientos y forma de Avatar.' },
+  uther: { n: 'Uther', sub: 'El Señor de la Luz', raza: 'humano', tipo: 'heroe', precio: 450, vida: 175, vel: 145, arm: 4,
+    kit: ['martillo_uther', 'luz_sagrada', 'martillo_justicia', 'aura_devocion'], ult: 'resurreccion', look: 'uther', d: 'El primer paladín: aguanta, cura y aturde.' },
+  garithos: { n: 'Garithos', sub: 'Gran Mariscal', raza: 'humano', tipo: 'heroe', precio: 400, vida: 180, vel: 165, arm: 3,
+    kit: ['lanza_garithos', 'carga_garithos', 'aura_mando', 'grito_garithos'], ult: 'refuerzos', look: 'garithos', d: 'Caballería, cargas y refuerzos.' },
+  medivh: { n: 'Medivh', sub: 'El Último Guardián', raza: 'humano', tipo: 'heroe', precio: 600, vida: 110, vel: 150, arm: 1,
+    kit: ['ojo_arcano', 'explosion_arcana', 'forma_cuervo', 'sabiduria_guardian'], ult: 'portal_oscuro', look: 'medivh', d: 'Magia arcana y forma de cuervo. A nivel 10, la sombra de Sargeras.',
+    destino: { nivel: 10, cine: 'medivh', titulo: 'La sombra de Sargeras', texto: 'El titán caído aún vive dentro de ti. Puedes abrazar su poder... o redimirte como el Profeta.',
+      opciones: [
+        { id: 'profeta', n: 'El Profeta', sub: 'Último Guardián', d: 'Te redimes: Visión del Profeta, más área y recarga.', look: 'medivh', cine: 'medivh_profeta', agrega: ['vision_profeta'], stats: { area: 0.15, cd: 0.1 }, titulo: 'Medivh, el Profeta' },
+        { id: 'sargeras', n: 'Poseído por Sargeras', sub: 'Avatar de la Legión', d: 'Sargeras toma el control: Explosión Arcana se vuelve Explosión Vil y todo pega más. Pierdes vida.', look: 'medivh_vil', cine: 'medivh_sargeras', cambia: { explosion_arcana: 'explosion_vil' }, stats: { dano: 0.25, vida: -20 }, titulo: 'Medivh, el Poseído' },
+      ] } },
   kael: { n: 'Kael\'thas', sub: 'Mago de Sangre', raza: 'humano', tipo: 'heroe', precio: 450, vida: 100, vel: 150, arm: 0,
     kit: ['bola_fuego', 'ataque_llamas', 'destierro', 'sifon'], ult: 'fenix', look: 'kael', d: 'Fuego y magia de sangre. A nivel 10 elige: magia vil o Quel\'Thalas.',
     destino: { nivel: 10, cine: 'kael', titulo: 'El hambre de magia', texto: 'Tu pueblo sufre sin el Pozo del Sol. Illidan te ofrece el poder vil...',
@@ -344,6 +469,10 @@ const PJ = {
     kit: ['flecha_lunar', 'buho', 'flechas_abrasadoras', 'aura_fidelidad'], ult: 'lluvia_estrellas', rasgo: 'flechas_penetrantes', look: 'tyrande', d: 'Flechas lunares y una lluvia de estrellas.' },
   malfurion: { n: 'Malfurion', sub: 'Guardián del Bosque', raza: 'elfo', tipo: 'heroe', precio: 400, vida: 115, vel: 150, arm: 1,
     kit: ['ataque_natural', 'raices', 'fuerza_naturaleza', 'aura_espinas'], ult: 'tranquilidad', look: 'malfurion', d: 'Raíces, treants y espinas.' },
+  shandris: { n: 'Shandris', sub: 'General de las Centinelas', raza: 'elfo', tipo: 'heroe', precio: 400, vida: 110, vel: 165, arm: 0,
+    kit: ['arco_shandris', 'flecha_buscadora', 'precision_centinela', 'aura_tirador'], ult: 'lluvia_flechas', look: 'shandris', d: 'La mejor arquera de Kalimdor.' },
+  akama: { n: 'Akama', sub: 'Anciano de los Ashtongue', raza: 'elfo', tipo: 'heroe', precio: 500, vida: 130, vel: 160, arm: 1,
+    kit: ['hoja_akama', 'paso_sombrio', 'abanico_sombras', 'sabiduria_ancestral'], ult: 'espiritus_ashtongue', look: 'akama', d: 'Sombras, veneno y los espíritus de su tribu.' },
   maiev: { n: 'Maiev', sub: 'Celadora', raza: 'elfo', tipo: 'heroe', precio: 450, vida: 120, vel: 160, arm: 2,
     kit: ['umbra', 'abanico', 'golpe_sombra', 'parpadeo'], ult: 'venganza', look: 'maiev', d: 'Cuchillas en abanico y parpadeo.' },
 
@@ -364,6 +493,13 @@ const PJ = {
     kit: ['cabezazo', 'balido', 'lana_acero', 'rebano'], ult: 'polimorfia', look: 'oveja', d: 'Venciste a la Oveja Rancia. Ahora es tuya. Bee.',
     destino: { nivel: 10, titulo: 'La lana se pudre', texto: 'Algo rancio despierta en tu interior...',
       opciones: [ { id: 'rancia', n: 'Oveja Rancia', sub: 'Forma definitiva', d: 'Creces y todo se duplica: vida, daño y armadura.', look: 'oveja', crece: 1.6, stats: { vida: 260, dano: 1, arm: 6, area: 0.3 }, titulo: 'La Oveja Rancia' } ] } },
+  // ═══ La Legión Ardiente: se desbloquean al vencerlos ═══
+  mannoroth_j: { n: 'Mannoroth', sub: 'El Destructor', raza: 'legion', tipo: 'heroe', vence: 'mannoroth', vida: 260, vel: 140, arm: 4,
+    kit: ['tridente', 'golpe_destructor', 'aullido_terror', 'sangre_demonio'], ult: 'furia_destructor', look: 'mannoroth', d: 'El señor del abismo que maldijo a los orcos.' },
+  archimonde_j: { n: 'Archimonde', sub: 'El Profanador', raza: 'legion', tipo: 'heroe', vence: 'archimonde', vida: 240, vel: 145, arm: 3,
+    kit: ['garra_profanador', 'dedo_muerte', 'lluvia_fuego', 'aura_profanacion'], ult: 'tormenta_fuego', look: 'archimonde', d: 'El conquistador de mundos.' },
+  kiljaeden_j: { n: 'Kil\'jaeden', sub: 'El Engañador', raza: 'legion', tipo: 'heroe', vence: 'kiljaeden', vida: 230, vel: 150, arm: 3,
+    kit: ['fuego_vil_kj', 'nova_sombria', 'lluvia_fuego', 'aura_engano'], ult: 'legion_ardiente', look: 'kiljaeden', d: 'El señor de la Legión que corrompió a los orcos y creó al Rey Exánime.' },
   alquimista: { n: 'Alquimista', sub: 'Goblin sobre su ogro', raza: 'taberna', tipo: 'heroe', precio: 550, vida: 160, vel: 145, arm: 2,
     kit: ['punetazo_ogro', 'bomba_acido', 'niebla_curativa', 'furia_quimica'], ult: 'transmutar', look: 'alquimista', d: 'Ácido, curación y oro.' },
 };
@@ -453,6 +589,7 @@ const JEFES = {
   azgalor:    { n: 'Azgalor', vida: 24000, vel: 90, dano: 52, r: 36, look: 'azgalor', tam: 2.2, tamS: 1.3, pat: ['lluvia', 'pisoton', 'invocar'], invoca: 'guardia_vil_en' },
   kazrogal:   { n: 'Kaz\'rogal', vida: 26000, vel: 95, dano: 56, r: 36, look: 'apocaliptico', tam: 2, tamS: 1.3, pat: ['embestida', 'anillo', 'pisoton'] },
   oveja_rancia: { n: 'La Oveja Rancia', vida: 250000, def: 0.75, vel: 150, dano: 90, r: 30, look: 'oveja', tam: 3, tamS: 4, pat: ['embestida', 'balido', 'explosion'], invoca: 'oveja_exp', oveja: true },
+  kiljaeden:  { n: 'Kil\'jaeden el Engañador', vida: 90000, vel: 100, dano: 70, r: 44, look: 'kiljaeden', tam: 2.4, tamS: 1.8, pat: ['lluvia', 'anillo', 'invocar', 'embestida', 'pisoton'], invoca: 'apocaliptico' },
   archimonde: { n: 'Archimonde el Profanador', vida: 60000, vel: 95, dano: 64, r: 46, look: 'archimonde', tam: 2.6, tamS: 1.9, pat: ['lluvia', 'anillo', 'embestida', 'invocar', 'pisoton'], invoca: 'infernal_en', final: true },
 };
 
@@ -478,7 +615,7 @@ const MAPAS = [
   { id: 'hyjal', n: 'Monte Hyjal', dif: 'Infierno', mult: 3.6, c: '#8a3a2a', suelo: ['#4a3a30', '#553f32', '#3f312a'], deco: ['arbol_q', 'fuego', 'roca', 'crater', 'fuego'],
     d: 'La batalla final contra la Legión Ardiente.',
     oleadas: [[0, ['satiro_hyjal', 'cazador_vil']], [2, ['guardia_vil_en', 'cazador_vil']], [4, ['infernal_en', 'guardia_vil_en', 'satiro_hyjal']], [7, ['apocaliptico', 'guardia_vil_en', 'cazador_vil']], [10, ['apocaliptico', 'infernal_en', 'guardia_vil_en']], [13, ['apocaliptico', 'infernal_en', 'cazador_vil', 'guardia_vil_en']]],
-    jefes: [[5, 'azgalor'], [10, 'kazrogal'], [15, 'archimonde']] },
+    jefes: [[5, 'azgalor'], [10, 'kazrogal'], [15, 'archimonde']], jefeExtra: [20, 'kiljaeden'] },
 ];
 
 const DURACION = 15 * 60;

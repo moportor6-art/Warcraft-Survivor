@@ -2,9 +2,9 @@
 
 Survivor tipo Vampire Survivors con los héroes de Warcraft III (uso personal). Android (APK) y navegador.
 
-- **8 unidades básicas y 23 héroes** con sus habilidades de Warcraft III adaptadas a disparo automático, definitivas desde nivel 6,
+- **24 unidades básicas (6 por raza), 28 héroes y 3 señores de la Legión** (Mannoroth, Archimonde y Kil'jaeden, que se desbloquean al vencerlos) con sus habilidades de Warcraft III adaptadas a disparo automático, definitivas desde nivel 6,
   rasgos prestados para los que flojean y **rutas de destino** (Arthas: Luz o Frostmourne → Rey Exánime; Grom: sangre de
-  Mannoroth → Redención; Illidan: Cráneo de Gul'dan; Kael'thas: magia vil) y evoluciones (Kel'Thuzad, Sylvanas).
+  Mannoroth → Redención; Illidan: Cráneo de Gul'dan; Kael'thas: magia vil; Medivh: el Profeta o Sargeras) y evoluciones (Kel'Thuzad, Sylvanas).
 - **Cinemáticas de destino** con los modelos y los diálogos originales en español (de la campaña y de las películas): Frostmourne,
   la sangre de Mannoroth y la redención de Grom, el Cráneo de Gul'dan, el pacto de Kael'thas, el Pozo del Sol, la caída de Sylvanas y el Trono Helado.
 - **Modelos y animaciones originales** de Warcraft III 1.31 renderizados a sprites en 5 direcciones (el oeste se espeja):

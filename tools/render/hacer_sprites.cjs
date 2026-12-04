@@ -55,6 +55,19 @@ const LISTA = {
   engendro: ['Units/Creeps/LavaSpawn/LavaSpawn.mdx', T], arquero_esq: ['Units/Creeps/SkeletonArcher/SkeletonArcher.mdx', U], alma: ['Units/Undead/Shade/Shade.mdx', U],
   // la oveja
   oveja: ['Units/Critters/Sheep/Sheep.mdx', EN], oveja_voladora: ['Units/Critters/FlyingSheep/FlyingSheep.mdx', EN],
+  // unidades básicas (0.4): 4 más por raza
+  caballero: ['Units/Human/Knight/Knight.mdx', H], sacerdote: ['Units/Human/Priest/Priest.mdx', H],
+  hechicera: ['Units/Human/Sorceress/Sorceress.mdx', H], jinete_grifo: ['Units/Human/GryphonRider/GryphonRider.mdx', H],
+  incursor: ['Units/Orc/Wolfrider/Wolfrider.mdx', O], chaman: ['Units/Orc/Shaman/Shaman.mdx', O],
+  tauren: ['Units/Orc/Tauren/Tauren.mdx', O], jinete_wyvern: ['Units/Orc/WyvernRider/WyvernRider.mdx', O],
+  abominacion_j: ['Units/Undead/Abomination/Abomination.mdx', U], banshee: ['Units/Undead/Banshee/Banshee.mdx', U],
+  demonio_cripta: ['Units/Undead/CryptFiend/CryptFiend.mdx', U], gargola_j: ['Units/Undead/Gargoyle/Gargoyle.mdx', U],
+  cazadora: ['Units/NightElf/Huntress/Huntress.mdx', E], druida_garra: ['Units/NightElf/DruidOfTheClaw/DruidoftheClaw.mdx', E],
+  druida_talon: ['Units/NightElf/DruidOfTheTalon/DruidoftheTalon.mdx', E], gigante_j: ['Units/NightElf/MountainGiant/MountainGiant.mdx', E],
+  // héroes de campaña (0.4) y la Legión
+  uther: ['Units/Human/Uther/Uther.mdx', H], garithos: ['Units/Creeps/LordGarithos/LordGarithos.mdx', H], medivh: ['Units/Creeps/Medivh/Medivh.mdx', H],
+  akama: ['Units/Other/DranaiAkama/DranaiAkama.mdx', E], shandris: ['Units/NightElf/Shandris/Shandris.mdx', E],
+  kiljaeden: ['Units/Demon/Kiljaeden/Kiljaeden.mdx', DE],
   // cinemáticas de destino (personajes y objetos de escena; el 3.er dato filtra las animaciones)
   medico_brujo: ['Units/Orc/WitchDoctor/WitchDoctor.mdx', O],
   frostmourne: ['Buildings/Other/Frostmourne/Frostmourne.mdx', EN, '^stand third$|^death$'],

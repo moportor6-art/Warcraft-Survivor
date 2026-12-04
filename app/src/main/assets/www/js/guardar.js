@@ -10,5 +10,5 @@ const AJ = leer(CLAVE_AJ, {
 });
 function guardarPerfil() { try { localStorage.setItem(CLAVE_PERFIL, JSON.stringify(PERFIL)); } catch (e) { /* lleno */ } }
 function guardarAjustes() { try { localStorage.setItem(CLAVE_AJ, JSON.stringify(AJ)); } catch (e) { /* lleno */ } }
-function pjDesbloqueado(id) { const p = PJ[id]; if (p.secreto) return !!PERFIL.pjs[id]; return p.tipo === 'unidad' || !p.precio || !!PERFIL.pjs[id]; }
+function pjDesbloqueado(id) { const p = PJ[id]; if (p.secreto || p.vence) return !!PERFIL.pjs[id]; return p.tipo === 'unidad' || !p.precio || !!PERFIL.pjs[id]; }
 function mapaDesbloqueado(i) { return i === 0 || !!PERFIL.ganados[MAPAS[i - 1].id] || !!PERFIL.mapas[MAPAS[i].id]; }

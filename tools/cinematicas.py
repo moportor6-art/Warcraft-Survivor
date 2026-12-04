@@ -29,6 +29,12 @@ DIALOGOS = [
     'U05AArthas30', 'U05AKelThuzad31',
     # Sylvanas · la caída de Quel'Thalas (Undead05) y su libertad (Undead01x interludio)
     'U04AArthas19', 'U04ASylvanas20', 'U04ASylvanas21', 'U04AArthas22', 'U04ASylvanas23', 'L01Sylvanas48', 'L01Sylvanas56',
+    # Medivh · el Último Guardián (interludio de NightElf06)
+    'N06Medivh38', 'N06Medivh39', 'N06Medivh40', 'N06Medivh42',
+]
+# trozos de diálogos: (salida, archivo, desde, hasta)
+TROZOS = [
+    ('T01Medivh63_a', 'T01Medivh63', 0, 9.8),   # Medivh: «¿Humano? Dejé atrás mi humanidad... ahora soy algo diferente»
 ]
 # trozos de las películas: (salida, película, desde, hasta) en segundos
 PELICULAS = [
@@ -53,6 +59,30 @@ for n, peli, a, b in PELICULAS:
     src = indice.get(peli.lower() + '.mp3')
     if not src: print('  falta', peli); falta += 1; continue
     conv(src, os.path.join(SAL, n + '.ogg'), ('-ss', str(a), '-to', str(b)))
+
+for n, f, a, b in TROZOS:
+    src = indice.get(f.lower() + '.mp3')
+    if not src: print('  falta', f); falta += 1; continue
+    conv(src, os.path.join(SAL, n + '.ogg'), ('-ss', str(a), '-to', str(b)))
+
+# Medivh poseído por Sargeras: sus sprites teñidos de vil (oscuro y verde)
+try:
+    from PIL import Image
+    import json, re as _re
+    SPR = os.path.join(WWW, 'assets/sprites')
+    if os.path.isdir(os.path.join(SPR, 'medivh')):
+        os.makedirs(os.path.join(SPR, 'medivh_vil'), exist_ok=True)
+        for f in os.listdir(os.path.join(SPR, 'medivh')):
+            im = Image.open(os.path.join(SPR, 'medivh', f)).convert('RGBA')
+            r, g, b_, a_ = im.split()
+            r = r.point(lambda v: int(v * 0.45)); b_ = b_.point(lambda v: int(v * 0.4)); g = g.point(lambda v: min(255, int(v * 0.85 + 38)))
+            Image.merge('RGBA', (r, g, b_, a_)).save(os.path.join(SPR, 'medivh_vil', f), quality=80)
+        mf = os.path.join(WWW, 'js/sprites-datos.js'); t = open(mf, encoding='utf-8').read()
+        meta = json.loads(_re.sub(r'^[^{]*', '', t, count=1).rstrip().rstrip(';'))
+        meta['medivh_vil'] = meta['medivh']
+        open(mf, 'w', encoding='utf-8').write(t[:t.index('const SPRITES_META')] + 'const SPRITES_META = ' + json.dumps(meta, separators=(',', ':')) + ';\n')
+except Exception as e:
+    print('  medivh_vil:', e); falta += 1
 
 # ícono del Cráneo de Gul'dan (objeto de la escena de Illidan)
 try:
