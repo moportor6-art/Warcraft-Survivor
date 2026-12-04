@@ -1,0 +1,82 @@
+// Renderiza los modelos de Warcraft III a hojas de sprites (webp) para el juego.
+// uso: node hacer_sprites.cjs <carpeta www del juego> [id ...]
+const { chromium } = require('/home/claude/pw/node_modules/playwright');
+const fs = require('fs'), path = require('path');
+const srv = require('./servidor.cjs');
+const WWW = process.argv[2];
+const SOLO = process.argv.slice(3);
+// color de equipo: 0 rojo · 1 azul · 2 turquesa · 3 morado · 4 amarillo · 5 naranja · 6 verde · 8 gris · 11 marrón
+const H = 1, O = 0, U = 3, E = 2, T = 5, EN = 8, DE = 6;
+const LISTA = {
+  // unidades
+  soldado: ['Units/Human/Footman/Footman.mdx', H], fusilero: ['Units/Human/Rifleman/Rifleman.mdx', H],
+  grunt: ['Units/Orc/Grunt/Grunt.mdx', O], cazador: ['Units/Orc/HeadHunter/HeadHunter.mdx', O],
+  necrofago: ['Units/Undead/Ghoul/Ghoul.mdx', U], necromante: ['Units/Undead/Necromancer/Necromancer.mdx', U],
+  arquera: ['Units/NightElf/Archer/Archer.mdx', E], driada: ['Units/NightElf/Dryad/Dryad.mdx', E],
+  // héroes y sus formas
+  arthas_paladin: ['Units/Human/Arthas/Arthas.mdx', H], arthas_supremo: ['Units/Human/HeroPaladin/HeroPaladin.mdx', 4],
+  arthas_dk: ['Units/Undead/EvilArthas/UndeadArthas.mdx', U], rey_exanime: ['Doodads/Cinematic/LichKing/LichKing.mdx', U],
+  jaina: ['Units/Human/Jaina/Jaina.mdx', H], muradin: ['Units/Human/Muradin/Muradin.mdx', H],
+  kael: ['Units/Human/Kael/Kael.mdx', H], kael_vil: ['Units/Human/HeroBloodElf/HeroBloodElf.mdx', DE],
+  grom: ['Units/Orc/Hellscream/Hellscream.mdx', O], grom_sangre: ['Units/Demon/ChaosHellscream/ChaosHellscream.mdx', O],
+  thrall: ['Units/Orc/Thrall/Thrall.mdx', O], cairne: ['Units/Orc/HeroTaurenChieftain/HeroTaurenChieftain.mdx', O],
+  rokhan: ['Units/Orc/HeroShadowHunter/HeroShadowHunter.mdx', O],
+  kelthuzad_vivo: ['Units/Undead/Necromancer/Necromancer.mdx', U], kelthuzad: ['Units/Undead/Kelthuzad/Kelthuzad.mdx', U],
+  tichondrius: ['Units/Undead/Tichondrius/Tichondrius.mdx', U], anubarak: ['Units/Undead/Anubarak/Anubarak.mdx', U],
+  sylvanas_viva: ['Units/Creeps/SylvanusWindrunner/SylvanusWindrunner.mdx', U], sylvanas_banshee: ['Units/Creeps/BansheeRanger/BansheeRanger.mdx', U],
+  sylvanas_oscura: ['Units/Undead/EvilSylvanas/EvilSylvanas.mdx', U],
+  illidan: ['Units/NightElf/HeroDemonHunter/HeroDemonHunter.mdx', E], illidan_demonio: ['Units/NightElf/EvilIllidan/IllidanEvil.mdx', E],
+  tyrande: ['Units/NightElf/HeroMoonPriestess/HeroMoonPriestess.mdx', E], malfurion: ['Units/NightElf/MalFurion/MalFurion.mdx', E],
+  maiev: ['Units/NightElf/Maiev/Maiev.mdx', E],
+  vashj: ['Units/Naga/LadyVashj/LadyVashj.mdx', T], chen: ['Units/Creeps/PandarenBrewmaster/PandarenBrewmaster.mdx', T],
+  rexxar: ['Units/Other/Rexxar/Rexxar.mdx', T], magtheridon: ['Units/Demon/HeroPitLord/HeroPitLord.mdx', T],
+  tinker: ['Units/Creeps/HeroTinker/HeroTinker.mdx', T], tinker_robot: ['Units/Creeps/HeroTinkerRobot/HeroTinkerRobot.mdx', T],
+  firelord: ['Units/Creeps/HeroFlameLord/HeroFlameLord.mdx', T], alquimista: ['Units/Creeps/HEROGoblinALCHEMIST/HEROGoblinALCHEMIST.mdx', T],
+  // enemigos
+  kobold: ['Units/Creeps/Kobold/Kobold.mdx', EN], gnoll: ['Units/Creeps/Gnoll/Gnoll.mdx', EN], gnoll_arq: ['Units/Creeps/GnollArcher/GnollArcher.mdx', EN],
+  lobo: ['Units/Creeps/TimberWolf/TimberWolf.mdx', EN], murloc: ['Units/Creeps/Murloc/Murloc.mdx', EN], bandido: ['Units/Creeps/Bandit/Bandit.mdx', EN],
+  ogro: ['Units/Creeps/Ogre/Ogre.mdx', EN], zombi: ['Units/Creeps/Zombie/Zombie.mdx', EN], esqueleto: ['Units/Undead/Skeleton/Skeleton.mdx', EN],
+  acolito: ['Units/Undead/Acolyte/Acolyte.mdx', EN], abominacion: ['Units/Undead/Abomination/Abomination.mdx', EN], gargola: ['Units/Undead/Gargoyle/Gargoyle.mdx', EN],
+  arana_cripta: ['Units/Undead/CryptFiend/CryptFiend.mdx', EN], satiro: ['Units/Creeps/Satyr/Satyr.mdx', EN], satiro_br: ['Units/Creeps/SatyrTrickster/SatyrTrickster.mdx', EN],
+  furbolg: ['Units/Creeps/Furbolg/Furbolg.mdx', EN], centauro: ['Units/Creeps/CentaurArcher/CentaurArcher.mdx', EN], cazador_vil: ['Units/Demon/felhound/felhound.mdx', DE],
+  nerubiano: ['Units/Creeps/Nerubian/Nerubian.mdx', EN], wendigo: ['Units/Creeps/Wendigo/Wendigo.mdx', EN], lobo_escarcha: ['Units/Creeps/WhiteWolf/WhiteWolf.mdx', EN],
+  gigante: ['Units/NightElf/MountainGiant/MountainGiant.mdx', EN], wyrm: ['Units/Undead/FrostWyrm/FrostWyrm.mdx', EN], guardia_vil: ['Units/Demon/Felgaurd/Felgaurd.mdx', DE],
+  infernal: ['Units/Demon/Infernal/Infernal.mdx', DE], apocaliptico: ['Units/Demon/DoomGuard/DoomGuard.mdx', DE], archimonde: ['Units/Demon/Warlock/Warlock.mdx', DE],
+  // jefes con modelo propio
+  hogger: ['Units/Creeps/GnollOverSeer/GnollOverSeer.mdx', EN], rey_murloc: ['Units/Creeps/MurlocMutant/MurlocMutant.mdx', EN], jefe_ogro: ['Units/Creeps/OgreLord/OgreLord.mdx', EN],
+  ursa: ['Units/Creeps/FurbolgElder/FurbolgElder.mdx', EN], khan: ['Units/Creeps/CentaurKhan/CentaurKhan.mdx', EN], mannoroth: ['Units/Demon/Mannoroth/Mannoroth.mdx', DE],
+  azgalor: ['Units/Demon/Pitlord/Pitlord.mdx', DE], rey_nerub: ['Units/Creeps/NerubianSpiderLord/NerubianSpiderLord.mdx', EN], wendigo_rey: ['Units/Creeps/WendigoShaman/WendigoShaman.mdx', EN],
+  // invocaciones
+  el_agua: ['Units/Human/WaterElemental/WaterElemental.mdx', H], fenix: ['Units/Human/Phoenix/Phoenix.mdx', H], lobo_esp: ['Units/Orc/Spiritwolf/Spiritwolf.mdx', O],
+  serpiente: ['Units/Orc/SerpentWard/SerpentWard.mdx', O], escarabajo: ['Units/Undead/Scarab/Scarab.mdx', U], treant: ['Units/NightElf/Ent/Ent.mdx', E],
+  vengadora: ['Units/NightElf/Vengeance/Vengeance.mdx', E], espiritu_venganza: ['Units/NightElf/SpiritOfVengeance/SpiritOfVengeance.mdx', E],
+  panda: ['Units/Creeps/StormPandarenBrewmaster/StormPandarenBrewmaster.mdx', T], panda_tierra: ['Units/Creeps/EarthPandarenBrewmaster/EarthPandarenBrewmaster.mdx', T], panda_fuego: ['Units/Creeps/FirePandarenBrewmaster/FirePandarenBrewmaster.mdx', T],
+  oso: ['Units/Creeps/GrizzlyBear/GrizzlyBear.mdx', T], puercoespin: ['Units/Creeps/QuillBeast/QuillBeast.mdx', T], goblin_mec: ['Units/Creeps/GoblinSapper/GoblinSapper.mdx', T],
+  engendro: ['Units/Creeps/LavaSpawn/LavaSpawn.mdx', T], arquero_esq: ['Units/Creeps/SkeletonArcher/SkeletonArcher.mdx', U], alma: ['Units/Undead/Shade/Shade.mdx', U],
+  // la oveja
+  oveja: ['Units/Critters/Sheep/Sheep.mdx', EN], oveja_voladora: ['Units/Critters/FlyingSheep/FlyingSheep.mdx', EN],
+};
+srv(8766, async () => {
+  const out = path.join(WWW, 'assets/sprites'); fs.mkdirSync(out, { recursive: true });
+  const metaF = path.join(WWW, 'js/sprites-datos.js');
+  let META = {};
+  try { META = JSON.parse(fs.readFileSync(metaF, 'utf8').replace(/^[^{]*/, '').replace(/;\s*$/, '')); } catch (e) { /* nuevo */ }
+  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader'] });
+  const p = await b.newPage({ viewport: { width: 512, height: 512 } });
+  p.on('pageerror', e => console.log('[err]', e.message));
+  await p.goto('http://127.0.0.1:8766/'); await p.waitForFunction(() => window.listo);
+  const ids = SOLO.length ? SOLO : Object.keys(LISTA);
+  for (const id of ids) {
+    const [ruta, color] = LISTA[id];
+    const t0 = Date.now();
+    const r = await p.evaluate(([ruta, color]) => hoja(ruta, color), [ruta, color]);
+    if (r.error || !r.anims.length) { console.log('✗', id, r.error, (r.errores || []).slice(0, 3)); continue; }
+    const dir = path.join(out, id); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
+    const anims = {}; let kb = 0;
+    r.anims.forEach((a, i) => { const f = 'a' + i + '.webp'; const buf = Buffer.from(a.webp.split(',')[1], 'base64'); if (buf.length < 100) throw new Error(id + ' ' + a.n + ' webp vacío'); fs.writeFileSync(path.join(dir, f), buf); kb += buf.length / 1024; anims[a.n] = Object.assign({ f }, a.meta); });
+    META[id] = { dirs: 5, anims };
+    fs.writeFileSync(metaF, '// Generado por tools/hacer_sprites.cjs: hojas de sprites renderizadas de los modelos de Warcraft III\nconst SPRITES_META = ' + JSON.stringify(META) + ';\n');
+    console.log('✓', id, r.anims.length, 'animaciones', Math.round(kb) + ' KB', ((Date.now() - t0) / 1000).toFixed(1) + ' s', r.errores.length ? 'avisos:' + r.errores.length : '');
+  }
+  await b.close(); process.exit(0);
+});

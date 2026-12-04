@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Warcraft Survivor</title>
+  <link rel="icon" href="icono.png">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+  <canvas id="juego"></canvas>
+  <div id="joy"><div id="joy-pomo"></div></div>
+  <button id="btn-pausa" aria-label="Pausa">II</button>
+  <button id="btn-ult" aria-label="Definitiva"><span>★</span></button>
+  <div id="anuncio"><b></b><small></small></div>
+
+  <!-- Menú principal -->
+  <div class="pantalla" id="menu">
+    <div class="barra-sup">
+      <span class="chip oro" id="menu-oro"></span>
+      <span class="der"><button class="chip boton" id="m-sfx">🔊</button><button class="chip boton" id="m-mus">♪</button><button class="chip boton" id="m-salir">⏻ Salir</button></span>
+    </div>
+    <div class="menu-cuerpo">
+      <div class="menu-pj"><canvas id="menu-retrato" width="200" height="200"></canvas><b id="menu-pj-n"></b><small id="menu-pj-s"></small></div>
+      <div class="menu-centro">
+        <h1 class="logo">WARCRAFT<span>SURVIVOR</span></h1>
+        <p class="lema">Los héroes de Azeroth contra hordas sin fin.</p>
+        <button class="btn grande" id="btn-jugar">⚔ Jugar</button>
+        <div class="rejilla">
+          <button class="tile" id="btn-altar"><i>☥</i><span>Altar</span></button>
+          <button class="tile" id="btn-opciones"><i>⚙</i><span>Opciones</span></button>
+          <button class="tile" id="btn-creditos"><i>📜</i><span>Notas</span></button>
+        </div>
+      </div>
+    </div>
+    <p class="pie" id="menu-pie"></p>
+  </div>
+
+  <!-- Preparar partida -->
+  <div class="pantalla" id="preparar">
+    <div class="cab"><button class="btn gris chico" id="prep-volver">← Volver</button><h2>Prepara la batalla</h2><span class="chip oro" id="prep-oro"></span></div>
+    <div class="prep">
+      <div class="prep-izq">
+        <h3>Mapa</h3><div class="fila" id="prep-mapas"></div>
+        <h3>Modo</h3><div class="fila" id="prep-modos"></div>
+        <h3>Personaje</h3><div class="pestanas" id="prep-razas"></div><div class="pjs" id="prep-pjs"></div>
+      </div>
+      <div class="prep-der">
+        <canvas id="prep-retrato" width="150" height="150"></canvas>
+        <h3 id="prep-n"></h3><small id="prep-s"></small>
+        <div id="prep-info"></div>
+        <button class="btn grande" id="prep-jugar">¡A la batalla!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Altar de los Ancestros -->
+  <div class="pantalla" id="altar">
+    <div class="cab"><button class="btn gris chico" id="altar-volver">← Volver</button><h2>Altar de los Ancestros</h2><span class="chip oro" id="altar-oro"></span></div>
+    <p class="nota">Mejoras permanentes para todos tus personajes.</p>
+    <div class="altar" id="altar-lista"></div>
+  </div>
+
+  <!-- Opciones -->
+  <div class="pantalla" id="opciones">
+    <div class="cab"><button class="btn gris chico" id="op-volver">← Volver</button><h2>Opciones</h2><span></span></div>
+    <div class="opciones">
+      <div class="op-col">
+        <h3>Sonido</h3>
+        <label class="op"><span>Efectos</span><input type="checkbox" id="op-sfx"></label>
+        <label class="op"><span>Volumen efectos</span><input type="range" id="op-volsfx" min="0" max="1" step="0.05"></label>
+        <label class="op"><span>Música</span><input type="checkbox" id="op-mus"></label>
+        <label class="op"><span>Volumen música</span><input type="range" id="op-volmus" min="0" max="1" step="0.05"></label>
+        <h3>Partida</h3>
+        <label class="op"><span>Números de daño</span><input type="checkbox" id="op-num"></label>
+        <label class="op"><span>Definitiva automática</span><input type="checkbox" id="op-autoult"></label>
+        <label class="op"><span>Vibración</span><input type="checkbox" id="op-vib"></label>
+        <label class="op"><span>Joystick fijo (no se arrastra)</span><input type="checkbox" id="op-joy"></label>
+      </div>
+      <div class="op-col">
+        <h3>Gráficos</h3>
+        <label class="op"><span>Sombras</span><input type="checkbox" id="op-sombras"></label>
+        <label class="op"><span>Cámara</span><select id="op-zoom"><option value="0.8">Lejos</option><option value="1">Normal</option><option value="1.2">Cerca</option></select></label>
+        <label class="op"><span>Límite de FPS</span><select id="op-fps"><option value="0">Sin límite</option><option value="30">30</option><option value="60">60</option><option value="90">90</option><option value="120">120</option></select></label>
+        <h3>Versión</h3>
+        <p class="nota" id="op-version"></p>
+        <div id="op-upd"><button class="btn chico" id="op-buscar">Buscar actualización</button> <button class="btn gris chico" id="op-reset">Volver a la versión de la app</button></div>
+        <h3>Progreso</h3>
+        <button class="btn rojo chico" id="op-borrar">Borrar todo el progreso</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notas -->
+  <div class="pantalla" id="notas">
+    <div class="cab"><button class="btn gris chico" id="notas-volver">← Volver</button><h2>Notas</h2><span></span></div>
+    <div class="texto" id="notas-texto"></div>
+  </div>
+
+  <!-- Salir -->
+  <div class="pantalla modal" id="salir">
+    <div class="caja"><h2>¿Salir del juego?</h2><p>Tu progreso queda guardado.</p><p class="nota" id="salir-web"></p>
+      <div class="botones"><button class="btn" id="salir-no">Seguir</button><button class="btn rojo" id="salir-si">Salir</button></div></div>
+  </div>
+
+  <!-- En partida -->
+  <div class="pantalla modal" id="subida"><div class="caja ancha"><h2 id="subida-t">¡Subes de nivel!</h2><div class="cartas" id="cartas"></div></div></div>
+  <div class="pantalla modal" id="destino"><div class="caja ancha destino"><h2 id="destino-t"></h2><p id="destino-x"></p><div class="cartas" id="destino-ops"></div></div></div>
+  <div class="pantalla modal" id="cofre"><div class="caja"><h2>🎁 Cofre</h2><div id="cofre-lista"></div><button class="btn" id="cofre-ok">Seguir</button></div></div>
+  <div class="pantalla modal" id="pausa">
+    <div class="caja ancha"><h2>Pausa</h2><div id="pausa-info"></div>
+      <div class="botones"><button class="btn" id="pausa-seguir">Continuar</button><button class="btn gris" id="pausa-op">Opciones</button><button class="btn rojo" id="pausa-salir">Abandonar</button></div></div>
+  </div>
+  <div class="pantalla modal" id="victoria">
+    <div class="caja"><h2>¡Victoria!</h2><p id="victoria-x"></p><p class="nota">Si sigues luchando, los enemigos se vuelven cada vez más fuertes… y al minuto 30 llega algo que nadie ha visto. Bee.</p>
+      <div class="botones"><button class="btn" id="vic-fin">Terminar</button><button class="btn rojo" id="vic-seguir">Seguir luchando</button></div></div>
+  </div>
+  <div class="pantalla modal" id="fin">
+    <div class="caja"><h2 id="fin-t"></h2><div id="fin-info"></div>
+      <div class="botones"><button class="btn" id="fin-otra">Otra vez</button><button class="btn gris" id="fin-menu">Menú</button></div></div>
+  </div>
+
+  <script src="js/datos.js"></script>
+  <script src="js/guardar.js"></script>
+  <script src="js/sprites-datos.js"></script>
+  <script src="js/arte.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/mapas-datos.js"></script>
+  <script src="js/mapa.js"></script>
+  <script src="js/motor.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/entrada.js"></script>
+  <script src="js/principal.js"></script>
+</body>
+</html>

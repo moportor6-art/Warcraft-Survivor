@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html><body style="margin:0;background:transparent">
+<canvas id="gl" width="512" height="512"></canvas>
+<script src="/viewer.min.js"></script>
+<script>
+// Renderizador de sprites: carga un .mdx de WC3 y saca cuadros de cada animación en varias direcciones.
+const MV = ModelViewer.default || ModelViewer;
+const cvs = document.getElementById('gl');
+const viewer = new MV.viewer.ModelViewer(cvs, { alpha: true, preserveDrawingBuffer: false });
+const solver = p => '/w3/' + p;
+viewer.addHandler(MV.viewer.handlers.mdx, solver);
+viewer.addHandler(MV.viewer.handlers.blp);
+viewer.addHandler(MV.viewer.handlers.tga);
+if (MV.viewer.handlers.image) viewer.addHandler(MV.viewer.handlers.image);
+const errores = [];
+viewer.on('error', e => errores.push(String(e && (e.error || e.reason || e.message) || e)));
+const scene = viewer.addScene();
+scene.alpha = true;
+scene.color = [0, 0, 0];
+const K = 0.55;            // píxeles por unidad del mundo de WC3 (luego se reduce en el juego)
+const PITCH = 56 * Math.PI / 180;
+function camara() {
+  const w = 256 / K, d = 3000;
+  scene.camera.ortho(-w, w, -w, w, 1, 8000);
+  const tz = 40;
+  scene.camera.moveToAndFace([0, -d * Math.cos(PITCH), tz + d * Math.sin(PITCH)], [0, 0, tz], [0, 0, 1]);
+}
+camara();
+let modelo = null, inst = null;
+window.cargar = async (ruta) => {
+  errores.length = 0;
+  if (inst) { scene.removeInstance(inst); inst = null; }
+  modelo = await viewer.load(ruta, solver);
+  if (!modelo) return { error: 'no cargó', errores };
+  await viewer.whenAllLoaded();
+  inst = modelo.addInstance(); inst.setScene(scene); inst.setTeamColor(0); inst.setSequenceLoopMode(2);
+  return { secuencias: modelo.sequences.map(s => ({ n: s.name, a: s.interval[0], b: s.interval[1] })), errores: errores.slice() };
+};
+const tmp = document.createElement('canvas'); tmp.width = tmp.height = 512;
+const tx = tmp.getContext('2d', { willReadFrequently: true });
+// cuadros: [{seq, dir (grados), t (ms dentro de la secuencia)}] → devuelve PNG en base64 de cada cuadro 512×512 y la caja usada
+window.cuadros = async (lista, color) => {
+  if (color != null) inst.setTeamColor(color);
+  const out = [];
+  for (const c of lista) {
+    inst.setSequence(c.seq);
+    const s = modelo.sequences[c.seq];
+    const a = c.dir * Math.PI / 180;
+    inst.setRotation([0, 0, Math.sin(a / 2), Math.cos(a / 2)]);
+    inst.frame = s.interval[0] + c.t;
+    viewer.update(0.0001);
+    inst.frame = s.interval[0] + c.t;
+    const gl = viewer.gl; gl.depthMask(true); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    viewer.render();
+    tx.clearRect(0, 0, 512, 512); tx.drawImage(cvs, 0, 0);
+    out.push(tmp.toDataURL('image/png'));
+  }
+  return out;
+};
+
+// ── Hoja de sprites completa de un modelo ──
+// Para cada animación útil y cada dirección (S, SE, E, NE, N; el oeste se espeja en el juego) se renderiza
+// sobre negro y sobre blanco: así se recupera la transparencia real de brillos y partículas.
+const DIRS = [-90, -45, 0, 45, 90];
+function cuadrosDe(n) {
+  const l = n.toLowerCase();
+  if (/walk/.test(l)) return 8;
+  if (/attack|spell|morph/.test(l)) return 8;
+  if (/death/.test(l)) return 7;
+  if (/victory/.test(l)) return 6;
+  return 4;   // stand, ready, channel
+}
+function util(n) {
+  const l = n.toLowerCase();
+  if (/decay|portrait|swim|dissipate|birth|cinematic|upgrade|work|gold|lumber|flail|hit|corpse|fast/.test(l) && !/attack|spell/.test(l)) return false;
+  if (/stand\s*-?\s*[2-9]/.test(l) || /stand\s+[2-9]/.test(l) || /stand (first|second|third|fourth)/.test(l) || /onhold/.test(l)) return false;
+  return true;
+}
+const negro = document.createElement('canvas'); negro.width = negro.height = 512;
+const nx = negro.getContext('2d', { willReadFrequently: true });
+function capturar(gl, fondo) {
+  gl.depthMask(true); gl.clearColor(fondo, fondo, fondo, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  viewer.render();
+  const c = fondo ? tx : nx;
+  c.clearRect(0, 0, 512, 512); c.drawImage(cvs, 0, 0);
+  return c.getImageData(0, 0, 512, 512).data;
+}
+window.hoja = async (ruta, color, filtro) => {
+  const r = await cargar(ruta);
+  if (r.error) return r;
+  inst.setTeamColor(color);
+  const gl = viewer.gl;
+  const seqs = modelo.sequences.map((s, i) => ({ i, n: s.name, a: s.interval[0], b: s.interval[1] })).filter(s => util(s.n) && (!filtro || new RegExp(filtro, 'i').test(s.n)));
+  // quitar repetidas con el mismo nombre
+  const vistos = new Set(); const lista = [];
+  for (const s of seqs) { const k = s.n.toLowerCase().trim(); if (vistos.has(k)) continue; vistos.add(k); lista.push(s); }
+  const cuadrosT = [];   // {seq, dir, k, img}
+  for (const s of lista) {
+    const n = cuadrosDe(s.n), dur = Math.max(100, s.b - s.a);
+    for (let d = 0; d < DIRS.length; d++) {
+      const a = DIRS[d] * Math.PI / 180;
+      inst.setRotation([0, 0, Math.sin(a / 2), Math.cos(a / 2)]);
+      inst.setSequence(s.i); inst.setSequenceLoopMode(2);
+      inst.frame = s.a;
+      viewer.update(1);
+      const paso = dur / n;
+      for (let k = 0; k < n; k++) {
+        if (k) viewer.update(paso);
+        const B = capturar(gl, 0), W = capturar(gl, 1);
+        const img = new ImageData(512, 512); const o = img.data; let bx0 = 512, by0 = 512, bx1 = -1, by1 = -1;
+        for (let p = 0; p < o.length; p += 4) {
+          const al = 1 - ((W[p] - B[p]) + (W[p + 1] - B[p + 1]) + (W[p + 2] - B[p + 2])) / 765;
+          if (al <= 0.04) continue;
+          o[p] = Math.min(255, B[p] / al); o[p + 1] = Math.min(255, B[p + 1] / al); o[p + 2] = Math.min(255, B[p + 2] / al); o[p + 3] = Math.round(al * 255);
+          const px = (p >> 2) % 512, py = (p >> 2) / 512 | 0;
+          if (px < bx0) bx0 = px; if (px > bx1) bx1 = px; if (py < by0) by0 = py; if (py > by1) by1 = py;
+        }
+        cuadrosT.push({ s: s.n, d, k, img, caja: bx1 >= 0 ? [bx0, by0, bx1, by1] : null });
+      }
+    }
+  }
+  // una hoja por animación, recortada a lo que ocupa esa animación (en sus 5 direcciones)
+  const pz = document.createElement('canvas'); pz.width = pz.height = 512; const pzx = pz.getContext('2d');
+  const oyM = 256 + 40 * Math.cos(PITCH) * K;
+  const res = [];
+  for (const s of lista) {
+    const cs = cuadrosT.filter(c => c.s === s.n);
+    let ax0 = 512, ay0 = 512, ax1 = 0, ay1 = 0;
+    for (const c of cs) { const b = c.caja; if (!b) continue; ax0 = Math.min(ax0, b[0]); ay0 = Math.min(ay0, b[1]); ax1 = Math.max(ax1, b[2]); ay1 = Math.max(ay1, b[3]); }
+    if (ax1 < ax0) continue;
+    ax0 = Math.max(0, ax0 - 1); ay0 = Math.max(0, ay0 - 1); ax1 = Math.min(511, ax1 + 1); ay1 = Math.min(511, ay1 + 1);
+    const w = ax1 - ax0 + 1, h = ay1 - ay0 + 1, n = cuadrosDe(s.n);
+    const hc = document.createElement('canvas'); hc.width = w * n; hc.height = h * DIRS.length;
+    const hx = hc.getContext('2d');
+    for (const c of cs) { pzx.putImageData(c.img, 0, 0); hx.drawImage(pz, ax0, ay0, w, h, c.k * w, c.d * h, w, h); }
+    res.push({ n: s.n, webp: hc.toDataURL('image/webp', 0.78), meta: { w, h, ox: 256 - ax0, oy: oyM - ay0, n, dur: Math.max(100, s.b - s.a) } });
+  }
+  return { anims: res, errores: errores.slice() };
+};
+window.listo = true;
+</script>
+</body></html>

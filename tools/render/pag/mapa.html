@@ -1,0 +1,103 @@
+<!DOCTYPE html><html><body style="margin:0;background:#000">
+<canvas id="gl" width="1024" height="1024"></canvas>
+<script src="/viewer.min.js"></script>
+<script>
+const MV = ModelViewer.default || ModelViewer;
+const cvs = document.getElementById('gl');
+const solver = p => '/w3/' + p;
+const errores = [];
+let V = null;
+window.abrir = async (url) => {
+  V = new MV.viewer.handlers.War3MapViewer(cvs, solver, false);
+  V.on('error', e => errores.push(String(e && (e.error || e.reason || e.message) || e).slice(0, 160)));
+  const buf = await (await fetch(url)).arrayBuffer();
+  for (let i = 0; i < 600 && !V.loadedBaseFiles; i++) await new Promise(r => setTimeout(r, 100));
+  V.loadMap(buf);
+  for (let i = 0; i < 600 && !(V.map && V.map.anyReady && V.map.terrainReady); i++) await new Promise(r => setTimeout(r, 100));
+  await V.whenAllLoaded();
+  const m = V.map;
+  return { size: Array.from(m.mapSize), off: Array.from(m.centerOffset), doodads: m.doodads.length, units: m.units.length, errores: errores.slice(0, 10) };
+};
+window.vista = async (cx, cy, ancho, quitarUnidades) => {
+  const m = V.map, sc = m.worldScene, P = 56 * Math.PI / 180;
+  if (quitarUnidades) for (const u of m.units) { try { u.instance.hide(); } catch (e) {} }
+  sc.camera.ortho(-ancho / 2, ancho / 2, -ancho / 2, ancho / 2, 1, 30000);
+  const d = 12000;
+  sc.camera.moveToAndFace([cx, cy - d * Math.cos(P), d * Math.sin(P)], [cx, cy, 0], [0, 0, 1]);
+  for (let i = 0; i < 5; i++) { V.update(16); V.startFrame(); V.render(); await new Promise(r => setTimeout(r, 30)); }
+  await V.whenAllLoaded();
+  V.update(16); V.startFrame(); V.render();
+  return cvs.toDataURL('image/jpeg', 0.85);
+};
+
+// ── Hornear un mapa: losetas del suelo (con decorado y edificios) + rejilla de paso ──
+const P = 56 * Math.PI / 180, SINP = Math.sin(P);
+async function tga(ruta) {
+  const r = await fetch('/w3/' + ruta.replace(/\\/g, '/'));
+  if (!r.ok) return null;
+  const im = new MV.parsers.tga.Image(); im.load(new Uint8Array(await r.arrayBuffer()));
+  return im;
+}
+const cacheTga = {};
+const angulo = ins => { const q = ins.localRotation; return 2 * Math.atan2(q[2], q[3]); };
+window.hornear = async (k, T) => {
+  const m = V.map;
+  const [cols, rows] = m.mapSize, off = m.centerOffset;
+  const left = off[0], bottom = off[1], ancho = (cols - 1) * 128, alto = (rows - 1) * 128, top = bottom + alto;
+  // rejilla de paso (celdas de 32): war3map.wpm (acantilados, agua, bordes)
+  const wpm = new MV.parsers.w3x.wpm.File(); wpm.load(m.map.get('war3map.wpm').bytes());
+  const gw = wpm.size[0], gh = wpm.size[1];
+  const bloq = new Uint8Array(gw * gh);
+  for (let i = 0; i < gw * gh; i++) bloq[i] = (wpm.pathing[i] & 0x02) ? 1 : 0;
+  const estampar = async (ruta, x, y, ang) => {
+    if (!ruta || ruta === '_') return;
+    ruta = ruta.replace(/\.(tga|blp)$/i, '') + '.tga';
+    let im = cacheTga[ruta]; if (im === undefined) im = cacheTga[ruta] = await tga(ruta);
+    if (!im || !im.data) return;
+    const w = im.width, h = im.height, d = im.data.data;
+    const rot = ((Math.round(ang / (Math.PI / 2)) % 4) + 4) % 4;
+    const cx = Math.round((x - left) / 32), cy = Math.round((y - bottom) / 32);
+    for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
+      const a = d[(py * w + px) * 4];
+      if (a < 128) continue;
+      let dx = px - (w >> 1), dy = (h - 1 - py) - (h >> 1);
+      for (let r = 0; r < rot; r++) { const t = dx; dx = -dy; dy = t; }
+      const gx = cx + dx, gy = cy + dy;
+      if (gx >= 0 && gy >= 0 && gx < gw && gy < gh) bloq[gy * gw + gx] = 1;
+    }
+  };
+  for (const dd of m.doodads) { const row = dd.row; const pt = row && row.string('pathTex'); if (pt) await estampar(pt, dd.instance.localLocation[0], dd.instance.localLocation[1], angulo(dd.instance)); }
+  // unidades: quedan solo los edificios (con su huella); el resto se esconde
+  let inicio = null;
+  const udoo = new MV.parsers.w3x.unitsdoo.File(); udoo.load(m.map.get('war3mapUnits.doo').bytes(), m.buildVersion);
+  for (const u of udoo.units) if (u.id === 'sloc' && (!inicio || u.player === 0)) inicio = [u.location[0], u.location[1]];
+  for (const u of m.units) {
+    const pt = u.row && u.row.string('pathTex');
+    if (pt) await estampar(pt, u.instance.localLocation[0], u.instance.localLocation[1], angulo(u.instance));
+    else { try { u.instance.hide(); } catch (e) {} }
+  }
+  if (!inicio) inicio = [left + ancho / 2, bottom + alto / 2];
+  // losetas: k píxeles por unidad; vertical comprimido por el ángulo de la cámara
+  const W = Math.ceil(ancho * k), Hh = Math.ceil(alto * SINP * k);
+  const nx = Math.ceil(W / T), ny = Math.ceil(Hh / T);
+  cvs.width = cvs.height = T; V.gl.viewport(0, 0, T, T);
+  const sc = m.worldScene; sc.viewport[2] = T; sc.viewport[3] = T;
+  const losetas = [];
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const cx = left + (i + 0.5) * T / k, cy = top - (j + 0.5) * T / (k * SINP);
+    sc.camera.ortho(-T / 2 / k, T / 2 / k, -T / 2 / k, T / 2 / k, 1, 40000);
+    const d = 15000;
+    sc.camera.moveToAndFace([cx, cy - d * Math.cos(P), d * Math.sin(P)], [cx, cy, 0], [0, 0, 1]);
+    for (let q = 0; q < 2; q++) { V.update(16); V.startFrame(); V.render(); }
+    await V.whenAllLoaded();
+    V.update(16); V.startFrame(); V.render();
+    losetas.push(cvs.toDataURL('image/webp', 0.8));
+  }
+  // rejilla empaquetada en bits
+  const bytes = new Uint8Array(Math.ceil(gw * gh / 8));
+  for (let i = 0; i < gw * gh; i++) if (bloq[i]) bytes[i >> 3] |= 1 << (i & 7);
+  let bin = ''; for (const b of bytes) bin += String.fromCharCode(b);
+  return { losetas, meta: { k, T, nx, ny, W, H: Hh, left, bottom, top, ancho, alto, gw, gh, rejilla: btoa(bin), inicio } };
+};
+window.listo = true;
+</script></body></html>

@@ -1,0 +1,22 @@
+# Warcraft Survivor
+
+Survivor tipo Vampire Survivors con los héroes de Warcraft III (uso personal). Android (APK) y navegador.
+
+- **8 unidades básicas y 23 héroes** con sus habilidades de Warcraft III adaptadas a disparo automático, definitivas desde nivel 6,
+  rasgos prestados para los que flojean y **rutas de destino** (Arthas: Luz o Frostmourne → Rey Exánime; Grom: sangre de
+  Mannoroth → Redención; Illidan: Cráneo de Gul'dan; Kael'thas: magia vil) y evoluciones (Kel'Thuzad, Sylvanas).
+- **Modelos y animaciones originales** de Warcraft III 1.31 renderizados a sprites en 5 direcciones (el oeste se espeja):
+  caminar, todas las variantes de ataque y de hechizo, canalizar, muerte, victoria y formas alternativas (Metamorfosis, Avatar…).
+- **Mapas originales de la campaña** horneados con su terreno, acantilados, agua, árboles y edificios, y su rejilla de paso
+  (los obstáculos bloquean y los enemigos los rodean con un campo de flujo):
+  Costas de Lordaeron (Human01) · Stratholme (Human06) · Vallefresno (Orc07) · Rasganorte (Human09) · Monte Hyjal (NightElf07).
+- 15 jefes, élites con cofre, 14 objetos, Altar de mejoras permanentes, modos Normal (15 min) e Infinito.
+- **La Oveja Rancia**: si sigues luchando tras ganar, llega al minuto 30. Vencerla desbloquea a La Oveja (personaje secreto).
+- Actualizador dentro de la app (como Brechas): cada push a `main` compila la APK, pasa la prueba automática y publica la versión.
+
+## Herramientas (`tools/`)
+- `casc.py`: lee el almacenamiento CASC de Warcraft III 1.31 (`casc.py <juego> sacar <salida> <regex>`).
+- `render/hacer_sprites.cjs`: renderiza los `.mdx` a hojas webp (`assets/sprites/<id>/aN.webp` + `js/sprites-datos.js`).
+- `render/hacer_mapas.cjs`: hornea los mapas (`assets/mapas/<id>/i_j.webp` + `js/mapas-datos.js`).
+
+Warcraft III y sus personajes son de Blizzard Entertainment. Proyecto de fans sin fines de lucro.

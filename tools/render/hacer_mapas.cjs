@@ -1,0 +1,29 @@
+// Hornea los mapas de Warcraft III (terreno, decorado y edificios) en losetas webp + rejilla de paso.
+// uso: node hacer_mapas.cjs <carpeta www> [id ...]
+const { chromium } = require('/home/claude/pw/node_modules/playwright');
+const fs = require('fs'), path = require('path'); const srv = require('./servidor.cjs');
+const WWW = process.argv[2], SOLO = process.argv.slice(3);
+const MAPAS = { lordaeron: 'Campaign/Human01.w3m', stratholme: 'Campaign/Human06.w3m', vallefresno: 'Campaign/Orc07.w3m', rasganorte: 'Campaign/Human09.w3m', hyjal: 'Campaign/NightElf07.w3m' };
+const K = 0.45, T = 512;
+srv(8768, async () => {
+  const metaF = path.join(WWW, 'js/mapas-datos.js');
+  let META = {};
+  try { META = JSON.parse(fs.readFileSync(metaF, 'utf8').replace(/^[^{]*/, '').replace(/;\s*$/, '')); } catch (e) { /* nuevo */ }
+  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader'] });
+  for (const id of (SOLO.length ? SOLO : Object.keys(MAPAS))) {
+    const t0 = Date.now();
+    const p = await b.newPage({ viewport: { width: 1024, height: 1024 } });
+    p.on('pageerror', e => console.log('[err]', e.message));
+    await p.goto('http://127.0.0.1:8768/pag/mapa.html'); await p.waitForFunction(() => window.listo);
+    const info = await p.evaluate(u => abrir(u), '/w3/' + MAPAS[id]);
+    const r = await p.evaluate(([k, t]) => hornear(k, t), [K, T]);
+    const dir = path.join(WWW, 'assets/mapas', id); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
+    let kb = 0;
+    r.losetas.forEach((d, n) => { const i = n % r.meta.nx, j = (n / r.meta.nx) | 0; const buf = Buffer.from(d.split(',')[1], 'base64'); kb += buf.length / 1024; fs.writeFileSync(path.join(dir, i + '_' + j + '.webp'), buf); });
+    META[id] = Object.assign({ fuente: MAPAS[id] }, r.meta);
+    fs.writeFileSync(metaF, '// Generado por tools/hacer_mapas.cjs: mapas de Warcraft III horneados (losetas + rejilla de paso)\nconst MAPAS_META = ' + JSON.stringify(META) + ';\n');
+    console.log('✓', id, MAPAS[id], r.meta.nx + 'x' + r.meta.ny, 'losetas', Math.round(kb) + ' KB', 'rejilla', r.meta.gw + 'x' + r.meta.gh, 'doodads', info.doodads, ((Date.now() - t0) / 1000).toFixed(0) + ' s');
+    await p.close();
+  }
+  await b.close(); process.exit(0);
+});
