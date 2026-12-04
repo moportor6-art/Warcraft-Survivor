@@ -27,6 +27,7 @@ const ENTRADA = (() => {
   const capa = document.getElementById('juego');
   capa.addEventListener('touchstart', e => {
     if (!enJuego()) return;
+    for (const t of e.changedTouches) if (typeof tocarPantalla === 'function' && tocarPantalla(t.clientX, t.clientY)) { e.preventDefault(); return; }
     for (const t of e.changedTouches) {
       if (joy.activo) break;
       joy.activo = true; joy.id = t.identifier; poner(t.clientX, t.clientY); joy.dx = joy.dy = 0;
@@ -41,7 +42,7 @@ const ENTRADA = (() => {
   capa.addEventListener('touchend', fin); capa.addEventListener('touchcancel', fin);
   // ratón (para probar en PC): arrastrar
   let raton = false;
-  capa.addEventListener('mousedown', e => { if (!enJuego()) return; raton = true; poner(e.clientX, e.clientY); });
+  capa.addEventListener('mousedown', e => { if (!enJuego()) return; if (typeof tocarPantalla === 'function' && tocarPantalla(e.clientX, e.clientY)) return; raton = true; poner(e.clientX, e.clientY); });
   window.addEventListener('mousemove', e => { if (raton) mover(e.clientX, e.clientY); });
   window.addEventListener('mouseup', () => { if (raton) { raton = false; joy.dx = joy.dy = 0; base.style.display = 'none'; } });
   function soltar() { joy.activo = false; joy.id = null; joy.dx = joy.dy = 0; raton = false; base.style.display = 'none'; }

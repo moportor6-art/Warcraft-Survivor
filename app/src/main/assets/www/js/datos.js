@@ -113,7 +113,7 @@ const H = {
   // ── Rokhan (Cazador de Sombras) ──
   lanza_vudu: { n: 'Lanza Vudú', ico: '➶', t: 'disparo', c: '#c0ff80', dano: 13, cd: 0.85, vel: 540, cant: 1, tam: 5, d: 'Lanzas con magia vudú.' },
   ola_curativa:{ n: 'Ola Curativa', ico: '💚', t: 'cura', c: '#80ff90', cd: 8, cura: 0.12, mas: { cura: 0.02 }, d: 'Una ola de curación.' },
-  maleficio:  { n: 'Maleficio', ico: '🐸', t: 'area', c: '#a0ff60', dano: 10, cd: 7, r: 90, cant: 1, retraso: 0, aturde: 2, vulnera: 0.25, mas: { r: 8 }, d: 'Convierte a los enemigos en ranas indefensas.' },
+  maleficio:  { n: 'Maleficio', ico: '🐸', t: 'area', c: '#a0ff60', dano: 10, cd: 7, r: 90, cant: 1, retraso: 0, poli: 'rana', dur: 2.5, vulnera: 0.25, mas: { r: 8, dur: 0.3 }, d: 'Convierte a los enemigos en ranas indefensas.' },
   guardias_serpiente:{ n: 'Guardias Serpiente', ico: '🐍', t: 'invocar', cd: 9, cant: 2, mas: { cant: 0.5 }, inv: 'serpiente', dur: 20, d: 'Torretas que escupen a los enemigos.' },
   gran_vudu:  { n: 'Gran Vudú', ico: '🗿', t: 'escudo', ult: true, c: '#c0ff80', cd: 60, dur: 6, d: 'DEFINITIVA: invulnerable durante 6 s.' },
   lanzas_rebote:{ n: 'Lanzas Rebotantes', ico: '↯', t: 'pasiva', st: { perf: 0.5, dproy: 0.06 }, prestado: true, d: 'Tus proyectiles atraviesan a más enemigos.' },
@@ -247,7 +247,7 @@ Object.assign(H, {
   fuego_interno: { n: 'Fuego Interno', ico: '🔆', t: 'pasiva', st: { dano: 0.08, arm: 1 }, d: 'Más daño y armadura.' },
   misil_hechicera: { n: 'Misil Arcano', ico: '✦', t: 'disparo', c: '#e0a0ff', dano: 12, cd: 0.85, vel: 520, cant: 1, tam: 5, d: 'Misiles de magia arcana.' },
   ralentizar: { n: 'Ralentizar', ico: '🐌', t: 'area', c: '#c8a0ff', dano: 6, cd: 5, r: 95, cant: 1, retraso: 0, lento: 0.5, dur: 3, mas: { r: 8 }, d: 'Los enemigos de una zona se vuelven muy lentos.' },
-  polimorfia_h: { n: 'Polimorfia', ico: '🐑', t: 'area', c: '#ffd0ff', dano: 4, cd: 8, r: 70, cant: 1, retraso: 0, aturde: 2.5, vulnera: 0.2, mas: { r: 8 }, d: 'Vuelve inofensivos a los enemigos de una zona un momento.' },
+  polimorfia_h: { n: 'Polimorfia', ico: '🐑', t: 'area', c: '#ffd0ff', dano: 4, cd: 8, r: 70, cant: 1, retraso: 0, poli: 'oveja', dur: 3, vulnera: 0.2, mas: { r: 8, dur: 0.3 }, d: 'Convierte en ovejas a los enemigos de una zona.' },
   martillo_grifo: { n: 'Martillo de Tormenta', ico: '⚡', t: 'disparo', c: '#a8d8ff', dano: 18, cd: 1.1, vel: 520, cant: 1, tam: 7, perf: 2, d: 'Martillos que atraviesan a varios enemigos.' },
   martillos_rebote: { n: 'Martillos de Tormenta', ico: '↯', t: 'pasiva', st: { perf: 0.5, dproy: 0.08 }, d: 'Tus martillos atraviesan aún más.' },
   vuelo_grifo: { n: 'Jinete de Grifo', ico: '🦅', t: 'pasiva', st: { vel: 0.08, eva: 0.04 }, d: 'Vuelas: más rápido y difícil de alcanzar.' },
@@ -329,6 +329,10 @@ Object.assign(H, {
   aura_profanacion: { n: 'Aura de Profanación', ico: '☣', t: 'aura', c: '#60ff60', dano: 12, r: 110, lento: 0.2, mas: { r: 8 }, d: 'Todo lo que te rodea se marchita.' },
   tormenta_fuego: { n: 'Lluvia de Fuego Infernal', ico: '☄', t: 'area', ult: true, c: '#70ff40', cd: 55, dano: 55, r: 80, cant: 4, olas: 12, retraso: 0.3, quema: 0.5, d: 'DEFINITIVA: el cielo arde sobre los enemigos.' },
 });
+
+// ── Modo Sheep Tag ──
+H.granja = { n: 'Construir Granja', ico: '🏠', t: 'granja', ult: true, cd: 2.2, d: 'Levanta una granja: los lobos no pueden pasar y tienen que romperla.' };
+const SHEEPTAG = { duracion: 10 * 60, vidas: 3, vel: 195, granjaVida: 220, maxGranjas: 45 };
 
 // ─── Invocaciones (aliados) ───
 const INVOC = {
@@ -568,8 +572,42 @@ const EN = {
   guardia_vil_en:{ n: 'Guardia Vil', vida: 160, vel: 92, dano: 20, r: 16, xp: 6, look: 'guardia_vil' },
   infernal_en:{ n: 'Infernal', vida: 300, vel: 70, dano: 26, r: 22, xp: 10, look: 'infernal', pesado: true },
   apocaliptico:{ n: 'Guardia Apocalíptico', vida: 380, vel: 85, dano: 30, r: 22, xp: 14, look: 'apocaliptico', vuela: true, dispara: { cd: 3, vel: 320, dano: 24, dist: 300, c: '#ff6030' } },
+  lobo_st:  { n: 'Lobo', vida: 1e9, vel: 150, dano: 1, r: 12, xp: 0, look: 'lobo', st: true },
+  pastor:   { n: 'Lobo Pastor', vida: 1e9, vel: 200, dano: 1, r: 15, xp: 0, look: 'lobo_escarcha', st: true, rompe: 3 },
   oveja_exp:{ n: 'Oveja Explosiva', vida: 400, vel: 150, dano: 40, r: 10, xp: 3, look: 'oveja', explota: 110 },
   satiro_hyjal:{ n: 'Sátiro Infernal', vida: 110, vel: 105, dano: 18, r: 13, xp: 4, look: 'satiro' },
+  // ── 0.5: Los Baldíos ──
+  arpia:      { n: 'Arpía', vida: 30, vel: 120, dano: 8, r: 11, xp: 2, look: 'arpia', vuela: true },
+  arpia_bruja:{ n: 'Bruja Arpía', vida: 34, vel: 100, dano: 8, r: 11, xp: 3, look: 'arpia_bruja', vuela: true, dispara: { cd: 2.6, vel: 270, dano: 9, dist: 270, c: '#c0a0ff' } },
+  jabaespin:  { n: 'Jabaespín', vida: 40, vel: 86, dano: 10, r: 12, xp: 2, look: 'jabaespin' },
+  // ── El Templo Perdido ──
+  troll_bosque:{ n: 'Trol del Bosque', vida: 50, vel: 90, dano: 12, r: 12, xp: 2, look: 'troll_bosque', dispara: { cd: 2.4, vel: 330, dano: 10, dist: 250, c: '#d0e0a0' } },
+  troll_oscuro:{ n: 'Trol Oscuro', vida: 60, vel: 98, dano: 13, r: 12, xp: 3, look: 'troll_oscuro' },
+  troll_sacerdote:{ n: 'Sacerdote Sombrío', vida: 45, vel: 72, dano: 10, r: 12, xp: 3, look: 'troll_sacerdote', dispara: { cd: 2.6, vel: 260, dano: 13, dist: 290, c: '#a060ff' } },
+  osolechuza: { n: 'Osolechuza', vida: 150, vel: 70, dano: 18, r: 17, xp: 6, look: 'osolechuza', pesado: true },
+  golem_roca: { n: 'Gólem de Roca', vida: 200, vel: 60, dano: 20, r: 18, xp: 7, look: 'golem_roca', pesado: true },
+  // ── Las Islas Abruptas (nagas) ──
+  murgul:     { n: 'Múrgul Saqueador', vida: 55, vel: 100, dano: 13, r: 12, xp: 2, look: 'murgul' },
+  naga_mirmidon:{ n: 'Mirmidón Naga', vida: 130, vel: 92, dano: 19, r: 15, xp: 5, look: 'naga_mirmidon' },
+  naga_sirena:{ n: 'Sirena Naga', vida: 60, vel: 80, dano: 12, r: 12, xp: 4, look: 'naga_sirena', dispara: { cd: 2.4, vel: 300, dano: 15, dist: 290, c: '#a0f0ff' } },
+  draco_presa:{ n: 'Draco Mordedor', vida: 110, vel: 84, dano: 16, r: 15, xp: 5, look: 'draco_presa', dispara: { cd: 3, vel: 280, dano: 16, dist: 230, c: '#80ffc0' } },
+  // ── Dalaran asediada ──
+  mago_kirin: { n: 'Mago del Kirin Tor', vida: 70, vel: 82, dano: 14, r: 12, xp: 4, look: 'mago_kirin', dispara: { cd: 2.3, vel: 330, dano: 17, dist: 300, c: '#c0a0ff' } },
+  limo:       { n: 'Limo Tóxico', vida: 160, vel: 70, dano: 20, r: 16, xp: 5, look: 'limo' },
+  elemental_mar:{ n: 'Elemental de Agua', vida: 180, vel: 78, dano: 22, r: 16, xp: 6, look: 'elemental_mar', dispara: { cd: 2.8, vel: 300, dano: 20, dist: 270, c: '#6ab8ff' } },
+  golem_hierro:{ n: 'Gólem de Hierro', vida: 420, vel: 64, dano: 30, r: 20, xp: 12, look: 'golem_hierro', pesado: true },
+  // ── La Montaña del Dragón ──
+  dragonet_verde:{ n: 'Dragonet Verde', vida: 120, vel: 120, dano: 20, r: 14, xp: 5, look: 'dragonet_verde', vuela: true, dispara: { cd: 2.6, vel: 320, dano: 18, dist: 260, c: '#90ff60' } },
+  dragonet_rojo:{ n: 'Dragonet Rojo', vida: 130, vel: 120, dano: 22, r: 14, xp: 5, look: 'dragonet_rojo', vuela: true, dispara: { cd: 2.6, vel: 320, dano: 20, dist: 260, c: '#ff7030' } },
+  dragonet_negro:{ n: 'Dragonet Negro', vida: 140, vel: 125, dano: 24, r: 14, xp: 6, look: 'dragonet_negro', vuela: true },
+  dracoide:   { n: 'Dracónido', vida: 220, vel: 92, dano: 28, r: 16, xp: 7, look: 'dracoide' },
+  dracoide_azul:{ n: 'Dracónido Azul', vida: 200, vel: 88, dano: 24, r: 16, xp: 7, look: 'dracoide_azul', dispara: { cd: 2.8, vel: 320, dano: 24, dist: 260, c: '#a0d0ff' } },
+  dragon_verde:{ n: 'Dragón Verde', vida: 700, vel: 95, dano: 40, r: 26, xp: 20, look: 'dragon_verde', vuela: true, pesado: true, dispara: { cd: 3, vel: 320, dano: 34, dist: 300, c: '#90ff60' } },
+  // ── Terrallende ──
+  abisal:     { n: 'Abisario', vida: 260, vel: 90, dano: 30, r: 16, xp: 7, look: 'abisal' },
+  acechador_vil:{ n: 'Acechador Vil', vida: 200, vel: 135, dano: 28, r: 14, xp: 6, look: 'acechador_vil' },
+  orco_vil:   { n: 'Orco Vil', vida: 300, vel: 100, dano: 34, r: 15, xp: 8, look: 'orco_vil' },
+  sin_rostro: { n: 'Sin Rostro', vida: 600, vel: 70, dano: 44, r: 22, xp: 15, look: 'sin_rostro', pesado: true },
 };
 
 // Jefes: patrones de ataque (embestida, anillo, invocar, lluvia, pisoton)
@@ -589,6 +627,25 @@ const JEFES = {
   azgalor:    { n: 'Azgalor', vida: 24000, vel: 90, dano: 52, r: 36, look: 'azgalor', tam: 2.2, tamS: 1.3, pat: ['lluvia', 'pisoton', 'invocar'], invoca: 'guardia_vil_en' },
   kazrogal:   { n: 'Kaz\'rogal', vida: 26000, vel: 95, dano: 56, r: 36, look: 'apocaliptico', tam: 2, tamS: 1.3, pat: ['embestida', 'anillo', 'pisoton'] },
   oveja_rancia: { n: 'La Oveja Rancia', vida: 250000, def: 0.75, vel: 150, dano: 90, r: 30, look: 'oveja', tam: 3, tamS: 4, pat: ['embestida', 'balido', 'explosion'], invoca: 'oveja_exp', oveja: true },
+  // ── 0.5 ──
+  reina_arpia:{ n: 'Reina Arpía', vida: 2400, vel: 110, dano: 20, r: 24, look: 'reina_arpia', tam: 1.9, tamS: 1.5, pat: ['invocar', 'embestida', 'anillo'], invoca: 'arpia' },
+  jefe_jabaespin:{ n: 'Jefe Jabaespín', vida: 3800, vel: 85, dano: 26, r: 28, look: 'jefe_jabaespin', tam: 1.8, tamS: 1.5, pat: ['embestida', 'pisoton', 'invocar'], invoca: 'jabaespin' },
+  hidra:      { n: 'La Hidra de los Baldíos', vida: 8000, vel: 75, dano: 32, r: 34, look: 'hidra', tam: 2.4, tamS: 1.7, pat: ['anillo', 'lluvia', 'embestida', 'pisoton'], final: true },
+  golem_granito:{ n: 'Guardián de Granito', vida: 5000, vel: 60, dano: 32, r: 32, look: 'golem_granito', tam: 2.2, tamS: 1.8, pat: ['pisoton', 'anillo'] },
+  troll_oscuro_sac:{ n: 'Sumo Sacerdote Amani', vida: 6000, vel: 80, dano: 28, r: 24, look: 'troll_oscuro_sac', tam: 2, tamS: 1.8, pat: ['anillo', 'invocar', 'lluvia'], invoca: 'troll_oscuro' },
+  troll_hielo:{ n: 'Señor de la Guerra Trol', vida: 12000, vel: 95, dano: 38, r: 28, look: 'troll_hielo', tam: 2.4, tamS: 2, pat: ['embestida', 'invocar', 'pisoton', 'anillo'], invoca: 'troll_bosque', final: true },
+  guardia_real:{ n: 'Guardia Real Naga', vida: 10000, vel: 88, dano: 38, r: 30, look: 'guardia_real', tam: 2, tamS: 1.5, pat: ['embestida', 'anillo', 'pisoton'] },
+  gigante_mar:{ n: 'Gigante del Mar', vida: 13000, vel: 78, dano: 42, r: 34, look: 'gigante_mar', tam: 2.2, tamS: 1.6, pat: ['pisoton', 'embestida', 'invocar'], invoca: 'murgul' },
+  vashj_jefe: { n: 'Lady Vashj', vida: 26000, vel: 95, dano: 46, r: 30, look: 'vashj', tam: 2.4, tamS: 2, pat: ['anillo', 'lluvia', 'invocar', 'embestida'], invoca: 'naga_mirmidon', final: true },
+  golem_hierro_j:{ n: 'Gólem Arcano de Dalaran', vida: 18000, vel: 70, dano: 48, r: 34, look: 'golem_hierro', tam: 2.4, tamS: 1.6, pat: ['pisoton', 'embestida', 'anillo'] },
+  revenant:   { n: 'Revenant de las Mareas', vida: 20000, vel: 90, dano: 50, r: 30, look: 'revenant', tam: 2.2, tamS: 1.8, pat: ['lluvia', 'anillo', 'invocar'], invoca: 'elemental_mar' },
+  antonidas:  { n: 'Archimago Antonidas', vida: 34000, vel: 100, dano: 56, r: 26, look: 'antonidas', tam: 1.8, tamS: 2.2, pat: ['anillo', 'lluvia', 'invocar', 'anillo', 'embestida'], invoca: 'mago_kirin', final: true },
+  dragon_rojo:{ n: 'Dragón Rojo', vida: 40000, vel: 100, dano: 62, r: 36, look: 'dragon_rojo', tam: 2.2, tamS: 1.4, pat: ['lluvia', 'anillo', 'embestida'], vuela: true },
+  dragon_negro:{ n: 'Dragón Negro', vida: 48000, vel: 105, dano: 68, r: 38, look: 'dragon_negro', tam: 2.3, tamS: 1.5, pat: ['lluvia', 'embestida', 'anillo', 'invocar'], invoca: 'dragonet_negro' },
+  dragon_abisal:{ n: 'Dragón Abisal', vida: 75000, vel: 110, dano: 76, r: 42, look: 'dragon_abisal', tam: 2.6, tamS: 1.7, pat: ['lluvia', 'anillo', 'embestida', 'invocar', 'pisoton'], invoca: 'dracoide', final: true },
+  magtheridon_j:{ n: 'Magtheridon, Señor del Abismo', vida: 70000, vel: 95, dano: 80, r: 36, look: 'magtheridon', tam: 2.2, tamS: 2.2, pat: ['lluvia', 'pisoton', 'embestida', 'invocar'], invoca: 'orco_vil' },
+  dragon_azul:{ n: 'Dragón Azul de Terrallende', vida: 80000, vel: 105, dano: 82, r: 40, look: 'dragon_azul', tam: 2.4, tamS: 1.5, pat: ['anillo', 'lluvia', 'embestida'] },
+  illidan_jefe:{ n: 'Illidan Tempestira', vida: 120000, vel: 125, dano: 90, r: 30, look: 'illidan_demonio', tam: 2, tamS: 2.4, pat: ['embestida', 'anillo', 'lluvia', 'invocar', 'embestida', 'pisoton'], invoca: 'acechador_vil', final: true },
   kiljaeden:  { n: 'Kil\'jaeden el Engañador', vida: 90000, vel: 100, dano: 70, r: 44, look: 'kiljaeden', tam: 2.4, tamS: 1.8, pat: ['lluvia', 'anillo', 'invocar', 'embestida', 'pisoton'], invoca: 'apocaliptico' },
   archimonde: { n: 'Archimonde el Profanador', vida: 60000, vel: 95, dano: 64, r: 46, look: 'archimonde', tam: 2.6, tamS: 1.9, pat: ['lluvia', 'anillo', 'embestida', 'invocar', 'pisoton'], invoca: 'infernal_en', final: true },
 };
@@ -600,23 +657,54 @@ const MAPAS = [
     d: 'Pastos verdes, kobolds y gnolls. Hogger espera al final.',
     oleadas: [[0, ['kobold', 'lobo']], [2, ['kobold', 'gnoll', 'murloc']], [4, ['gnoll', 'gnoll_arq', 'murloc', 'lobo']], [7, ['bandido', 'gnoll', 'gnoll_arq']], [10, ['bandido', 'ogro', 'gnoll_arq', 'lobo']], [13, ['ogro', 'bandido', 'gnoll']]],
     jefes: [[5, 'rey_murloc'], [10, 'jefe_ogro'], [15, 'hogger']] },
+  { id: 'baldios', n: 'Los Baldíos', dif: 'Fácil +', mult: 1.2, c: '#b09050', suelo: ['#9a8050', '#a88c58', '#8c7448'], deco: ['roca', 'arbusto', 'hueso', 'roca'],
+    d: 'La larga marcha de Thrall: arpías, jabaespines y una hidra.', fuente: 'Orc02',
+    oleadas: [[0, ['jabaespin', 'arpia']], [2, ['jabaespin', 'arpia', 'centauro']], [4, ['arpia_bruja', 'jabaespin', 'arpia']], [7, ['centauro', 'arpia_bruja', 'jabaespin']], [10, ['ogro', 'centauro', 'arpia_bruja']], [13, ['ogro', 'centauro', 'arpia', 'arpia_bruja']]],
+    jefes: [[5, 'reina_arpia'], [10, 'jefe_jabaespin'], [15, 'hidra']] },
   { id: 'stratholme', n: 'Stratholme en llamas', dif: 'Normal', mult: 1.45, c: '#7a5a4a', suelo: ['#5a4a40', '#665446', '#4e4038'], deco: ['ruina', 'casa_q', 'fuego', 'hueso', 'roca'],
     d: 'La ciudad apestada. Mal\'Ganis te espera.',
     oleadas: [[0, ['zombi']], [1.5, ['zombi', 'esqueleto']], [3, ['necro_en', 'esqueleto', 'zombi']], [5, ['necro_en', 'necromante_en', 'gargola']], [8, ['abominacion', 'gargola', 'necro_en']], [11, ['abominacion', 'arana', 'necromante_en', 'gargola']]],
     jefes: [[5, 'abom_gig'], [10, 'sumo_nigro'], [15, 'malganis']] },
+  { id: 'templo', n: 'El Templo Perdido', dif: 'Normal +', mult: 1.7, c: '#4a7a4a', suelo: ['#3f6a3a', '#4a7642', '#365c32'], deco: ['arbol', 'roca', 'arbusto', 'ruina'],
+    d: 'Mapa de enfrentamiento: trols Amani, osolechuzas y gólems en las ruinas.', fuente: '(4)LostTemple',
+    oleadas: [[0, ['troll_bosque', 'troll_oscuro']], [2, ['troll_bosque', 'troll_oscuro', 'lobo']], [4, ['troll_sacerdote', 'troll_oscuro', 'osolechuza']], [7, ['osolechuza', 'troll_sacerdote', 'troll_bosque']], [10, ['golem_roca', 'troll_oscuro', 'troll_sacerdote']], [13, ['golem_roca', 'osolechuza', 'troll_bosque', 'troll_sacerdote']]],
+    jefes: [[5, 'golem_granito'], [10, 'troll_oscuro_sac'], [15, 'troll_hielo']] },
   { id: 'vallefresno', n: 'Vallefresno', dif: 'Difícil', mult: 2, c: '#3a6a5a', suelo: ['#2f5a4c', '#386656', '#284e42'], deco: ['arbol_v', 'arbol_v', 'roca', 'flor_v', 'luz'],
     d: 'El bosque sagrado corrompido por la Legión.',
     oleadas: [[0, ['satiro']], [2, ['satiro', 'satiro_br']], [4, ['furbolg', 'satiro', 'centauro']], [7, ['centauro', 'cazador_vil', 'satiro_br']], [10, ['guardia_vil_en', 'cazador_vil', 'furbolg']], [13, ['guardia_vil_en', 'infernal_en', 'centauro']]],
     jefes: [[5, 'ursa'], [10, 'khan'], [15, 'mannoroth']] },
+  { id: 'costa_naga', n: 'Las Islas Abruptas', dif: 'Difícil +', mult: 2.35, c: '#3a8a90', suelo: ['#5a7a6a', '#668472', '#4e6e60'], deco: ['roca', 'arbusto', 'luz', 'roca'],
+    d: 'Las nagas de Lady Vashj surgen del mar.', fuente: 'NightElfX01',
+    oleadas: [[0, ['murloc', 'murgul']], [2, ['murgul', 'naga_mirmidon']], [4, ['naga_sirena', 'murgul', 'naga_mirmidon']], [7, ['draco_presa', 'naga_sirena', 'naga_mirmidon']], [10, ['draco_presa', 'naga_mirmidon', 'naga_sirena', 'murgul']], [13, ['naga_mirmidon', 'draco_presa', 'naga_sirena']]],
+    jefes: [[5, 'guardia_real'], [10, 'gigante_mar'], [15, 'vashj_jefe']] },
   { id: 'rasganorte', n: 'Rasganorte', dif: 'Pesadilla', mult: 2.7, c: '#9ab8d0', suelo: ['#cfdde8', '#bfd0de', '#dbe6ee'], deco: ['pino_n', 'pino_n', 'hielo', 'roca_n', 'hueso'],
     d: 'Hielo eterno, nerubianos y un wyrm de escarcha.',
     oleadas: [[0, ['lobo_escarcha', 'necro_en']], [2, ['nerubiano', 'lobo_escarcha']], [4, ['nerubiano', 'arana', 'wendigo']], [7, ['wendigo', 'wyrm', 'nerubiano']], [10, ['gigante', 'wyrm', 'arana']], [13, ['gigante', 'wendigo', 'wyrm', 'nerubiano']]],
     jefes: [[5, 'rey_nerub'], [10, 'wendigo_rey'], [15, 'sapphiron']] },
+  { id: 'dalaran', n: 'Dalaran asediada', dif: 'Pesadilla +', mult: 3.1, c: '#8a70c0', suelo: ['#6a6070', '#74687a', '#5e5666'], deco: ['ruina', 'luz', 'roca', 'fuego'],
+    d: 'La ciudad de los magos defiende sus secretos con gólems y elementales.', fuente: 'Undead07',
+    oleadas: [[0, ['mago_kirin', 'zombi']], [2, ['mago_kirin', 'limo']], [4, ['elemental_mar', 'mago_kirin', 'limo']], [7, ['golem_hierro', 'elemental_mar', 'mago_kirin']], [10, ['golem_hierro', 'elemental_mar', 'limo', 'mago_kirin']], [13, ['golem_hierro', 'elemental_mar', 'mago_kirin']]],
+    jefes: [[5, 'golem_hierro_j'], [10, 'revenant'], [15, 'antonidas']] },
   { id: 'hyjal', n: 'Monte Hyjal', dif: 'Infierno', mult: 3.6, c: '#8a3a2a', suelo: ['#4a3a30', '#553f32', '#3f312a'], deco: ['arbol_q', 'fuego', 'roca', 'crater', 'fuego'],
     d: 'La batalla final contra la Legión Ardiente.',
     oleadas: [[0, ['satiro_hyjal', 'cazador_vil']], [2, ['guardia_vil_en', 'cazador_vil']], [4, ['infernal_en', 'guardia_vil_en', 'satiro_hyjal']], [7, ['apocaliptico', 'guardia_vil_en', 'cazador_vil']], [10, ['apocaliptico', 'infernal_en', 'guardia_vil_en']], [13, ['apocaliptico', 'infernal_en', 'cazador_vil', 'guardia_vil_en']]],
     jefes: [[5, 'azgalor'], [10, 'kazrogal'], [15, 'archimonde']], jefeExtra: [20, 'kiljaeden'] },
+  { id: 'montana_dragon', n: 'La Montaña del Dragón', dif: 'Infierno +', mult: 4.3, c: '#a04030', suelo: ['#5a3a30', '#664236', '#4e322a'], deco: ['roca', 'fuego', 'crater', 'hueso'],
+    d: 'Mapa de enfrentamiento: el nido de los dragones.', fuente: '(4)DragonMountain',
+    oleadas: [[0, ['dragonet_verde', 'dragonet_rojo']], [2, ['dracoide', 'dragonet_verde']], [4, ['dracoide', 'dracoide_azul', 'dragonet_rojo']], [7, ['dragonet_negro', 'dracoide', 'dracoide_azul']], [10, ['dragon_verde', 'dragonet_negro', 'dracoide']], [13, ['dragon_verde', 'dracoide_azul', 'dragonet_negro', 'dracoide']]],
+    jefes: [[5, 'dragon_rojo'], [10, 'dragon_negro'], [15, 'dragon_abisal']] },
+  { id: 'terrallende', n: 'Terrallende', dif: 'Apocalipsis', mult: 5.2, c: '#6a3a8a', suelo: ['#4a3a50', '#54425a', '#403246'], deco: ['crater', 'roca', 'fuego', 'luz'],
+    d: 'El mundo roto de Illidan. Lo último que verás.', fuente: 'HumanX04',
+    oleadas: [[0, ['acechador_vil', 'abisal']], [2, ['orco_vil', 'acechador_vil']], [4, ['abisal', 'orco_vil', 'acechador_vil']], [7, ['sin_rostro', 'orco_vil', 'abisal']], [10, ['sin_rostro', 'orco_vil', 'acechador_vil', 'abisal']], [13, ['sin_rostro', 'apocaliptico', 'orco_vil', 'acechador_vil']]],
+    jefes: [[5, 'magtheridon_j'], [10, 'dragon_azul'], [15, 'illidan_jefe']] },
 ];
+
+// ─── Dificultad (se elige al preparar la partida; multiplica a los enemigos y al oro) ───
+const DIFICULTADES = {
+  normal:  { n: 'Normal', m: 1, oro: 1, d: 'Como siempre' },
+  heroico: { n: 'Heroico', m: 1.7, oro: 1.6, d: 'Enemigos ×1.7 · oro ×1.6' },
+  mitico:  { n: 'Mítico', m: 2.8, oro: 2.4, d: 'Enemigos ×2.8 · oro ×2.4' },
+};
 
 const DURACION = 15 * 60;
 const MINUTO_OVEJA = 30;      // la Oveja Rancia llega al minuto 30 (si sigues luchando tras la victoria o en Infinito)    // segundos de una partida normal (el jefe final llega al minuto 15)

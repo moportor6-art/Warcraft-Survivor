@@ -79,13 +79,25 @@ function dibujar() {
   const visible = (e, m) => e.x > x0 - m && e.x < x0 + ancho + m && e.y > y0 - m && e.y < y0 + alto + m * 2;
   for (const e of G.en) if (visible(e, 80)) lista.push(e);
   for (const a of G.al) if (visible(a, 80)) lista.push(a);
+  for (const f of G.granjas || []) if (visible(f, 80)) lista.push(f);
+  for (const o of G.ovejas || []) if (visible(o, 80)) lista.push(o);
   lista.push(p);
   lista.sort((a, b) => a.y - b.y);
   for (const e of lista) {
+    if (e.granja) {   // granja del Sheep Tag
+      ARTE.sprite(x, 'granja', 'stand', G.t, Math.PI / 2, e.x, e.y + 10, 0.7, { blanco: e.golpe > 0.05 });
+      if (e.vida < e.vidaMax) barra(x, e.x, e.y - 40, 30, e.vida / e.vidaMax, '#e0c060');
+      continue;
+    }
+    if (e.critter) {  // oveja suelta
+      ARTE.sprite(x, 'oveja', e.mov ? 'walk' : 'stand', G.t + e.t, e.ang, e.x, e.y, e.toques >= 5 ? 1.15 : 1, { blanco: e.quieta > 0.6 && e.toques > 0 });
+      continue;
+    }
     const esc = (e.esc || 1) * (e === p ? p.crece : 1);
-    const lookE = e === p ? (p.lookAct || p.look) : e.poli > 0 ? 'oveja' : e.look;
+    const poli = e !== p && e.poli > 0;
+    const lookE = e === p ? (p.lookAct || p.look) : poli ? (e.poliF || 'oveja') : e.look;
     const spr = ARTE.tieneSprite(lookE);
-    const escS = (e.escS || (e === p || e.def ? 1 : 0.85)) * (e === p ? p.crece : 1);
+    const escS = poli ? (e.jefe ? 2 : 1.15) * (e.poliF === 'rana' ? 1.4 : 1) : (e.escS || (e === p || e.def ? 1 : 0.85)) * (e === p ? p.crece : 1);
     if (AJ.sombras && !spr) { x.fillStyle = 'rgba(0,0,0,.28)'; x.beginPath(); x.ellipse(e.x, e.y, e.r * 1.1 * (e === p ? 1 : 1), e.r * 0.45, 0, 0, 6.283); x.fill(); }
     if (e === p) {
       const L = LOOKS[p.look];
@@ -111,7 +123,7 @@ function dibujar() {
       if (e.furia) { x.globalAlpha = 0.4 + 0.2 * Math.sin(G.t * 12); x.fillStyle = '#ff2020'; x.beginPath(); x.ellipse(e.x, e.y, e.r * 1.8, e.r * 0.8, 0, 0, 6.283); x.fill(); x.globalAlpha = 1; }
       if (spr) {
         if (e.furia) { x.save(); x.filter = 'sepia(1) saturate(6) hue-rotate(-30deg)'; }
-        if (!ARTE.sprite(x, lookE, e.anim ? e.anim.tipo : e.stun > 0 ? 'stand' : 'walk', e.anim ? e.anim.t : G.t + (e.vidaMax % 3), e.ang ?? Math.PI / 2, e.x, e.y, escS, { vel: e.anim ? e.anim.vel : Math.max(0.6, e.vel / (EN[e.tipo] ? EN[e.tipo].vel : e.vel)), unaVez: !!e.anim, variante: e.anim ? e.anim.variante : 0, blanco: e.flash > 0 }))
+        if (!ARTE.sprite(x, lookE, e.anim && !poli ? e.anim.tipo : e.stun > 0 && !poli ? 'stand' : 'walk', e.anim ? e.anim.t : G.t + (e.vidaMax % 3), e.ang ?? Math.PI / 2, e.x, e.y, escS, { vel: e.anim ? e.anim.vel : Math.max(0.6, e.vel / (EN[e.tipo] ? EN[e.tipo].vel : e.vel)), unaVez: !!e.anim, variante: e.anim ? e.anim.variante : 0, blanco: e.flash > 0 }))
           ARTE.dibujar(x, e.look, e.x, e.y, e.fr | 0, e.izq, esc, e.flash > 0);
         if (e.furia) x.restore();
       } else {
@@ -165,6 +177,9 @@ function dibujar() {
     } else if (f.tipo === 'muerte') {
       if (ARTE.tieneSprite(f.look)) { x.globalAlpha = Math.min(1, f.t / 0.5); ARTE.sprite(x, f.look, 'death', f.dur - f.t, f.ang, f.x, f.y, f.esc || 1, { unaVez: true }); x.globalAlpha = 1; }
       else { x.globalAlpha = q * 0.8; ARTE.dibujar(x, f.look, f.x, f.y + (1 - q) * 4, 0, f.izq, (f.esc || 1) * (0.6 + q * 0.4), false); x.globalAlpha = 1; }
+    } else if (f.tipo === 'vuela') {   // la oveja voladora se va al cielo
+      const k = 1 - q; x.globalAlpha = Math.min(1, q * 2);
+      ARTE.sprite(x, f.look, 'walk', k * 3, -Math.PI / 4, f.x + k * 120, f.y - k * 260, 1 + k * 0.5, {}); x.globalAlpha = 1;
     } else if (f.tipo === 'texto') {
       x.globalAlpha = q; x.fillStyle = f.c; x.font = 'bold 14px sans-serif'; x.textAlign = 'center'; x.fillText(f.s, f.x, f.y - (1 - q) * 10); x.globalAlpha = 1;
     }

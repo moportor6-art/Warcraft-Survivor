@@ -3,7 +3,10 @@
 const { chromium } = require('/home/claude/pw/node_modules/playwright');
 const fs = require('fs'), path = require('path'); const srv = require('./servidor.cjs');
 const WWW = process.argv[2], SOLO = process.argv.slice(3);
-const MAPAS = { lordaeron: 'Campaign/Human01.w3m', stratholme: 'Campaign/Human06.w3m', vallefresno: 'Campaign/Orc07.w3m', rasganorte: 'Campaign/Human09.w3m', hyjal: 'Campaign/NightElf07.w3m' };
+const MAPAS = { lordaeron: 'Campaign/Human01.w3m', stratholme: 'Campaign/Human06.w3m', vallefresno: 'Campaign/Orc07.w3m', rasganorte: 'Campaign/Human09.w3m', hyjal: 'Campaign/NightElf07.w3m',
+  // 0.5: más mapas de campaña y de enfrentamiento
+  baldios: 'Campaign/Orc02.w3m', templo: 'Maps/(4)LostTemple.w3m', costa_naga: 'Campaign/FrozenThrone/NightElfX01.w3x',
+  dalaran: 'Campaign/Undead07.w3m', montana_dragon: 'Maps/(4)DragonMountain.w3m', terrallende: 'Campaign/FrozenThrone/HumanX04.w3x' };
 const K = 0.45, T = 512;
 srv(8768, async () => {
   const metaF = path.join(WWW, 'js/mapas-datos.js');

@@ -54,10 +54,16 @@ const UI = (() => {
       mp.appendChild(b);
     });
     const md = $('prep-modos'); md.innerHTML = '';
-    for (const [id, n, d] of [['normal', 'Normal', '15 min · jefe final'], ['infinito', 'Infinito', 'sin final, jefes cada 5 min']]) {
+    for (const [id, n, d] of [['normal', 'Normal', '15 min · jefe final'], ['infinito', 'Infinito', 'sin final, jefes cada 5 min'], ['sheeptag', 'Sheep Tag', 'eres una oveja: granjas contra lobos']]) {
       const b = document.createElement('button'); b.className = 'modo' + (prepModo === id ? ' sel' : '');
       b.innerHTML = `<b>${n}</b> <small>${d}</small>`; b.onclick = () => { prepModo = id; PERFIL.modo = id; AUDIO.sfx('clic'); pintarPreparar(); };
       md.appendChild(b);
+    }
+    const df = $('prep-difs'); df.innerHTML = '';
+    for (const [id, x] of Object.entries(DIFICULTADES)) {
+      const b = document.createElement('button'); b.className = 'modo' + ((PERFIL.dif || 'normal') === id ? ' sel' : '');
+      b.innerHTML = `<b>${x.n}</b> <small>${x.d}</small>`; b.onclick = () => { PERFIL.dif = id; guardarPerfil(); AUDIO.sfx('clic'); pintarPreparar(); };
+      df.appendChild(b);
     }
     const rz = $('prep-razas'); rz.innerHTML = '';
     for (const [id, r] of Object.entries(RAZAS)) {
@@ -251,6 +257,9 @@ const UI = (() => {
       <p>Algunos héroes tienen <b>destino</b>: al nivel 10 eliges su camino (Arthas: la Luz o Frostmourne; Grom: beber o no la sangre de Mannoroth; Illidan: el Cráneo de Gul'dan; Kael'thas: la magia vil; Medivh: el Profeta o Sargeras). Otros evolucionan solos (Kel'Thuzad, Sylvanas). Cada destino llega con su <b>cinemática</b> y los diálogos originales en español (toca la pantalla para pasar de frase; se pueden saltar o apagar en Opciones).</p>
       <p>Al ganar un mapa puedes <b>seguir luchando</b>: los enemigos se vuelven más duros y al minuto 30 llega un jefe secreto…</p>
       <p>Los élites (brillo dorado) y los jefes sueltan cofres. Cada mapa dura 15 minutos y termina con un jefe; ganarlo abre el siguiente, más difícil. El oro sirve para desbloquear héroes y comprar mejoras en el Altar.</p>
+      <h3>Versión 0.5</h3>
+      <p>6 mapas nuevos (11 en total): Los Baldíos, El Templo Perdido y La Montaña del Dragón (de enfrentamiento), Las Islas Abruptas, Dalaran asediada y Terrallende, con nagas, trols, arpías, dragones, gólems y elementales, y 18 jefes nuevos (Lady Vashj, Antonidas, el Dragón Abisal, Illidan…). Dificultad Normal, Heroico o Mítico.</p>
+      <p>La Polimorfia y el Maleficio convierten de verdad en oveja o rana. Ovejas sueltas por el mapa: tócalas muchas veces… Y el modo <b>Sheep Tag</b>: eres una oveja, construyes granjas y aguantas 10 minutos a los lobos.</p>
       <h3>Versión 0.4</h3>
       <p>16 unidades básicas nuevas (4 por raza): Caballero, Sacerdote, Hechicera, Jinete de Grifo, Incursor, Chamán, Tauren, Jinete de Wyvern, Abominación, Banshee, Demonio de Cripta, Gárgola, Cazadora, Druida de la Garra, Druida del Talón y Gigante de la Montaña.</p>
       <p>Héroes de campaña: Uther, Garithos, Medivh (con destino: el Profeta o poseído por Sargeras, con su cinemática), Shandris y Akama. La <b>Legión Ardiente</b>: vence a Mannoroth (Vallefresno), Archimonde (Hyjal) y Kil'jaeden (Hyjal, si sigues luchando tras ganar: llega al minuto 20) para jugar con ellos.</p>

@@ -141,7 +141,7 @@ async function main() {
   const legion = await page.evaluate(async () => {
     for (const id of ['mannoroth_j', 'archimonde_j', 'kiljaeden_j']) delete PERFIL.pjs[id];
     const out = [];
-    nuevaPartida('muradin', 4, 'normal'); UI.pantalla(null); G.p.vida = G.p.vidaMax = 1e7;
+    nuevaPartida('muradin', MAPAS.findIndex(m => m.id === 'hyjal'), 'normal'); UI.pantalla(null); G.p.vida = G.p.vidaMax = 1e7;
     G.extra = true; G.gano = true; G.t = 20 * 60 + 1; for (const [m, id] of G.mapa.jefes) G.jefesVistos[id + m] = true;
     await new Promise(r => setTimeout(r, 400));
     const kj = G.en.find(e => e.jefe === 'kiljaeden');
@@ -153,6 +153,29 @@ async function main() {
     return out.join(' ');
   });
   if (legion !== 'kj:true true,true,true') fail.push('legión: ' + legion);
+  // Fase 2: maleficio (rana) y polimorfia (oveja) de verdad, ovejas que explotan, dificultad y Sheep Tag
+  const f2 = await page.evaluate(async () => {
+    const out = [];
+    document.querySelectorAll('.pantalla.modal').forEach(m => (m.style.display = 'none'));
+    nuevaPartida('rokhan', 0, 'normal'); UI.pantalla(null); G.p.vida = G.p.vidaMax = 1e6;
+    const e = generarEnemigo('ogro', G.p.x + 60, G.p.y);
+    golpear(e, 1, { poli: 'rana', dur: 2 }); out.push('rana:' + (e.poli > 0 && e.poliF === 'rana'));
+    const x0 = e.x; await new Promise(r => setTimeout(r, 600)); out.push('deambula:' + (e.x !== x0 || e.poli > 0));
+    G.ovejas.push({ critter: true, x: G.p.x + 100, y: G.p.y, r: 10, ang: 0, toques: 0, t: 0, quieta: 0 });
+    const ov = G.ovejas[G.ovejas.length - 1]; for (let i = 0; i < 7; i++) tocarOveja(ov);
+    out.push('bum:' + !!ov.bum);
+    PERFIL.dif = 'mitico'; nuevaPartida('soldado', 0, 'normal'); UI.pantalla(null); out.push('mitico:' + (G.difM > 2)); PERFIL.dif = 'normal';
+    nuevaPartida('soldado', 0, 'sheeptag'); UI.pantalla(null);
+    out.push('oveja:' + (G.p.look === 'oveja' && G.p.vidaMax === 3));
+    G.p.ult.carga = 1; lanzarUlt(); out.push('granja:' + G.granjas.length);
+    await new Promise(r => setTimeout(r, 1500));
+    out.push('lobos:' + (G.en.length > 0));
+    G.p.inmune = 0; danarJugador(5); out.push('vidas:' + G.p.vida);
+    G.t = SHEEPTAG.duracion + 1; await new Promise(r => setTimeout(r, 400)); out.push('gana:' + (G.fin && G.gano));
+    return out.join(' ');
+  });
+  if (f2 !== 'rana:true deambula:true bum:true mitico:true oveja:true granja:1 lobos:true vidas:2 gana:true') fail.push('fase 2: ' + f2);
+  await shot('7b-sheeptag');
   await sleep(600);
   await shot('7-jefe');
   // el jefe final termina la partida con victoria

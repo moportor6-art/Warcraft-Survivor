@@ -11,8 +11,11 @@ Survivor tipo Vampire Survivors con los héroes de Warcraft III (uso personal). 
   caminar, todas las variantes de ataque y de hechizo, canalizar, muerte, victoria y formas alternativas (Metamorfosis, Avatar…).
 - **Mapas originales de la campaña** horneados con su terreno, acantilados, agua, árboles y edificios, y su rejilla de paso
   (los obstáculos bloquean y los enemigos los rodean con un campo de flujo):
-  Costas de Lordaeron (Human01) · Stratholme (Human06) · Vallefresno (Orc07) · Rasganorte (Human09) · Monte Hyjal (NightElf07).
-- 15 jefes, élites con cofre, 14 objetos, Altar de mejoras permanentes, modos Normal (15 min) e Infinito.
+  Costas de Lordaeron (Human01) · Los Baldíos (Orc02) · Stratholme (Human06) · El Templo Perdido · Vallefresno (Orc07) · Las Islas Abruptas (NightElfX01) ·
+  Rasganorte (Human09) · Dalaran (Undead07) · Monte Hyjal (NightElf07) · La Montaña del Dragón · Terrallende (HumanX04).
+- 11 mapas (5 de campaña originales + Los Baldíos, Las Islas Abruptas, Dalaran y Terrallende, y los de enfrentamiento El Templo Perdido y La Montaña del Dragón)
+  con 34 jefes, dificultad Normal/Heroico/Mítico, élites con cofre, 14 objetos, Altar de mejoras permanentes, modos Normal (15 min), Infinito y **Sheep Tag**.
+- Polimorfia y Maleficio que convierten en oveja o rana, y ovejas sueltas que explotan si las tocas muchas veces.
 - **La Oveja Rancia**: si sigues luchando tras ganar, llega al minuto 30. Vencerla desbloquea a La Oveja (personaje secreto).
 - Actualizador dentro de la app (como Brechas): cada push a `main` compila la APK, pasa la prueba automática y publica la versión.
 
