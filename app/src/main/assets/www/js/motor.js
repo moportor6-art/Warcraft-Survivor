@@ -285,7 +285,7 @@ function usar(h) {
         const vel = d.vel || 500;
         G.pr.push({ x: p.x, y: p.y - 14, vx: Math.cos(ang) * vel, vy: Math.sin(ang) * vel, vel, dano: dano * (1 + p.st.dproy), r: (d.tam || 5) * Math.sqrt(p.mArea),
           perf: (d.perf || 0) + entero(p.st.perf), reb: entero(val(h, 'reb')), hit: new Set(), vida: 1.6, c: d.c, busca: d.busca ? objs[i % objs.length] : null,
-          expl: d.expl ? d.expl * p.mArea : 0, efe: Object.assign({ proy: true }, efe) });
+          expl: d.expl ? d.expl * p.mArea : 0, efe: Object.assign({ proy: true }, efe), fx: FX_MISIL[h.id] });
       }
       AUDIO.sfx(/flecha|arco|lanza/.test(h.id) ? 'flecha' : /fuego|lava|llamas/.test(h.id) ? 'fuego' : /escarcha/.test(h.id) ? 'hielo' : 'disparo');
       return true;
@@ -318,6 +318,7 @@ function usar(h) {
       if (d.cura) curar(p.vidaMax * d.cura);
       if (d.inmune) p.inmune = Math.max(p.inmune, d.inmune);
       G.fx.push({ tipo: 'anillo', x: p.x, y: p.y, r, c: d.c, t: 0.45, dur: 0.45 });
+      if (FX_NOVA[h.id]) fxSpr(FX_NOVA[h.id][0], p.x, p.y, Math.max(0.6, Math.min(2.6, r / FX_NOVA[h.id][1])));
       if (d.ult) G.sacudir = 0.3;
       AUDIO.sfx(d.cura ? 'luz' : 'nova');
       return true;
@@ -329,6 +330,7 @@ function usar(h) {
       else curar(p.vidaMax * c);
       if (d.dano && !d.dur) { const r = val(h, 'r') * p.mArea; cerca(p.x, p.y, r, e => golpear(e, dano, efe)); G.fx.push({ tipo: 'anillo', x: p.x, y: p.y, r, c: d.c, t: 0.4, dur: 0.4 }); }
       G.fx.push({ tipo: 'brillo', x: p.x, y: p.y, c: d.c, t: 0.6, dur: 0.6 });
+      fxSpr(FX_NOVA[h.id] ? FX_NOVA[h.id][0] : 'fx_curar', p.x, p.y + 2, 1.3);
       AUDIO.sfx('luz');
       return true;
     }
@@ -456,6 +458,7 @@ function procesarAreas(dt) {
       for (const q of a.puestas) {
         cerca(q.x, q.y, a.r, e => golpear(e, a.dano, a.efe));
         G.fx.push({ tipo: 'boom', x: q.x, y: q.y, r: a.r, c: a.c, t: 0.4, dur: 0.4, id: a.id });
+        if (FX_AREA[a.id]) fxSpr(FX_AREA[a.id][0], q.x, q.y, Math.max(0.5, Math.min(2.2, a.r / FX_AREA[a.id][1])));
         if (a.efe.quema && !/estrellas/.test(a.id)) G.auras.push({ x: q.x, y: q.y, r: a.r * 0.8, dano: a.dano * a.efe.quema * 0.5, t: 2, dur: 2, c: a.c, tick: 0, suelo: true });
       }
       AUDIO.sfx(/ventisca|nova_escarcha/.test(a.id) ? 'hielo' : /llamas|fuego|volcan|cohete|granada/.test(a.id) ? 'fuego' : /estrella|maleficio|silencio|sueno|destierro/.test(a.id) ? 'luz' : 'nova');
@@ -468,7 +471,7 @@ function procesarAreas(dt) {
 function ganarXp(v) {
   const p = G.p;
   p.xp += v * (1 + p.st.xp);
-  while (p.xp >= p.xpSig) { p.xp -= p.xpSig; p.nivel++; p.xpSig = xpPara(p.nivel); G.colaSubidas++; }
+  while (p.xp >= p.xpSig) { p.xp -= p.xpSig; p.nivel++; p.xpSig = xpPara(p.nivel); G.colaSubidas++; fxSpr('fx_nivel', p.x, p.y + 2, 1, 1.3); }
 }
 function opcionesSubida() {
   const p = G.p, d = PJ[p.pj], ops = [];

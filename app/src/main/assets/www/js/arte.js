@@ -508,6 +508,7 @@ const ARTE = (() => {
         if (c.length) { lista = c; break; }
       }
       if (!lista.length && tipo !== 'stand') lista = resolver(id, 'stand', alt);
+      if (!lista.length && !alt) lista = nombres.slice(0, 1);   // efectos: su única animación
     }
     resol.set(k, lista);
     return lista;
@@ -533,10 +534,11 @@ const ARTE = (() => {
       return false;
     }
     let dx = Math.cos(ang), dy = Math.sin(ang);
-    const espejo = dx < -0.01;
+    const una = META[id].dirs === 1;   // efectos de una sola dirección
+    const espejo = !una && dx < -0.01;
     if (espejo) dx = -dx;
     const deg = Math.atan2(dy, dx) * 180 / Math.PI;
-    const fila = Math.max(0, Math.min(4, Math.round((90 - deg) / 45)));
+    const fila = una ? 0 : Math.max(0, Math.min(4, Math.round((90 - deg) / 45)));
     const dur = a.dur / 1000 / ((op && op.vel) || 1);
     let k = Math.floor(t / dur * a.n);
     k = (op && op.unaVez) ? Math.min(a.n - 1, k) : ((k % a.n) + a.n) % a.n;

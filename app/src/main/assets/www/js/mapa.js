@@ -11,11 +11,12 @@ const MAPA = (() => {
   const META = typeof MAPAS_META !== 'undefined' ? MAPAS_META : {};
   let M = null, rej = null, gw = 0, gh = 0, cw = 1, ch = 1, ancho = 0, alto = 0, comp = null;
   let flujo = null, fw = 0, fh = 0, flujoT = 0;
+  let objs = [], cubos = new Map(), imgsObj = new Map(), idMapa = null;
   const losetas = new Map();
 
   function hay(id) { return !!META[id]; }
   function cargar(id) {
-    M = META[id] || null;
+    M = META[id] || null; idMapa = id;
     losetas.clear();
     if (!M) return false;
     gw = M.gw; gh = M.gh; cw = 32 * G; ch = 32 * G * SINP;
@@ -23,8 +24,22 @@ const MAPA = (() => {
     const bin = atob(M.rejilla);
     rej = new Uint8Array(gw * gh);
     // fila 0 = arriba (la rejilla original empieza abajo)
-    for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { const i = y * gw + x; if (bin.charCodeAt(i >> 3) >> (i & 7) & 1) rej[(gh - 1 - y) * gw + x] = 1; }
+    // rejilla proyectada (0.6+): ya viene en coordenadas de pantalla, con la altura del terreno; la antigua venía al revés
+    for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { const i = y * gw + x; if (bin.charCodeAt(i >> 3) >> (i & 7) & 1) rej[(M.proyectada ? y : gh - 1 - y) * gw + x] = 1; }
     componentes();
+    // árboles, rocas y edificios recortados del suelo: se dibujan ordenados con los personajes
+    objs = []; cubos = new Map(); imgsObj = new Map();
+    if (M.objetos) {
+      const t = M.objetos.tipos, p = M.objetos.pos;
+      for (let i = 0; i < p.length; i += 4) {
+        const o = { obj: true, t: p[i], x: p[i + 1] * G, y: p[i + 2] * G, s: p[i + 3] || 1 };
+        const [w, h, ox, oy] = t[o.t], k = 0.5 * o.s;   // los recortes están a 0.55 px/unidad → 0.275 en el juego
+        o.x0 = o.x - ox * k; o.y0 = o.y - oy * k; o.w = w * k; o.h = h * k;
+        objs.push(o);
+        const c = Math.floor(o.x / 256) + ',' + Math.floor(o.y / 256);
+        (cubos.get(c) || cubos.set(c, []).get(c)).push(o);
+      }
+    }
     // campo de flujo: celdas de 2×2
     fw = Math.ceil(gw / 2); fh = Math.ceil(gh / 2);
     flujo = new Int32Array(fw * fh);
@@ -159,6 +174,22 @@ const MAPA = (() => {
     }
     return true;
   }
+  // Objetos (árboles, edificios…) que se ven en un rectángulo; los de abajo pueden subir hasta 260 px
+  function objetos(x0, y0, w, h, lista) {
+    if (!M || !objs.length) return lista;
+    for (let cy = Math.floor(y0 / 256); cy <= Math.floor((y0 + h + 260) / 256); cy++) for (let cx = Math.floor((x0 - 150) / 256); cx <= Math.floor((x0 + w + 150) / 256); cx++) {
+      const l = cubos.get(cx + ',' + cy); if (!l) continue;
+      for (const o of l) if (o.x0 < x0 + w && o.x0 + o.w > x0 && o.y0 < y0 + h && o.y0 + o.h > y0) lista.push(o);
+    }
+    return lista;
+  }
+  function dibujarObjeto(ctx, o, alfa) {
+    let im = imgsObj.get(o.t);
+    if (!im) { im = new Image(); im.decoding = 'async'; im.src = 'assets/mapas/' + idMapa + '/o' + o.t + '.webp'; imgsObj.set(o.t, im); }
+    if (!im.complete || !im.naturalWidth) return;
+    if (alfa != null && alfa < 1) { ctx.globalAlpha = alfa; ctx.drawImage(im, o.x0, o.y0, o.w, o.h); ctx.globalAlpha = 1; }
+    else ctx.drawImage(im, o.x0, o.y0, o.w, o.h);
+  }
   function limites() { return M ? [0, 0, ancho, alto] : null; }
-  return { hay, cargar, bloqueado, alcanzable, libre, mover, inicio, puntoAparicion, actualizarFlujo, direccion, dibujarSuelo, limites, desatascar, get activo() { return !!M; }, G };
+  return { objetos, dibujarObjeto, hay, cargar, bloqueado, alcanzable, libre, mover, inicio, puntoAparicion, actualizarFlujo, direccion, dibujarSuelo, limites, desatascar, get activo() { return !!M; }, G };
 })();

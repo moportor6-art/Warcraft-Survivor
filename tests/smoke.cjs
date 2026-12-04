@@ -176,6 +176,20 @@ async function main() {
   });
   if (f2 !== 'rana:true deambula:true bum:true mitico:true oveja:true granja:1 lobos:true vidas:2 gana:true') fail.push('fase 2: ' + f2);
   await shot('7b-sheeptag');
+  // Fase 3: rejilla proyectada y objetos de cada mapa, íconos, efectos, proyectiles y órbitas originales
+  const f3 = await page.evaluate(async () => {
+    const out = [];
+    for (const m of MAPAS) { const M = MAPAS_META[m.id]; if (!M || !M.proyectada) out.push(m.id + ': rejilla sin proyectar'); if (!M || !M.objetos || !M.objetos.pos.length) out.push(m.id + ': sin objetos'); }
+    for (const t of [FX_MISIL, FX_AREA, FX_NOVA, FX_ORBITA]) for (const v of Object.values(t)) { const id = Array.isArray(v) ? v[0] : v; if (!SPRITES_META[id]) out.push('sin sprite ' + id); }
+    for (const k of Object.keys(H)) if (!ICONOS.hab[k]) out.push('sin ícono ' + k);
+    for (const f of [ICO.archivo('hab', 'ventisca'), ICO.archivo('obj', 'botas'), 'assets/ui/borde_menu.png', 'assets/fuentes/FRIZQT__.TTF']) if (!(await fetch(f)).ok) out.push('falta ' + f);
+    nuevaPartida('muradin', 0, 'normal'); UI.pantalla(null); G.p.vida = G.p.vidaMax = 1e6;
+    for (let i = 0; i < 10; i++) generarEnemigo(null, G.p.x + (Math.random() - 0.5) * 200, G.p.y + (Math.random() - 0.5) * 150);
+    usar({ id: 'atronar', lvl: 1 }); if (!G.fx.some(f => f.tipo === 'spr' && f.look === 'fx_atronar')) out.push('atronar sin efecto');
+    const vis = MAPA.objetos(G.cam.x - 600, G.cam.y - 400, 1200, 800, []); if (!vis.length) out.push('no se ven objetos del mapa');
+    return out;
+  });
+  if (f3.length) fail.push('fase 3: ' + f3.slice(0, 12).join(' · '));
   await sleep(600);
   await shot('7-jefe');
   // el jefe final termina la partida con victoria

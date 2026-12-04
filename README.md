@@ -19,9 +19,15 @@ Survivor tipo Vampire Survivors con los héroes de Warcraft III (uso personal). 
 - **La Oveja Rancia**: si sigues luchando tras ganar, llega al minuto 30. Vencerla desbloquea a La Oveja (personaje secreto).
 - Actualizador dentro de la app (como Brechas): cada push a `main` compila la APK, pasa la prueba automática y publica la versión.
 
+- **Física de los mapas**: la rejilla de paso se proyecta con la altura del terreno (igual que las losetas) y solo cuenta el decorado sólido;
+  árboles, rocas y edificios se recortan como sprites y se dibujan ordenados con los personajes.
+- Íconos BTN, proyectiles, efectos, órbitas, marcos de la interfaz y fuente Friz Quadrata originales.
+
 ## Herramientas (`tools/`)
 - `casc.py`: lee el almacenamiento CASC de Warcraft III 1.31 (`casc.py <juego> sacar <salida> <regex>`).
 - `render/hacer_sprites.cjs`: renderiza los `.mdx` a hojas webp (`assets/sprites/<id>/aN.webp` + `js/sprites-datos.js`).
+- `iconos.py` / `interfaz.py` (+ `blp.cjs`): íconos originales y marcos/fuente de la interfaz.
+- `render/hacer_mapas.cjs <www> [mapas] [--rejilla]`: hornea losetas, objetos y rejilla (con `--rejilla`, solo la rejilla).
 - `cinematicas.py`: saca los diálogos en español y los trozos de las películas para las cinemáticas (`assets/audio/cine/`).
 - `render/hacer_mapas.cjs`: hornea los mapas (`assets/mapas/<id>/i_j.webp` + `js/mapas-datos.js`).
 

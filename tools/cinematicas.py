@@ -65,24 +65,28 @@ for n, f, a, b in TROZOS:
     if not src: print('  falta', f); falta += 1; continue
     conv(src, os.path.join(SAL, n + '.ogg'), ('-ss', str(a), '-to', str(b)))
 
-# Medivh poseído por Sargeras: sus sprites teñidos de vil (oscuro y verde)
+# Formas teñidas (WC3 no trae modelo propio): Medivh poseído por Sargeras (vil) y Arthas, el Rey Exánime (hielo)
+TINTES = {
+    'medivh_vil': ('medivh', lambda r, g, b: (r * 0.45, g * 0.85 + 38, b * 0.4)),
+    'arthas_rey': ('arthas_dk', lambda r, g, b: ((r + g + b) / 3 * 0.75 + 20, (r + g + b) / 3 * 0.9 + 35, (r + g + b) / 3 * 1.05 + 60)),
+}
 try:
     from PIL import Image
     import json, re as _re
     SPR = os.path.join(WWW, 'assets/sprites')
-    if os.path.isdir(os.path.join(SPR, 'medivh')):
-        os.makedirs(os.path.join(SPR, 'medivh_vil'), exist_ok=True)
-        for f in os.listdir(os.path.join(SPR, 'medivh')):
-            im = Image.open(os.path.join(SPR, 'medivh', f)).convert('RGBA')
-            r, g, b_, a_ = im.split()
-            r = r.point(lambda v: int(v * 0.45)); b_ = b_.point(lambda v: int(v * 0.4)); g = g.point(lambda v: min(255, int(v * 0.85 + 38)))
-            Image.merge('RGBA', (r, g, b_, a_)).save(os.path.join(SPR, 'medivh_vil', f), quality=80)
-        mf = os.path.join(WWW, 'js/sprites-datos.js'); t = open(mf, encoding='utf-8').read()
-        meta = json.loads(_re.sub(r'^[^{]*', '', t, count=1).rstrip().rstrip(';'))
-        meta['medivh_vil'] = meta['medivh']
-        open(mf, 'w', encoding='utf-8').write(t[:t.index('const SPRITES_META')] + 'const SPRITES_META = ' + json.dumps(meta, separators=(',', ':')) + ';\n')
+    mf = os.path.join(WWW, 'js/sprites-datos.js'); t = open(mf, encoding='utf-8').read()
+    meta = json.loads(_re.sub(r'^[^{]*', '', t, count=1).rstrip().rstrip(';'))
+    for nuevo, (base, fn) in TINTES.items():
+        if not os.path.isdir(os.path.join(SPR, base)): continue
+        os.makedirs(os.path.join(SPR, nuevo), exist_ok=True)
+        for f in os.listdir(os.path.join(SPR, base)):
+            im = Image.open(os.path.join(SPR, base, f)).convert('RGBA')
+            px = [tuple(min(255, max(0, int(c))) for c in fn(r, g, b)) + (a,) for r, g, b, a in im.getdata()]
+            o = Image.new('RGBA', im.size); o.putdata(px); o.save(os.path.join(SPR, nuevo, f), quality=80)
+        meta[nuevo] = meta[base]
+    open(mf, 'w', encoding='utf-8').write(t[:t.index('const SPRITES_META')] + 'const SPRITES_META = ' + json.dumps(meta, separators=(',', ':')) + ';\n')
 except Exception as e:
-    print('  medivh_vil:', e); falta += 1
+    print('  tintes:', e); falta += 1
 
 # ícono del Cráneo de Gul'dan (objeto de la escena de Illidan)
 try:

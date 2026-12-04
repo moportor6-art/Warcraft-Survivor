@@ -1,7 +1,8 @@
 :root { --oro: #e8b84a; --oro2: #ffd970; --fondo: #140f0a; --caja: #241a10; --borde: #8a6a2a; --texto: #f2e6cc;
   --sa-l: env(safe-area-inset-left, 0px); --sa-r: env(safe-area-inset-right, 0px); --sa-t: env(safe-area-inset-top, 0px); --sa-b: env(safe-area-inset-bottom, 0px); }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
-html, body { margin: 0; height: 100%; background: #000; color: var(--texto); font-family: Georgia, 'Times New Roman', serif; overflow: hidden; touch-action: none; }
+@font-face { font-family: 'FrizQT'; src: url('../assets/fuentes/FRIZQT__.TTF') format('truetype'); font-display: swap; }
+html, body { margin: 0; height: 100%; background: #000; color: var(--texto); font-family: 'FrizQT', Georgia, 'Times New Roman', serif; overflow: hidden; touch-action: none; }
 canvas#juego { position: fixed; inset: 0; display: block; }
 button { font-family: inherit; color: inherit; cursor: pointer; }
 h1, h2, h3 { margin: 0; font-weight: bold; }
@@ -21,16 +22,16 @@ h1, h2, h3 { margin: 0; font-weight: bold; }
 .pantalla { position: fixed; inset: 0; display: none; flex-direction: column; z-index: 10; padding: calc(10px + var(--sa-t)) calc(14px + var(--sa-r)) calc(10px + var(--sa-b)) calc(14px + var(--sa-l));
   background: radial-gradient(ellipse at 50% 30%, #3a2a16 0%, #140f0a 75%); overflow: auto; }
 .pantalla.modal { background: rgba(0,0,0,.6); align-items: center; justify-content: center; z-index: 20; }
-.caja { background: linear-gradient(#2c2014, #1a120a); border: 2px solid var(--borde); border-radius: 12px; padding: 14px 18px; max-width: 94vw; max-height: 94vh; overflow: auto; box-shadow: 0 0 30px #000; text-align: center; }
+.caja { background: url('../assets/ui/fondo_menu.webp') repeat; background-clip: padding-box; border: 26px solid transparent; border-image: url('../assets/ui/borde_menu.png') 64 round; border-radius: 0; padding: 4px 10px; max-width: 94vw; max-height: 94vh; overflow: auto; box-shadow: 0 0 30px #000; text-align: center; }
 .caja.ancha { width: 900px; }
 .caja h2 { color: var(--oro2); margin-bottom: 8px; }
 .botones { display: flex; gap: 10px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
-.btn { background: linear-gradient(#7a4a14, #4a2a08); border: 2px solid var(--oro); border-radius: 8px; padding: 10px 18px; font-size: 16px; font-weight: bold; color: #fff3d0; text-shadow: 0 1px 0 #000; }
-.btn:active { transform: scale(.97); }
+.btn { background: linear-gradient(rgba(120,80,20,.35), rgba(0,0,0,.25)), url('../assets/ui/fondo_boton.webp') center / cover; border: 8px solid transparent; border-image: url('../assets/ui/borde_boton.png') 16 stretch; border-radius: 0; padding: 4px 14px; font-size: 16px; font-weight: bold; color: #fff3d0; text-shadow: 0 1px 0 #000; }
+.btn:active { transform: scale(.97); border-image-source: url('../assets/ui/borde_boton_abajo.png'); }
 .btn.grande { font-size: 22px; padding: 12px 30px; }
 .btn.chico { font-size: 14px; padding: 6px 12px; }
-.btn.gris { background: linear-gradient(#4a4238, #2a241c); border-color: #8a7a60; }
-.btn.rojo { background: linear-gradient(#8a2020, #4a0a0a); border-color: #d06050; }
+.btn.gris { background: linear-gradient(rgba(0,0,0,.25), rgba(0,0,0,.45)), url('../assets/ui/fondo_boton.webp') center / cover; }
+.btn.rojo { background: linear-gradient(rgba(150,20,20,.6), rgba(70,10,10,.6)), url('../assets/ui/fondo_boton.webp') center / cover; }
 .btn:disabled { opacity: .45; }
 .chip { display: inline-block; background: rgba(0,0,0,.45); border: 1px solid var(--borde); border-radius: 20px; padding: 4px 12px; font-size: 14px; }
 .chip.oro { color: var(--oro2); font-weight: bold; }
@@ -109,13 +110,13 @@ h1, h2, h3 { margin: 0; font-weight: bold; }
 
 /* Cartas de subida */
 .cartas { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-.carta { width: 200px; min-height: 170px; border: 2px solid var(--borde); border-radius: 10px; background: linear-gradient(#3a2a16, #1e140a); padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; font-size: 13px; }
+.carta { width: 200px; min-height: 170px; border: 10px solid transparent; border-image: url('../assets/ui/borde_tooltip.png') 16 stretch; border-radius: 0; background: url('../assets/ui/fondo_tooltip.webp') center / cover; background-clip: padding-box; padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; font-size: 13px; }
 .carta:active { transform: scale(.97); }
 .carta .ico { font-size: 34px; line-height: 1.1; }
 .carta b { color: #ffe8b0; font-size: 15px; }
 .carta .nv { font-size: 12px; color: var(--oro2); }
 .carta .tag { font-size: 11px; border-radius: 10px; padding: 1px 8px; background: rgba(0,0,0,.4); }
-.carta.ult { border-color: #ff9a40; box-shadow: 0 0 12px rgba(255,150,60,.5); }
+.carta.ult { box-shadow: 0 0 14px rgba(255,150,60,.7); }
 .carta.obj { border-color: #8a8a8a; }
 .carta.nuevo .tag { color: #80ff90; }
 .destino .carta { width: 300px; min-height: 230px; }
@@ -156,3 +157,10 @@ body.en-cine #btn-pausa, body.en-cine #btn-ult, body.en-cine #joy { display: non
 #cine-t { margin: 0; font-size: 16px; line-height: 1.3; color: #fff; }
 #cine-t.nuevo { animation: subAparece .35s; }
 @keyframes subAparece { from { opacity: 0; transform: translateY(4px); } }
+
+/* Íconos originales de Warcraft III */
+.btn-ico { width: 1.5em; height: 1.5em; vertical-align: middle; border: 1px solid #000; box-shadow: 0 0 0 1px rgba(200,160,60,.5); }
+.carta .ico .btn-ico { width: 44px; height: 44px; }
+.kit .h i .btn-ico { width: 22px; height: 22px; }
+#btn-ult span img { width: 56px; height: 56px; border-radius: 50%; display: block; }
+#cofre-lista .btn-ico { width: 26px; height: 26px; }

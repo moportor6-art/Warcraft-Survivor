@@ -40,7 +40,7 @@ async function tga(ruta) {
 }
 const cacheTga = {};
 const angulo = ins => { const q = ins.localRotation; return 2 * Math.atan2(q[2], q[3]); };
-window.hornear = async (k, T) => {
+window.hornear = async (k, T, soloRejilla) => {
   const m = V.map;
   const [cols, rows] = m.mapSize, off = m.centerOffset;
   const left = off[0], bottom = off[1], ancho = (cols - 1) * 128, alto = (rows - 1) * 128, top = bottom + alto;
@@ -66,7 +66,17 @@ window.hornear = async (k, T) => {
       if (gx >= 0 && gy >= 0 && gx < gw && gy < gh) bloq[gy * gw + gx] = 1;
     }
   };
-  for (const dd of m.doodads) { const row = dd.row; const pt = row && row.string('pathTex'); if (pt) await estampar(pt, dd.instance.localLocation[0], dd.instance.localLocation[1], angulo(dd.instance)); }
+  // decorado y destructibles (árboles…): se leen del war3map.doo para saber cuáles son sólidos
+  // (flags 2 = visible y sólido; 0/1 = sin colisión: antes se estampaban todos y dejaban muros invisibles)
+  const doo = new MV.parsers.w3x.doo.File(); doo.load(m.map.get('war3map.doo').bytes(), m.buildVersion);
+  let solidos = 0, sinTex = 0; const clavesSolidas = new Set();
+  for (const dd of doo.doodads) {
+    if ((dd.flags & 2) === 0) continue;
+    const row = V.doodadsData.getRow(dd.id); const pt = row && row.string('pathTex');
+    if (!pt || pt === '_') { sinTex++; continue; }
+    await estampar(pt, dd.location[0], dd.location[1], dd.angle); solidos++;
+    clavesSolidas.add(Math.round(dd.location[0]) + '|' + Math.round(dd.location[1]));
+  }
   // unidades: quedan solo los edificios (con su huella); el resto se esconde
   let inicio = null;
   const udoo = new MV.parsers.w3x.unitsdoo.File(); udoo.load(m.map.get('war3mapUnits.doo').bytes(), m.buildVersion);
@@ -77,9 +87,65 @@ window.hornear = async (k, T) => {
     else { try { u.instance.hide(); } catch (e) {} }
   }
   if (!inicio) inicio = [left + ancho / 2, bottom + alto / 2];
+  // ── altura del terreno: en la vista inclinada, lo alto se ve más arriba (z·cos 56°). La rejilla se proyecta
+  //    igual que las losetas para que árboles, acantilados y muros coincidan con lo que se ve ──
+  const C = m.corners, COSP = Math.cos(P);
+  const zc = (cx, cy) => { cx = Math.max(0, Math.min(cols - 1, cx)); cy = Math.max(0, Math.min(rows - 1, cy)); const c = C[cy][cx]; return (c.groundHeight + c.layerHeight - 2) * 128; };
+  const Z = (wx, wy) => {
+    const fx = Math.max(0, Math.min(cols - 1.001, (wx - left) / 128)), fy = Math.max(0, Math.min(rows - 1.001, (wy - bottom) / 128));
+    const x0 = fx | 0, y0 = fy | 0, tx = fx - x0, ty = fy - y0;
+    return (zc(x0, y0) * (1 - tx) + zc(x0 + 1, y0) * tx) * (1 - ty) + (zc(x0, y0 + 1) * (1 - tx) + zc(x0 + 1, y0 + 1) * tx) * ty;
+  };
+  const proy = new Uint8Array(gw * gh).fill(1);   // fila 0 = arriba
+  const pintar = (gx, a, b, v) => { for (let c = Math.max(0, Math.ceil(a - 0.5)); c < gh && c + 0.5 < b; c++) proy[c * gw + gx] = v; };
+  for (let gx = 0; gx < gw; gx++) {
+    const wx = left + (gx + 0.5) * 32;
+    let ultimo = null;
+    for (let r = 0; r < gh; r++) {
+      const yN = top - r * 32, yS = top - (r + 1) * 32;
+      const sN = r - Z(wx, yN) * COSP / (32 * SINP), sS = r + 1 - Z(wx, yS) * COSP / (32 * SINP);
+      if (sS <= sN) continue;   // ladera de espaldas: no se ve
+      if (ultimo != null && sN > ultimo + 0.05) pintar(gx, ultimo, sN, 1);   // cara de un acantilado que baja
+      pintar(gx, sN, sS, bloq[(gh - 1 - r) * gw + gx]);
+      ultimo = ultimo == null ? sS : Math.max(ultimo, sS);
+    }
+  }
+  // el punto de inicio, también proyectado (se guarda como si estuviera a altura 0)
+  inicio = [inicio[0], inicio[1] + Z(inicio[0], inicio[1]) * COSP / SINP];
+  const zs = []; for (let y = 0; y < rows; y += 4) for (let x = 0; x < cols; x += 4) zs.push(zc(x, y));
+  const estad = { solidos, sinTex, zMin: Math.min(...zs), zMax: Math.max(...zs) };
   // losetas: k píxeles por unidad; vertical comprimido por el ángulo de la cámara
   const W = Math.ceil(ancho * k), Hh = Math.ceil(alto * SINP * k);
   const nx = Math.ceil(W / T), ny = Math.ceil(Hh / T);
+  const empaquetar = () => { const bytes = new Uint8Array(Math.ceil(gw * gh / 8)); for (let i = 0; i < gw * gh; i++) if (proy[i]) bytes[i >> 3] |= 1 << (i & 7); let bin = ''; for (const b of bytes) bin += String.fromCharCode(b); return btoa(bin); };
+  const meta = { k, T, nx, ny, W, H: Hh, left, bottom, top, ancho, alto, gw, gh, rejilla: empaquetar(), proyectada: 1, inicio, estad };
+  if (soloRejilla) return { losetas: [], meta };
+  // ── árboles, rocas y edificios sólidos: se recortan como sprites y se quitan del suelo, para que el juego
+  //    los dibuje ordenados con los personajes (así tapan a quien pasa por detrás) ──
+  const objetos = [];
+  for (const dd of m.doodads) { const l = dd.instance.localLocation; if (clavesSolidas.has(Math.round(l[0]) + '|' + Math.round(l[1]))) objetos.push({ inst: dd.instance, color: 0 }); }
+  for (const u of m.units) if (u.row && u.row.string('pathTex')) objetos.push({ inst: u.instance, color: u.instance.teamColor ?? 0, unidad: u });
+  const tipos = [], claveTipo = new Map(), pos = [];
+  visor2();
+  if (window.CONTAR) { const ks = new Map(); for (const o of objetos) { const inst = o.inst, url = inst.model && inst.model.fetchUrl; const ang = angulo(inst), sc = inst.localScale; const k2 = [url, Math.round(ang * 12 / Math.PI), Math.round(sc[0] * 10), Math.round(sc[2] * 10), o.color].join('|'); ks.set(k2, (ks.get(k2) || 0) + 1); } return { claves: ks.size, objetos: objetos.length, urls: new Set(objetos.map(o => o.inst.model && o.inst.model.fetchUrl)).size, ej: [...ks.keys()].slice(0, 8) }; }
+  for (const o of objetos) {
+    const inst = o.inst, url = inst.model && inst.model.fetchUrl;
+    if (!url) continue;
+    const l = inst.localLocation, ang = angulo(inst), sc = inst.localScale;
+    // la escala no entra en la clave: se recorta a escala 1 y el juego lo escala (la vista es ortogonal)
+    const k2 = [url, Math.round(ang * 12 / Math.PI), o.color].join('|');
+    let t = claveTipo.get(k2);
+    if (t === undefined) {
+      const r = await recortar(url, Math.round(ang * 12 / Math.PI) * Math.PI / 12, [1, 1, 1], o.color, o.unidad);
+      t = r ? tipos.length : -1; claveTipo.set(k2, t);
+      if (r) tipos.push(r);
+    }
+    if (t < 0) continue;
+    try { inst.hide(); } catch (e) {}
+    pos.push(t, Math.round((l[0] - left) * 10) / 10, Math.round(((top - l[1]) * SINP - Z(l[0], l[1]) * COSP) * 10) / 10, Math.round(sc[0] * 100) / 100);
+  }
+  meta.objetos = { tipos: tipos.map(t => [t.w, t.h, t.ox, t.oy]), pos };
+  const imgsObj = tipos.map(t => t.webp);
   cvs.width = cvs.height = T; V.gl.viewport(0, 0, T, T);
   const sc = m.worldScene; sc.viewport[2] = T; sc.viewport[3] = T;
   const losetas = [];
@@ -93,11 +159,62 @@ window.hornear = async (k, T) => {
     V.update(16); V.startFrame(); V.render();
     losetas.push(cvs.toDataURL('image/webp', 0.8));
   }
-  // rejilla empaquetada en bits
-  const bytes = new Uint8Array(Math.ceil(gw * gh / 8));
-  for (let i = 0; i < gw * gh; i++) if (bloq[i]) bytes[i >> 3] |= 1 << (i & 7);
-  let bin = ''; for (const b of bytes) bin += String.fromCharCode(b);
-  return { losetas, meta: { k, T, nx, ny, W, H: Hh, left, bottom, top, ancho, alto, gw, gh, rejilla: btoa(bin), inicio } };
+  return { losetas, meta, imgsObj };
 };
+// ── Segundo visor (sin terreno) para recortar cada objeto con su transparencia ──
+const KS = 0.55, LADO = 640;
+const cvs2 = document.createElement('canvas'); cvs2.width = cvs2.height = LADO;
+let V2 = null, S2 = null; const modelos2 = new Map();
+function visor2() {
+  if (V2) return;
+  V2 = new MV.viewer.ModelViewer(cvs2, { alpha: true, preserveDrawingBuffer: true });
+  V2.addHandler(MV.viewer.handlers.mdx, p => '/w3/' + p); V2.addHandler(MV.viewer.handlers.blp); V2.addHandler(MV.viewer.handlers.tga);
+  S2 = V2.addScene(); S2.alpha = true;
+  const w = LADO / 2 / KS; S2.camera.ortho(-w, w, -w, w, 1, 30000);
+  const d = 12000; S2.camera.moveToAndFace([0, -d * Math.cos(P), d * Math.sin(P)], [0, 0, 0], [0, 0, 1]);
+}
+const t2 = document.createElement('canvas'); t2.width = t2.height = LADO; const tx2 = t2.getContext('2d', { willReadFrequently: true });
+const n2 = document.createElement('canvas'); n2.width = n2.height = LADO; const nx2 = n2.getContext('2d', { willReadFrequently: true });
+function captura2(fondo) {
+  const gl = V2.gl; gl.depthMask(true); gl.clearColor(fondo, fondo, fondo, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.colorMask(true, true, true, false); V2.render(); gl.colorMask(true, true, true, true); const c = fondo ? tx2 : nx2; c.clearRect(0, 0, LADO, LADO); c.drawImage(cvs2, 0, 0); return c.getImageData(0, 0, LADO, LADO).data;
+}
+async function recortar(url, ang, sc, color, unidad) {
+  let model = modelos2.get(url);
+  if (model === undefined) {
+    const espera = (pr, ms) => Promise.race([pr, new Promise(r => setTimeout(() => r('tiempo'), ms))]);
+    try {
+      const rs = await fetch(url); if (!rs.ok) throw new Error('404');
+      const bytes = new Uint8Array(await rs.arrayBuffer());
+      model = await espera(V2.load(bytes, p => typeof p === 'string' ? '/w3/' + p : p), 8000); if (model === 'tiempo') model = null;
+      if (model) await espera(V2.whenAllLoaded(), 8000);
+    } catch (e) { model = null; }
+    console.log('modelo', modelos2.size, url.slice(-50), !!model);
+    modelos2.set(url, model);
+  }
+  if (!model) return null;
+  const inst = model.addInstance(); inst.setScene(S2); inst.setTeamColor(color);
+  inst.setRotation([0, 0, Math.sin(ang / 2), Math.cos(ang / 2)]); inst.setScale(sc);
+  if (unidad && unidad.row) { const r = unidad.row; inst.setVertexColor([r.number('red') / 255, r.number('green') / 255, r.number('blue') / 255, 1]); }
+  const seqs = model.sequences.map((q, i) => [i, q.name]);
+  const st = seqs.find(([, n]) => /^stand$/i.test(n)) || seqs.find(([, n]) => /^stand/i.test(n) && !/portrait|work|upgrade|alternate/i.test(n)) || seqs[0];
+  if (st) { inst.setSequence(st[0]); inst.setSequenceLoopMode(2); }
+  V2.update(1); V2.update(16);
+  const B = captura2(0), W = captura2(1);
+  S2.removeInstance(inst);
+  const img = new ImageData(LADO, LADO), o = img.data; let x0 = LADO, y0 = LADO, x1 = -1, y1 = -1;
+  for (let p = 0; p < o.length; p += 4) {
+    const al = 1 - ((W[p] - B[p]) + (W[p + 1] - B[p + 1]) + (W[p + 2] - B[p + 2])) / 765;
+    if (al <= 0.04) continue;
+    o[p] = Math.min(255, B[p] / al); o[p + 1] = Math.min(255, B[p + 1] / al); o[p + 2] = Math.min(255, B[p + 2] / al); o[p + 3] = Math.round(al * 255);
+    const px = (p >> 2) % LADO, py = (p >> 2) / LADO | 0;
+    if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py;
+  }
+  if (x1 < 0) return null;
+  const w = x1 - x0 + 1, h = y1 - y0 + 1;
+  const pz = document.createElement('canvas'); pz.width = LADO; pz.height = LADO; pz.getContext('2d').putImageData(img, 0, 0);
+  const rc = document.createElement('canvas'); rc.width = w; rc.height = h; rc.getContext('2d').drawImage(pz, x0, y0, w, h, 0, 0, w, h);
+  return { w, h, ox: LADO / 2 - x0, oy: LADO / 2 - y0, webp: rc.toDataURL('image/webp', 0.82) };
+}
 window.listo = true;
 </script></body></html>

@@ -50,8 +50,9 @@ const AUDIO = (() => {
   function hab(id) { const k = M.hab[id]; if (k) sonar(M.sfx[k], 0.75, null, 70, 'h:' + k); }
   function muerte(look) { const l = M.muertes[look]; if (l) sonar(l, 0.55, null, 140, 'muerte'); }
   // Voces en español: listo · si · que · ataque · grito · enfado
+  const VOZ_DE = { arthas_rey: 'arthas_dk', medivh_vil: 'medivh', rey_exanime: 'arthas_dk' };   // formas que hablan como su base
   function voz(look, cat) {
-    const v = M.voces[look]; if (!v) return false;
+    const v = M.voces[look] || M.voces[VOZ_DE[look]]; if (!v) return false;
     const l = v[cat] || (cat === 'grito' ? v.ataque : cat === 'ataque' ? v.grito : null);
     if (!l) return false;
     sonar(l, 1, vozG, 1800, 'voz');

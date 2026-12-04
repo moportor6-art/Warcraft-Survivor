@@ -89,7 +89,7 @@ const UI = (() => {
   }
   function lineaHab(id, cls) {
     const h = H[id];
-    return `<div class="h ${cls || ''}"><i>${h.ico}</i><div><b>${h.n}</b> — ${h.d}</div></div>`;
+    return `<div class="h ${cls || ''}"><i>${ICO.html('hab', id, h.ico)}</i><div><b>${h.n}</b> — ${h.d}</div></div>`;
   }
   function infoPj(id) {
     const d = PJ[id];
@@ -149,7 +149,7 @@ const UI = (() => {
     for (const [id, m] of Object.entries(MEJORAS)) {
       const n = PERFIL.mejoras[id] || 0, precio = Math.round(m.precio * (1 + n * 0.6));
       const div = document.createElement('div'); div.className = 'mejora';
-      div.innerHTML = `<div class="t"><b>${m.ico} ${m.n}</b><span>${n}/${m.max}</span></div><div>${m.d}</div><div class="pips">${Array.from({ length: m.max }, (_, i) => `<span class="${i < n ? 'on' : ''}"></span>`).join('')}</div>`;
+      div.innerHTML = `<div class="t"><b>${ICO.html('mej', id, m.ico)} ${m.n}</b><span>${n}/${m.max}</span></div><div>${m.d}</div><div class="pips">${Array.from({ length: m.max }, (_, i) => `<span class="${i < n ? 'on' : ''}"></span>`).join('')}</div>`;
       const b = document.createElement('button'); b.className = 'btn chico';
       b.textContent = n >= m.max ? 'Completa' : '🪙 ' + precio; b.disabled = n >= m.max || PERFIL.oro < precio;
       b.onclick = () => { PERFIL.oro -= precio; PERFIL.mejoras[id] = n + 1; guardarPerfil(); AUDIO.sfx('cofre'); altar(); };
@@ -181,11 +181,11 @@ const UI = (() => {
 
   // ─── Subida de nivel ───
   function textoOpcion(o) {
-    if (o.tipo === 'oro') return { ico: '🪙', n: 'Bolsa de oro', d: '+' + o.v + ' de oro', tag: 'Oro' };
-    if (o.tipo === 'cura') return { ico: '🍖', n: 'Festín', d: 'Recuperas la mitad de tu vida', tag: 'Cura' };
-    if (o.tipo === 'obj') { const d = OBJ[o.id]; return { ico: d.ico, n: d.n, d: d.d, tag: o.lvl ? 'Objeto · nivel ' + (o.lvl + 1) : 'Objeto nuevo' }; }
+    if (o.tipo === 'oro') return { ico: ICO.html('otros', 'oro', '🪙'), n: 'Bolsa de oro', d: '+' + o.v + ' de oro', tag: 'Oro' };
+    if (o.tipo === 'cura') return { ico: ICO.html('otros', 'comida', '🍖'), n: 'Festín', d: 'Recuperas la mitad de tu vida', tag: 'Cura' };
+    if (o.tipo === 'obj') { const d = OBJ[o.id]; return { ico: ICO.html('obj', o.id, d.ico), n: d.n, d: d.d, tag: o.lvl ? 'Objeto · nivel ' + (o.lvl + 1) : 'Objeto nuevo' }; }
     const d = H[o.id];
-    return { ico: d.ico, n: d.n, d: d.d, tag: o.tipo === 'ult' ? (o.lvl ? 'Definitiva · nivel ' + (o.lvl + 1) : '★ DEFINITIVA') : (o.lvl ? 'Nivel ' + (o.lvl + 1) : (d.prestado ? 'Rasgo prestado' : 'Nueva habilidad')) };
+    return { ico: ICO.html('hab', o.id, d.ico), n: d.n, d: d.d, tag: o.tipo === 'ult' ? (o.lvl ? 'Definitiva · nivel ' + (o.lvl + 1) : '★ DEFINITIVA') : (o.lvl ? 'Nivel ' + (o.lvl + 1) : (d.prestado ? 'Rasgo prestado' : 'Nueva habilidad')) };
   }
   function mostrarSubida(ops) {
     $('subida-t').textContent = '¡Nivel ' + G.p.nivel + '!';
@@ -228,9 +228,9 @@ const UI = (() => {
     if (G.modal === 'pausa') return cerrarModal('pausa');
     if (G.modal) return;
     const p = G.p;
-    const habs = p.habs.filter(h => h.temporal == null).map(h => `<span>${H[h.id].ico} ${H[h.id].n} ${h.lvl}</span>`).join('');
-    const objs = Object.entries(p.objs).map(([k, l]) => `<span>${OBJ[k].ico} ${OBJ[k].n} ${l}</span>`).join('');
-    const ult = p.ult ? `<span>${H[p.ult.id].ico} ${H[p.ult.id].n} ${p.ult.lvl}</span>` : '';
+    const habs = p.habs.filter(h => h.temporal == null).map(h => `<span>${ICO.html('hab', h.id, H[h.id].ico)} ${H[h.id].n} ${h.lvl}</span>`).join('');
+    const objs = Object.entries(p.objs).map(([k, l]) => `<span>${ICO.html('obj', k, OBJ[k].ico)} ${OBJ[k].n} ${l}</span>`).join('');
+    const ult = p.ult ? `<span>${ICO.html('hab', p.ult.id, H[p.ult.id].ico)} ${H[p.ult.id].n} ${p.ult.lvl}</span>` : '';
     const s = p.st;
     $('pausa-info').innerHTML = `<b>${p.titulo}</b> · Nivel ${p.nivel} · ${MAPAS[G.mapaIdx].n}
       <div class="build">${habs}${ult}</div><div class="build">${objs || '<span>Sin objetos</span>'}</div>
@@ -257,6 +257,9 @@ const UI = (() => {
       <p>Algunos héroes tienen <b>destino</b>: al nivel 10 eliges su camino (Arthas: la Luz o Frostmourne; Grom: beber o no la sangre de Mannoroth; Illidan: el Cráneo de Gul'dan; Kael'thas: la magia vil; Medivh: el Profeta o Sargeras). Otros evolucionan solos (Kel'Thuzad, Sylvanas). Cada destino llega con su <b>cinemática</b> y los diálogos originales en español (toca la pantalla para pasar de frase; se pueden saltar o apagar en Opciones).</p>
       <p>Al ganar un mapa puedes <b>seguir luchando</b>: los enemigos se vuelven más duros y al minuto 30 llega un jefe secreto…</p>
       <p>Los élites (brillo dorado) y los jefes sueltan cofres. Cada mapa dura 15 minutos y termina con un jefe; ganarlo abre el siguiente, más difícil. El oro sirve para desbloquear héroes y comprar mejoras en el Altar.</p>
+      <h3>Versión 0.6</h3>
+      <p>Colisiones de los mapas corregidas: la rejilla ahora tiene en cuenta la altura del terreno (antes, en las zonas altas, árboles y acantilados chocaban en otro sitio y había muros invisibles) y el decorado sin colisión ya no bloquea. Árboles, rocas y edificios se dibujan delante de los personajes que pasan por detrás (y se transparentan si tapan a tu héroe).</p>
+      <p>Íconos, proyectiles, efectos y órbitas originales de Warcraft III, interfaz con los marcos y la fuente del juego, y Arthas camina como el Rey Exánime.</p>
       <h3>Versión 0.5</h3>
       <p>6 mapas nuevos (11 en total): Los Baldíos, El Templo Perdido y La Montaña del Dragón (de enfrentamiento), Las Islas Abruptas, Dalaran asediada y Terrallende, con nagas, trols, arpías, dragones, gólems y elementales, y 18 jefes nuevos (Lady Vashj, Antonidas, el Dragón Abisal, Illidan…). Dificultad Normal, Heroico o Mítico.</p>
       <p>La Polimorfia y el Maleficio convierten de verdad en oveja o rana. Ovejas sueltas por el mapa: tócalas muchas veces… Y el modo <b>Sheep Tag</b>: eres una oveja, construyes granjas y aguantas 10 minutos a los lobos.</p>

@@ -91,6 +91,31 @@ const LISTA = {
   rana: ['Units/Critters/Frog/Frog.mdx', EN],
   // modo Sheep Tag: la granja que construyen las ovejas
   granja: ['Buildings/Human/Farm/Farm.mdx', 1, '^stand$|^death$'],
+  // 0.6: efectos de hechizos (una dirección), proyectiles (5 direcciones) y órbitas originales
+  fx_llamas: ['Abilities/Spells/Human/FlameStrike/FlameStrike1.mdx', EN, '^birth$', { n: 14, dirs: [-90] }],
+  fx_atronar: ['Abilities/Spells/Human/Thunderclap/ThunderclapCaster.mdx', EN, '^stand$', { n: 10, dirs: [-90] }],
+  fx_pisoton: ['Abilities/Spells/Orc/WarStomp/WarStompCaster.mdx', EN, '^stand$', { n: 10, dirs: [-90] }],
+  fx_nova_hielo: ['Abilities/Spells/Undead/FrostNova/FrostNovaTarget.mdx', EN, '^birth$', { n: 10, dirs: [-90] }],
+  fx_raices: ['Abilities/Spells/NightElf/EntanglingRoots/EntanglingRootsTarget.mdx', EN, '^birth$', { n: 8, dirs: [-90] }],
+  fx_nivel: ['Abilities/Spells/Other/Levelup/Levelupcaster.mdx', EN, '^stand$', { n: 12, dirs: [-90] }],
+  fx_curar: ['Abilities/Spells/Human/Heal/HealTarget.mdx', EN, '^birth$', { n: 10, dirs: [-90] }],
+  fx_resurreccion: ['Abilities/Spells/Human/Resurrect/Resurrectcaster.mdx', EN, '^birth$', { n: 12, dirs: [-90] }],
+  fx_inmolacion: ['Abilities/Spells/NightElf/Immolation/ImmolationTarget.mdx', EN, '^stand$', { n: 8, dirs: [-90] }],
+  m_flecha: ['Abilities/Weapons/Arrow/ArrowMissile.mdx', EN, '^stand$', { n: 4 }], m_fuego: ['Abilities/Weapons/FireBallMissile/FireBallMissile.mdx', EN, '^stand$', { n: 4 }],
+  m_escarcha: ['Abilities/Weapons/LichMissile/LichMissile.mdx', EN, '^stand$', { n: 4 }], m_arcano: ['Abilities/Weapons/SorceressMissile/SorceressMissile.mdx', EN, '^stand$', { n: 4 }],
+  m_rayo: ['Abilities/Weapons/FarseerMissile/FarseerMissile.mdx', EN, '^stand$', { n: 4 }], m_lanza: ['Abilities/Weapons/huntermissile/huntermissile.mdx', EN, '^stand', { n: 4 }],
+  m_vudu: ['Abilities/Weapons/ShadowHunterMissile/ShadowHunterMissile.mdx', EN, '^stand', { n: 4 }], m_oscuro: ['Abilities/Weapons/NecromancerMissile/NecromancerMissile.mdx', EN, '^stand$', { n: 4 }],
+  m_caos: ['Abilities/Weapons/DemonHunterMissile/DemonHunterMissile.mdx', EN, '^stand$', { n: 4 }], m_lunar: ['Abilities/Weapons/MoonPriestessMissile/MoonPriestessMissile.mdx', EN, '^stand$', { n: 4 }],
+  m_natural: ['Abilities/Weapons/KeeperGroveMissile/KeeperGroveMissile.mdx', EN, '^stand$', { n: 4 }], m_martillo: ['Abilities/Weapons/GryphonRiderMissile/GryphonRiderMissile.mdx', EN, '^stand$', { n: 4 }],
+  m_veneno: ['Abilities/Weapons/PoisonArrow/PoisonArrowMissile.mdx', EN, '^stand$', { n: 4 }], m_guja: ['Abilities/Weapons/GlaiveMissile/GlaiveMissile.mdx', EN, '^stand$', { n: 6 }],
+  m_espiral: ['Abilities/Spells/Undead/DeathCoil/DeathCoilMissile.mdx', EN, '^birth$', { n: 6 }], m_lava: ['Abilities/Weapons/LordofFlameMissile/LordofFlameMissile.mdx', EN, '^stand$', { n: 4 }],
+  m_acido: ['Abilities/Weapons/ChimaeraAcidMissile/ChimaeraAcidMissile.mdx', EN, '^stand$', { n: 4 }], m_banshee: ['Abilities/Weapons/BansheeMissile/BansheeMissile.mdx', EN, '^stand$', { n: 4 }],
+  m_flecha_fria: ['Abilities/Weapons/ColdArrow/ColdArrowMissile.mdx', EN, '^stand$', { n: 4 }], m_flecha_fuego: ['Abilities/Weapons/SearingArrow/SearingArrowMissile.mdx', EN, '^stand$', { n: 4 }],
+  m_sagrado: ['Abilities/Weapons/PriestMissile/PriestMissile.mdx', EN, '^stand$', { n: 4 }], m_naga: ['Abilities/Weapons/NagaArrowMissile/NagaArrowMissile.mdx', EN, '^stand$', { n: 4 }],
+  m_hacha: ['Abilities/Weapons/Axe/AxeMissile.mdx', EN, '^stand$', { n: 4 }], m_wyvern: ['Abilities/Weapons/WyvernSpear/WyvernSpearMissile.mdx', EN, '^stand$', { n: 4 }],
+  m_cripta: ['Abilities/Weapons/CryptFiendMissile/CryptFiendMissile.mdx', EN, '^stand$', { n: 4 }], m_talon: ['Abilities/Weapons/DruidoftheTalonMissile/DruidoftheTalonMissile.mdx', EN, '^stand$', { n: 4 }],
+  m_martillo_tormenta: ['Abilities/Spells/Human/StormBolt/StormBoltMissile.mdx', EN, '^birth$', { n: 6 }], m_vil: ['Abilities/Weapons/IllidanMissile/IllidanMissile.mdx', EN, '^stand$', { n: 4 }],
+  o_buho: ['Units/NightElf/Owl/Owl.mdx', E], o_halcon: ['Units/Creeps/WarEagle/WarEagle.mdx', EN], o_langosta: ['Units/Undead/Locust/locust.mdx', U],
   // cinemáticas de destino (personajes y objetos de escena; el 3.er dato filtra las animaciones)
   medico_brujo: ['Units/Orc/WitchDoctor/WitchDoctor.mdx', O],
   frostmourne: ['Buildings/Other/Frostmourne/Frostmourne.mdx', EN, '^stand third$|^death$'],
@@ -108,14 +133,14 @@ srv(8766, async () => {
   await p.goto('http://127.0.0.1:8766/'); await p.waitForFunction(() => window.listo);
   const ids = SOLO.length ? SOLO : Object.keys(LISTA);
   for (const id of ids) {
-    const [ruta, color, filtro] = LISTA[id];
+    const [ruta, color, filtro, opc] = LISTA[id];
     const t0 = Date.now();
-    const r = await p.evaluate(([ruta, color, filtro]) => hoja(ruta, color, filtro), [ruta, color, filtro]);
+    const r = await p.evaluate(([ruta, color, filtro, opc]) => hoja(ruta, color, filtro, opc), [ruta, color, filtro, opc || null]);
     if (r.error || !r.anims.length) { console.log('✗', id, r.error, (r.errores || []).slice(0, 3)); continue; }
     const dir = path.join(out, id); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
     const anims = {}; let kb = 0;
     r.anims.forEach((a, i) => { const f = 'a' + i + '.webp'; const buf = Buffer.from(a.webp.split(',')[1], 'base64'); if (buf.length < 100) throw new Error(id + ' ' + a.n + ' webp vacío'); fs.writeFileSync(path.join(dir, f), buf); kb += buf.length / 1024; anims[a.n] = Object.assign({ f }, a.meta); });
-    META[id] = { dirs: 5, anims };
+    META[id] = { dirs: opc && opc.dirs ? opc.dirs.length : 5, anims };
     fs.writeFileSync(metaF, '// Generado por tools/hacer_sprites.cjs: hojas de sprites renderizadas de los modelos de Warcraft III\nconst SPRITES_META = ' + JSON.stringify(META) + ';\n');
     console.log('✓', id, r.anims.length, 'animaciones', Math.round(kb) + ' KB', ((Date.now() - t0) / 1000).toFixed(1) + ' s', r.errores.length ? 'avisos:' + r.errores.length : '');
   }

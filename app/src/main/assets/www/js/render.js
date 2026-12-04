@@ -63,6 +63,10 @@ function dibujar() {
       const c = g.v >= 10 ? '#ff5050' : g.v >= 3 ? '#50e070' : '#60a0ff', s = g.v >= 10 ? 6 : g.v >= 3 ? 5 : 4;
       x.fillStyle = c; x.beginPath(); x.moveTo(g.x, g.y - s * 1.4); x.lineTo(g.x + s, g.y); x.lineTo(g.x, g.y + s * 1.2); x.lineTo(g.x - s, g.y); x.fill();
       x.fillStyle = 'rgba(255,255,255,.6)'; x.fillRect(g.x - 1, g.y - s, 2, s * 0.8);
+    } else if (g.tipo !== 'xp' && ICO.img('otros', g.tipo)) {   // oro, comida, imán y cofres con su ícono original
+      const im = ICO.img('otros', g.tipo), s = g.tipo === 'cofre' ? 22 : g.tipo === 'oro' ? 13 : 16, b = g.tipo === 'cofre' ? Math.sin(G.t * 5) * 2 : 0;
+      x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(g.x, g.y + s * 0.45, s * 0.55, s * 0.22, 0, 0, 6.283); x.fill();
+      x.drawImage(im, g.x - s / 2, g.y - s / 2 + b, s, s); x.strokeStyle = g.tipo === 'cofre' ? '#ffd040' : '#000'; x.lineWidth = 1; x.strokeRect(g.x - s / 2, g.y - s / 2 + b, s, s);
     } else if (g.tipo === 'oro') {
       x.fillStyle = '#ffd040'; x.beginPath(); x.ellipse(g.x, g.y, 5, 4, 0, 0, 6.283); x.fill(); x.fillStyle = '#b08010'; x.fillRect(g.x - 1, g.y - 2, 2, 4);
     } else if (g.tipo === 'comida') {
@@ -81,9 +85,17 @@ function dibujar() {
   for (const a of G.al) if (visible(a, 80)) lista.push(a);
   for (const f of G.granjas || []) if (visible(f, 80)) lista.push(f);
   for (const o of G.ovejas || []) if (visible(o, 80)) lista.push(o);
+  MAPA.objetos(x0, y0, ancho, alto, lista);
   lista.push(p);
+  // Inmolación de Illidan: las llamas verdes originales a sus pies
+  if (p.habs.some(h => h.id === 'inmolacion')) { x.globalAlpha = 0.85; ARTE.sprite(x, 'fx_inmolacion', 'stand', G.t, Math.PI / 2, p.x, p.y + 6, 1.6, {}); x.globalAlpha = 1; }
   lista.sort((a, b) => a.y - b.y);
   for (const e of lista) {
+    if (e.obj) {   // árbol o edificio del mapa: si tapa al héroe, se vuelve medio transparente
+      const tapa = p.y < e.y && p.x > e.x0 && p.x < e.x0 + e.w && p.y - 30 < e.y0 + e.h && p.y > e.y0;
+      MAPA.dibujarObjeto(x, e, tapa ? 0.45 : 1);
+      continue;
+    }
     if (e.granja) {   // granja del Sheep Tag
       ARTE.sprite(x, 'granja', 'stand', G.t, Math.PI / 2, e.x, e.y + 10, 0.7, { blanco: e.golpe > 0.05 });
       if (e.vida < e.vidaMax) barra(x, e.x, e.y - 40, 30, e.vida / e.vidaMax, '#e0c060');
@@ -138,6 +150,8 @@ function dibujar() {
   }
   // órbitas
   for (const o of G.orbes) {
+    const lk = FX_ORBITA[o.h.id];
+    if (lk && ARTE.tieneSprite(lk) && ARTE.sprite(x, lk, 'walk', G.t + o.i * 0.3, Math.atan2(o.y + 10 - p.y, o.x - p.x) + Math.PI / 2, o.x, o.y + 12, lk === 'o_halcon' ? 0.45 : lk === 'o_langosta' ? 0.7 : 0.8, {})) continue;
     x.fillStyle = o.c; x.globalAlpha = 0.35; x.beginPath(); x.arc(o.x, o.y, 9, 0, 6.283); x.fill(); x.globalAlpha = 1;
     x.beginPath(); x.arc(o.x, o.y, 4.5, 0, 6.283); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(o.x - 1, o.y - 1, 1.6, 0, 6.283); x.fill();
   }
@@ -148,6 +162,7 @@ function dibujar() {
   }
   // proyectiles
   for (const b of G.pr) {
+    if (b.fx && ARTE.tieneSprite(b.fx) && ARTE.sprite(x, b.fx, 'stand', G.t, Math.atan2(b.vy, b.vx), b.x, b.y + 8, Math.max(0.8, Math.sqrt(b.r / 5)), {})) continue;
     x.globalAlpha = 0.35; x.fillStyle = b.c; x.beginPath(); x.arc(b.x, b.y, b.r * 2, 0, 6.283); x.fill(); x.globalAlpha = 1;
     x.beginPath(); x.arc(b.x, b.y, b.r, 0, 6.283); x.fill();
     x.strokeStyle = b.c; x.lineWidth = b.r * 0.8; x.globalAlpha = 0.5; x.beginPath(); x.moveTo(b.x, b.y); x.lineTo(b.x - b.vx * 0.03, b.y - b.vy * 0.03); x.stroke(); x.globalAlpha = 1;
@@ -177,6 +192,9 @@ function dibujar() {
     } else if (f.tipo === 'muerte') {
       if (ARTE.tieneSprite(f.look)) { x.globalAlpha = Math.min(1, f.t / 0.5); ARTE.sprite(x, f.look, 'death', f.dur - f.t, f.ang, f.x, f.y, f.esc || 1, { unaVez: true }); x.globalAlpha = 1; }
       else { x.globalAlpha = q * 0.8; ARTE.dibujar(x, f.look, f.x, f.y + (1 - q) * 4, 0, f.izq, (f.esc || 1) * (0.6 + q * 0.4), false); x.globalAlpha = 1; }
+    } else if (f.tipo === 'spr') {   // efecto original de Warcraft III
+      x.globalAlpha = Math.min(1, q * 4);
+      ARTE.sprite(x, f.look, 'stand', (f.dur - f.t) * f.vel, Math.PI / 2, f.x, f.y, f.esc, { unaVez: true }); x.globalAlpha = 1;
     } else if (f.tipo === 'vuela') {   // la oveja voladora se va al cielo
       const k = 1 - q; x.globalAlpha = Math.min(1, q * 2);
       ARTE.sprite(x, f.look, 'walk', k * 3, -Math.PI / 4, f.x + k * 120, f.y - k * 260, 1 + k * 0.5, {}); x.globalAlpha = 1;
@@ -217,39 +235,40 @@ function hud() {
   x.fillStyle = 'rgba(0,0,0,.65)'; x.fillRect(0, 0, VW, 9);
   x.fillStyle = '#4aa0ff'; x.fillRect(0, 0, VW * (p.xp / p.xpSig), 9);
   x.fillStyle = 'rgba(255,255,255,.25)'; x.fillRect(0, 0, VW * (p.xp / p.xpSig), 3);
-  x.font = 'bold 13px sans-serif'; x.textAlign = 'left'; x.fillStyle = '#fff'; x.strokeStyle = '#000'; x.lineWidth = 3;
+  x.font = 'bold 13px FrizQT, sans-serif'; x.textAlign = 'left'; x.fillStyle = '#fff'; x.strokeStyle = '#000'; x.lineWidth = 3;
   const t = Math.floor(G.t), tx = String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
   const sl = 10 + sa;
   x.strokeText('Nv ' + p.nivel, sl, 26); x.fillText('Nv ' + p.nivel, sl, 26);
-  x.font = 'bold 18px sans-serif'; x.textAlign = 'center';
+  x.font = 'bold 18px FrizQT, sans-serif'; x.textAlign = 'center';
   x.strokeText(tx, VW / 2, 30); x.fillText(tx, VW / 2, 30);
-  x.font = 'bold 13px sans-serif'; x.textAlign = 'right';
+  x.font = 'bold 13px FrizQT, sans-serif'; x.textAlign = 'right';
   const der = VW - 64;
   const txt = '☠ ' + G.kills + '   🪙 ' + Math.round(G.oroPartida);
   x.strokeText(txt, der, 26); x.fillText(txt, der, 26);
   // título del personaje
-  x.textAlign = 'left'; x.font = '11px sans-serif'; x.fillStyle = '#ffd890';
+  x.textAlign = 'left'; x.font = '11px FrizQT, sans-serif'; x.fillStyle = '#ffd890';
   x.strokeText(p.titulo, sl, 41); x.fillText(p.titulo, sl, 41);
   // barra del jefe
   if (G.jefe && G.jefe.vida > 0) {
     const w = Math.min(420, VW * 0.5), bx = VW / 2 - w / 2;
     x.fillStyle = 'rgba(0,0,0,.7)'; x.fillRect(bx - 2, 38, w + 4, 12);
     x.fillStyle = '#c02020'; x.fillRect(bx, 40, w * G.jefe.vida / G.jefe.vidaMax, 8);
-    x.font = 'bold 11px sans-serif'; x.textAlign = 'center'; x.fillStyle = '#fff'; x.strokeText(G.jefe.nombre, VW / 2, 62); x.fillText(G.jefe.nombre, VW / 2, 62);
+    x.font = 'bold 11px FrizQT, sans-serif'; x.textAlign = 'center'; x.fillStyle = '#fff'; x.strokeText(G.jefe.nombre, VW / 2, 62); x.fillText(G.jefe.nombre, VW / 2, 62);
   }
   // iconos de habilidades y objetos (abajo a la izquierda)
   let ix = sl, iy = VH - 34;
-  const pinta = (ico, lvl, max, c, carga) => {
+  const pinta = (ico, lvl, max, c, carga, im) => {
     x.fillStyle = 'rgba(10,8,4,.72)'; x.fillRect(ix, iy, 26, 26);
+    if (im) x.drawImage(im, ix + 1, iy + 1, 24, 24);   // ícono original de Warcraft III
+    else { x.font = '15px sans-serif'; x.textAlign = 'center'; x.fillStyle = '#fff'; x.fillText(ico, ix + 13, iy + 19); }
+    if (carga != null && carga < 1) { x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(ix, iy, 26, 26 * (1 - carga)); }
     x.strokeStyle = c || '#c9a040'; x.lineWidth = 1; x.strokeRect(ix + 0.5, iy + 0.5, 25, 25);
-    if (carga != null && carga < 1) { x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(ix, iy, 26, 26 * (1 - carga)); }
-    x.font = '15px sans-serif'; x.textAlign = 'center'; x.fillStyle = '#fff'; x.fillText(ico, ix + 13, iy + 19);
     for (let i = 0; i < max; i++) { x.fillStyle = i < lvl ? '#ffd040' : 'rgba(255,255,255,.2)'; x.fillRect(ix + 2 + i * (22 / max), iy + 23, 22 / max - 1, 2); }
     ix += 28;
   };
-  for (const h of p.habs) { const d = H[h.id]; if (h.temporal != null) continue; pinta(d.ico, h.lvl, MAX_HAB, h.prestado ? '#80c0ff' : null, d.t === 'pasiva' || d.t === 'aura' || d.t === 'orbita' ? null : 1 - h.t / Math.max(0.01, val(h, 'cd') * p.mCd)); }
+  for (const h of p.habs) { const d = H[h.id]; if (h.temporal != null) continue; pinta(d.ico, h.lvl, MAX_HAB, h.prestado ? '#80c0ff' : null, d.t === 'pasiva' || d.t === 'aura' || d.t === 'orbita' ? null : 1 - h.t / Math.max(0.01, val(h, 'cd') * p.mCd), ICO.img('hab', h.id)); }
   ix += 6;
-  for (const [id, l] of Object.entries(p.objs)) pinta(OBJ[id].ico, l, MAX_OBJ_NIVEL, '#a0a0a0');
+  for (const [id, l] of Object.entries(p.objs)) pinta(OBJ[id].ico, l, MAX_OBJ_NIVEL, '#a0a0a0', null, ICO.img('obj', id));
   // botón de la definitiva
   const btn = document.getElementById('btn-ult');
   if (p.ult) {
@@ -257,6 +276,6 @@ function hud() {
     const c = p.ult.carga;
     btn.style.setProperty('--c', (c * 100).toFixed(1) + '%');
     btn.classList.toggle('lista', c >= 1);
-    btn.firstChild.textContent = H[p.ult.id].ico;
+    if (btn.dataset.ult !== p.ult.id) { btn.dataset.ult = p.ult.id; const f = ICO.archivo('hab', p.ult.id); btn.firstChild.innerHTML = f ? `<img src="${f}" alt="">` : H[p.ult.id].ico; }
   } else btn.style.display = 'none';
 }

@@ -406,7 +406,7 @@ const PJ = {
         { id: 'muerte', n: 'Tomar Frostmourne', sub: 'Caballero de la Muerte', d: 'La espada te consume: Espiral de la Muerte, Pacto de Muerte, Aura Profana, Ataque Hendiente y Animar Muertos. Más daño, menos cura.',
           look: 'arthas_dk', cine: 'arthas_muerte', cambia: { martillo_luz: 'frostmourne', luz_sagrada: 'espiral_muerte', escudo_divino: 'pacto_muerte', aura_devocion: 'aura_profana' }, agrega: ['hendiente'], ult: 'animar_muertos', stats: { dano: 0.2, arm: -1 }, titulo: 'Arthas, Caballero de la Muerte' },
       ],
-      etapa2: { nivel: 20, de: 'muerte', cine: 'arthas_rey', n: 'El Rey Exánime', d: 'Te fundes con el Trono Helado: Aura de Escarcha y Frostmourne roba las almas de los caídos.', look: 'rey_exanime', agrega: ['aura_escarcha', 'roba_almas'], stats: { vida: 80, dano: 0.15 }, titulo: 'Arthas, el Rey Exánime' } } },
+      etapa2: { nivel: 20, de: 'muerte', cine: 'arthas_rey', n: 'El Rey Exánime', d: 'Te fundes con el Trono Helado: Aura de Escarcha y Frostmourne roba las almas de los caídos.', look: 'arthas_rey', agrega: ['aura_escarcha', 'roba_almas'], stats: { vida: 80, dano: 0.15 }, titulo: 'Arthas, el Rey Exánime' } } },
   jaina: { n: 'Jaina', sub: 'Archimaga de Dalaran', raza: 'humano', tipo: 'heroe', precio: 300, vida: 95, vel: 150, arm: 0,
     kit: ['arcano', 'ventisca', 'elemental_agua', 'aura_brillo'], ult: 'tele_masivo', look: 'jaina', d: 'Ventiscas y elementales de agua.' },
   muradin: { n: 'Muradin', sub: 'Rey de la Montaña', raza: 'humano', tipo: 'heroe', precio: 350, vida: 165, vel: 140, arm: 3,

@@ -54,6 +54,7 @@ const ESCENAS = {
       { esperar: 1.8, hacer: [['mover', 'yo', 0, -34, 60]] },
       { esperar: 0.8, hacer: [['ocultar', 'yo'], ['fx', 'destello', '#bfeaff'], ['fx', 'anillo', '#8fdcff', 'rey'], ['look', 'rey', 'rey_exanime', '#8fdcff']] },
       { d: 'rey', voz: 'OutroX_b', n: 'Arthas, el Rey Exánime', t: [[0.4, '¡Ahora somos uno solo!']] },
+      { esperar: 2, hacer: [['look', 'yo', 'arthas_rey', '#8fdcff'], ['mostrar', 'yo'], ['mover', 'yo', 0, 34, 55]] },
     ] },
 
   // ─── Grom · Vallefresno, el foso de la sangre de Mannoroth (Orc05) ───
@@ -354,8 +355,9 @@ const CINE = (() => {
     // anillos en el suelo
     for (const r of E.anillos) { const f = r.t / 1.2; x.strokeStyle = r.c; x.globalAlpha = (1 - f) * 0.9; x.lineWidth = 5 * (1 - f) + 1; x.beginPath(); x.ellipse(r.x, r.y, 20 + f * 150, (20 + f * 150) * 0.55, 0, 0, Math.PI * 2); x.stroke(); }
     x.globalAlpha = 1;
-    const lista = Object.values(E.actores).filter(a => !a.oculto || a.aparece > 0).sort((a, b) => a.y - b.y);
+    const lista = MAPA.objetos(x0, y0, ancho, alto, Object.values(E.actores).filter(a => !a.oculto || a.aparece > 0)).sort((a, b) => a.y - b.y);
     for (const a of lista) {
+      if (a.obj) { MAPA.dibujarObjeto(x, a, 1); continue; }
       if (a.oculto) continue;
       const al = a.aparece * a.alfa;
       if (a.img) {   // objeto: un ícono que flota y brilla

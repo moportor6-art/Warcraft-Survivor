@@ -75,8 +75,8 @@ window.cuadros = async (lista, color) => {
 // ── Hoja de sprites completa de un modelo ──
 // Para cada animación útil y cada dirección (S, SE, E, NE, N; el oeste se espeja en el juego) se renderiza
 // sobre negro y sobre blanco: así se recupera la transparencia real de brillos y partículas.
-const DIRS = [-90, -45, 0, 45, 90];
-function cuadrosDe(n) {
+const DIRS5 = [-90, -45, 0, 45, 90];
+function cuadrosDe5(n) {
   const l = n.toLowerCase();
   if (/walk/.test(l)) return 8;
   if (/attack|spell|morph/.test(l)) return 8;
@@ -94,12 +94,14 @@ const negro = document.createElement('canvas'); negro.width = negro.height = 512
 const nx = negro.getContext('2d', { willReadFrequently: true });
 function capturar(gl, fondo) {
   gl.depthMask(true); gl.clearColor(fondo, fondo, fondo, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  viewer.render();
+  // sin escribir el alfa: las texturas opacas con basura en su canal alfa (roca, ciudad…) salían con ruido blanco
+  gl.colorMask(true, true, true, false); viewer.render(); gl.colorMask(true, true, true, true);
   const c = fondo ? tx : nx;
   c.clearRect(0, 0, 512, 512); c.drawImage(cvs, 0, 0);
   return c.getImageData(0, 0, 512, 512).data;
 }
-window.hoja = async (ruta, color, filtro) => {
+window.hoja = async (ruta, color, filtro, opc) => {
+  opc = opc || {}; const DIRS = opc.dirs || DIRS5; const cuadrosDe = n => opc.n || cuadrosDe5(n);
   const r = await cargar(ruta);
   if (r.error) return r;
   inst.setTeamColor(color);
