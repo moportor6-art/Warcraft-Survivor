@@ -1,115 +1,97 @@
 'use strict';
-// Sonido hecho por código (Web Audio): golpes, disparos, hechizos, subida de nivel, jefes y música ambiental.
+// Sonido original de Warcraft III (audio-datos.js + assets/audio): música por mapa, efectos de cada habilidad,
+// golpes, muertes de cada unidad, interfaz y voces en español de los personajes.
 const AUDIO = (() => {
-  let ctx = null, master = null, sfxG = null, musG = null, ruido = null;
-  let musica = null;
-  const ult = {};   // límite de repeticiones por efecto
+  const M = typeof AUDIO_META !== 'undefined' ? AUDIO_META : { musica: {}, sfx: {}, hab: {}, voces: {}, muertes: {} };
+  let ctx = null, sfxG = null, vozG = null;
+  const buf = new Map(), cargando = new Map(), ultimo = {};
+  let musEl = null, musLista = [], musI = 0, musCual = null, musPrevia = null;
+  let suspendido = false;
+
   function init() {
-    if (ctx) return;
+    if (ctx) { if (ctx.state === 'suspended' && !suspendido) ctx.resume(); return; }
     try {
       ctx = new (window.AudioContext || window.webkitAudioContext)();
-      master = ctx.createGain(); master.connect(ctx.destination);
-      sfxG = ctx.createGain(); sfxG.connect(master);
-      musG = ctx.createGain(); musG.connect(master);
-      const n = ctx.sampleRate;
-      ruido = ctx.createBuffer(1, n, n);
-      const d = ruido.getChannelData(0);
-      for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      sfxG = ctx.createGain(); sfxG.connect(ctx.destination);
+      vozG = ctx.createGain(); vozG.connect(ctx.destination);
       volumen();
-      cargarMuestra('oveja', 'assets/sonido/oveja.wav');
+      for (const k of ['nivel', 'oro', 'cofre', 'clic', 'destino', 'aviso']) for (const f of M.sfx[k] || []) cargar(f);
     } catch (e) { ctx = null; }
   }
   function volumen() {
-    if (!ctx) return;
-    sfxG.gain.value = AJ.sfx ? AJ.volSfx : 0;
-    musG.gain.value = AJ.musica ? AJ.volMus * 0.5 : 0;
+    if (sfxG) { sfxG.gain.value = AJ.sfx ? AJ.volSfx * 0.9 : 0; vozG.gain.value = AJ.sfx ? AJ.volSfx * 1.1 : 0; }
+    if (musEl) { musEl.volume = AJ.musica ? Math.min(1, AJ.volMus * 0.6) : 0; if (!AJ.musica) musEl.pause(); else if (musEl.paused && musCual && !suspendido) musEl.play().catch(() => {}); }
   }
-  function tono(f, dur, tipo, vol, f2, ret) {
-    const t = ctx.currentTime + (ret || 0);
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = tipo || 'square'; o.frequency.setValueAtTime(f, t);
-    if (f2) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur);
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-    o.connect(g); g.connect(sfxG); o.start(t); o.stop(t + dur + 0.02);
+  function cargar(f) {
+    if (!ctx || buf.has(f) || cargando.has(f)) return;
+    cargando.set(f, true);
+    fetch('assets/audio/' + f).then(r => r.ok ? r.arrayBuffer() : null).then(b => b && ctx.decodeAudioData(b)).then(a => { if (a) buf.set(f, a); }).catch(() => {}).finally(() => cargando.delete(f));
   }
-  function soplo(dur, vol, fq, q, f2, ret) {
-    const t = ctx.currentTime + (ret || 0);
-    const s = ctx.createBufferSource(); s.buffer = ruido;
-    const fl = ctx.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.setValueAtTime(fq, t); fl.Q.value = q || 1;
-    if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + dur);
-    const g = ctx.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-    s.connect(fl); fl.connect(g); g.connect(sfxG); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
+  function sonar(lista, vol, salida, minMs, clave) {
+    if (!ctx || !AJ.sfx || !lista || !lista.length) return;
+    const ahora = performance.now(), k = clave || lista[0];
+    if (ultimo[k] && ahora - ultimo[k] < (minMs || 60)) return;
+    const f = lista[(Math.random() * lista.length) | 0];
+    const b = buf.get(f);
+    if (!b) { cargar(f); return; }   // la primera vez se carga; suena desde la siguiente
+    ultimo[k] = ahora;
+    const s = ctx.createBufferSource(); s.buffer = b;
+    s.playbackRate.value = 0.96 + Math.random() * 0.08;
+    const g = ctx.createGain(); g.gain.value = vol == null ? 1 : vol;
+    s.connect(g); g.connect(salida || sfxG); s.start();
   }
-  const SFX = {
-    tajo:    () => soplo(0.12, 0.25, 1800, 1.5, 500),
-    golpe:   () => { soplo(0.08, 0.18, 600, 1); tono(140, 0.08, 'triangle', 0.12, 70); },
-    disparo: () => tono(900, 0.07, 'square', 0.05, 400),
-    flecha:  () => soplo(0.09, 0.12, 3000, 2, 1500),
-    fuego:   () => soplo(0.3, 0.2, 400, 0.7, 1200),
-    hielo:   () => { tono(1800, 0.2, 'sine', 0.06, 2600); soplo(0.25, 0.1, 5000, 3); },
-    rayo:    () => { soplo(0.18, 0.25, 2500, 0.6, 400); tono(80, 0.2, 'sawtooth', 0.06, 40); },
-    nova:    () => { soplo(0.4, 0.3, 300, 0.8, 80); tono(90, 0.3, 'sine', 0.2, 40); },
-    luz:     () => { tono(660, 0.4, 'sine', 0.08); tono(990, 0.4, 'sine', 0.06, null, 0.06); tono(1320, 0.5, 'sine', 0.05, null, 0.12); },
-    invocar: () => { tono(200, 0.35, 'sawtooth', 0.06, 500); soplo(0.4, 0.12, 900, 1.5, 300); },
-    muerte:  () => soplo(0.15, 0.1, 300, 1, 100),
-    xp:      () => tono(1200 + Math.random() * 300, 0.05, 'sine', 0.04, 1800),
-    oro:     () => { tono(1600, 0.06, 'square', 0.04); tono(2200, 0.08, 'square', 0.035, null, 0.05); },
-    nivel:   () => [523, 659, 784, 1046].forEach((f, i) => tono(f, 0.22, 'triangle', 0.12, null, i * 0.08)),
-    dano:    () => { tono(220, 0.15, 'sawtooth', 0.1, 90); },
-    jefe:    () => { tono(110, 1.2, 'sawtooth', 0.15, 82); tono(55, 1.4, 'square', 0.1, 41); soplo(1.2, 0.15, 200, 0.6); },
-    destino: () => [196, 233, 294, 392].forEach((f, i) => tono(f, 0.9, 'sawtooth', 0.07, null, i * 0.18)),
-    cofre:   () => [784, 988, 1175, 1568].forEach((f, i) => tono(f, 0.18, 'square', 0.06, null, i * 0.07)),
-    victoria:() => [392, 523, 659, 784, 1046].forEach((f, i) => tono(f, 0.5, 'triangle', 0.12, null, i * 0.15)),
-    derrota: () => [392, 330, 262, 196].forEach((f, i) => tono(f, 0.5, 'triangle', 0.12, null, i * 0.2)),
-    clic:    () => tono(700, 0.04, 'square', 0.04),
-    oveja:   () => { const b = muestras.oveja; if (b) return reproducir(b); for (let i = 0; i < 6; i++) tono(420 + (i % 2) * 30, 0.09, 'sawtooth', 0.08, 380, i * 0.09); },
-  };
-  // muestras reales (wav del juego) si existen
-  const muestras = {};
-  function cargarMuestra(n, url) {
-    if (!ctx) return;
-    fetch(url).then(r => r.ok ? r.arrayBuffer() : null).then(b => b && ctx.decodeAudioData(b)).then(a => { if (a) muestras[n] = a; }).catch(() => {});
-  }
-  function reproducir(b) { const s = ctx.createBufferSource(); s.buffer = b; s.connect(sfxG); s.start(); }
+  // Efectos con nombre (interfaz y algunos de combate)
+  const ALIAS = { nivel: 'nivel', oro: 'oro', cofre: 'cofre', clic: 'clic', destino: 'destino', jefe: 'aviso', oveja: 'oveja', dano: 'golpe', objeto: 'objeto', secreto: 'secreto', mision: 'mision' };
   function sfx(n) {
-    if (!ctx || !AJ.sfx) return;
-    const ahora = performance.now();
-    if (ult[n] && ahora - ult[n] < 55) return;
-    ult[n] = ahora;
-    try { SFX[n] && SFX[n](); } catch (e) { /* nada */ }
+    const k = ALIAS[n];
+    if (!k) return;   // los sonidos de habilidades salen de hab(); recoger experiencia no suena en Warcraft III
+    sonar(M.sfx[k], n === 'dano' ? 0.35 : n === 'clic' ? 0.6 : 0.9, null, n === 'dano' ? 250 : n === 'oro' ? 90 : 60);
   }
-  // Música ambiental: acordes graves y una melodía modal que cambia según el mapa
-  const ESCALAS = { lordaeron: [0, 2, 4, 7, 9], stratholme: [0, 1, 3, 7, 8], vallefresno: [0, 2, 3, 7, 9], rasganorte: [0, 2, 3, 5, 7], hyjal: [0, 1, 4, 6, 7], menu: [0, 2, 4, 7, 9] };
-  function musicaInicia(cual) {
+  function hab(id) { const k = M.hab[id]; if (k) sonar(M.sfx[k], 0.75, null, 70, 'h:' + k); }
+  function muerte(look) { const l = M.muertes[look]; if (l) sonar(l, 0.55, null, 140, 'muerte'); }
+  // Voces en español: listo · si · que · ataque · grito · enfado
+  function voz(look, cat) {
+    const v = M.voces[look]; if (!v) return false;
+    const l = v[cat] || (cat === 'grito' ? v.ataque : cat === 'ataque' ? v.grito : null);
+    if (!l) return false;
+    sonar(l, 1, vozG, 1800, 'voz');
+    return true;
+  }
+  function precargar(looks, habs) {
     if (!ctx) return;
-    musicaPara();
-    const base = cual === 'menu' ? 110 : cual === 'hyjal' ? 98 : cual === 'stratholme' ? 92 : 104;
-    const esc = ESCALAS[cual] || ESCALAS.menu;
-    let paso = 0;
-    const tick = () => {
-      if (!AJ.musica) return;
-      const t = ctx.currentTime;
-      if (paso % 8 === 0) {   // acorde
-        const raiz = esc[(paso / 8) % 2 ? 3 : 0];
-        for (const iv of [0, 7, 12]) {
-          const o = ctx.createOscillator(), g = ctx.createGain();
-          o.type = 'triangle'; o.frequency.value = base * Math.pow(2, (raiz + iv) / 12) / 2;
-          g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.05, t + 0.8); g.gain.linearRampToValueAtTime(0.0001, t + 3.8);
-          o.connect(g); g.connect(musG); o.start(t); o.stop(t + 4);
-        }
-      }
-      if (Math.random() < 0.55) {   // melodía
-        const n = esc[(Math.random() * esc.length) | 0] + (Math.random() < 0.3 ? 12 : 0);
-        const o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = 'sine'; o.frequency.value = base * 2 * Math.pow(2, n / 12);
-        g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.035, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.9);
-        o.connect(g); g.connect(musG); o.start(t); o.stop(t + 1);
-      }
-      paso++;
-    };
-    musica = setInterval(tick, 500); tick();
+    for (const lk of looks) { for (const l of Object.values(M.voces[lk] || {})) for (const f of l) cargar(f); for (const f of M.muertes[lk] || []) cargar(f); }
+    for (const h of habs) for (const f of M.sfx[M.hab[h]] || []) cargar(f);
+    for (const k of ['golpe', 'oveja']) for (const f of M.sfx[k] || []) cargar(f);
   }
-  function musicaPara() { if (musica) clearInterval(musica); musica = null; }
-  function silencio(si) { if (!ctx) return; if (si) ctx.suspend(); else ctx.resume(); }
-  return { init, sfx, volumen, musicaInicia, musicaPara, silencio, get ctx() { return ctx; } };
+  // Música: temas originales del mapa (se van alternando)
+  function musicaInicia(cual) {
+    if (musCual === cual && musEl && !musEl.paused) return;
+    musCual = cual;
+    musLista = (M.musica[cual] || []).slice();
+    if (!musLista.length) { musicaPara(); return; }
+    musI = (Math.random() * musLista.length) | 0;
+    tocar();
+  }
+  function tocar() {
+    if (!musEl) {
+      musEl = new Audio();
+      musEl.addEventListener('ended', () => { if (musCual === 'victoria' || musCual === 'derrota') return; musI = (musI + 1) % musLista.length; tocar(); });
+    }
+    musEl.src = 'assets/audio/' + musLista[musI];
+    musEl.loop = musLista.length === 1 && musCual !== 'victoria' && musCual !== 'derrota';
+    volumen();
+    if (AJ.musica && !suspendido) musEl.play().catch(() => {});
+  }
+  function musicaPara() { if (musEl) musEl.pause(); musCual = null; musPrevia = null; }
+  // Tema de jefe mientras dure el combate; luego vuelve el del mapa
+  function musicaJefe(cual) {
+    if (cual) { if (musCual !== cual) { musPrevia = musPrevia || musCual; musicaInicia(cual); } }
+    else if (musPrevia) { const p = musPrevia; musPrevia = null; musicaInicia(p); }
+  }
+  function silencio(si) {
+    suspendido = si;
+    if (ctx) { if (si) ctx.suspend(); else ctx.resume(); }
+    if (musEl) { if (si) musEl.pause(); else if (AJ.musica && musCual) musEl.play().catch(() => {}); }
+  }
+  return { init, sfx, hab, muerte, voz, precargar, volumen, musicaInicia, musicaPara, musicaJefe, silencio, get ctx() { return ctx; } };
 })();

@@ -106,7 +106,10 @@ function nuevaPartida(pjId, mapaIdx, modo) {
   if (d.rasgo) p.habs.push({ id: d.rasgo, lvl: 1, t: 0, prestado: true });
   recalcular(); p.vida = p.vidaMax;
   PERFIL.ultimoPj = pjId; PERFIL.ultimoMapa = mapa.id; PERFIL.partidas++; guardarPerfil();
-  ARTE.precargar([d.look].concat(...mapa.oleadas.map(o => o[1]).flat().map(t => EN[t].look)));
+  const looksMapa = [d.look].concat(...mapa.oleadas.map(o => o[1]).flat().map(t => EN[t].look));
+  ARTE.precargar(looksMapa);
+  AUDIO.precargar(looksMapa, d.kit.concat(d.ult || [], d.rasgo || []));
+  setTimeout(() => { if (G && G.p.pj === pjId) AUDIO.voz(d.look, 'listo') || AUDIO.voz(d.look, 'si'); }, 700);
   for (let i = 0; i < 8; i++) generarEnemigo();
   AUDIO.musicaInicia(mapa.id);
   return G;
@@ -176,7 +179,7 @@ function matar(e, o) {
   const dm = ARTE.tieneSprite(e.look) ? Math.min(2.2, ARTE.duracion(e.look, 'death') + 0.5) : 0.35;
   if (G.fx.length < 160 || e.jefe || e.elite) G.fx.push({ tipo: 'muerte', x: e.x, y: e.y, look: e.look, izq: e.izq, ang: e.ang ?? Math.PI / 2, esc: e.escS || e.esc, t: dm, dur: dm });
   if (e.jefe) jefeMuerto(e);
-  AUDIO.sfx('muerte');
+  AUDIO.muerte(e.look);
 }
 function soltar(x, y, tipo, v) {
   if (tipo === 'xp' && G.gemas.length > 420) {   // demasiadas gemas: se juntan
@@ -525,6 +528,8 @@ function aplicarEtapa(op, etapa) {
   cerca(p.x, p.y, 260, e => golpear(e, 150, { crit: false, empuje: 50 }));
   UI.anunciar(op.titulo || op.n, op.d);
   AUDIO.sfx('destino');
+  ARTE.precargar([p.look]); AUDIO.precargar([p.look], []);
+  setTimeout(() => AUDIO.voz(p.look, 'grito') || AUDIO.voz(p.look, 'listo'), 900);
 }
 
 // ─── Enemigos ───
@@ -564,6 +569,9 @@ function generarJefe(id) {
   G.jefe = e;
   UI.anunciar(d.n, d.final ? '¡Jefe final!' : '¡Un jefe se acerca!');
   AUDIO.sfx('jefe');
+  AUDIO.musicaJefe(d.oveja ? 'oveja' : 'jefe');
+  AUDIO.precargar([d.look], []);
+  setTimeout(() => AUDIO.voz(d.look, 'grito') || AUDIO.voz(d.look, 'que'), 600);
   return e;
 }
 function jefeMuerto(e) {
@@ -571,6 +579,7 @@ function jefeMuerto(e) {
   soltar(e.x - 20, e.y, 'oro', 60 + G.mapaIdx * 40);
   for (let i = 0; i < 10; i++) soltar(e.x + rnd(-40, 40), e.y + rnd(-40, 40), 'xp', 10);
   if (G.jefe === e) G.jefe = null;
+  if (!G.en.some(o => o.jefe && o.vida > 0 && o !== e)) AUDIO.musicaJefe(null);
   if (e.final && G.modo === 'normal' && !G.gano) { G.gano = true; registrarVictoria(); G.victoriaEn = 2.5; UI.anunciar('¡Victoria!', e.nombre + ' ha caído'); AUDIO.sfx('victoria'); }
   if (e.oveja) {
     PERFIL.pjs.oveja = true; PERFIL.ovejaVencida = (PERFIL.ovejaVencida || 0) + 1; PERFIL.oro += 3000; guardarPerfil();
@@ -631,7 +640,7 @@ function actualizar(dt) {
     }
     if (d.t === 'orbita') continue;
     h.t -= dt;
-    if (h.t <= 0) { const cd = val(h, 'cd') * p.mCd; if (usar(h)) { h.t = cd; animUso(d, cd); } else h.t = 0.25; }
+    if (h.t <= 0) { const cd = val(h, 'cd') * p.mCd; if (usar(h)) { h.t = cd; animUso(d, cd); AUDIO.hab(h.id); } else h.t = 0.25; }
   }
   // definitiva
   if (p.ult) {
@@ -792,7 +801,7 @@ function actualizar(dt) {
   // subidas pendientes y destino
   if (!G.pausa && !G.modal) {
     if (revisarDestino()) return;
-    if (G.colaSubidas > 0) { G.colaSubidas--; AUDIO.sfx('nivel'); UI.mostrarSubida(opcionesSubida()); return; }
+    if (G.colaSubidas > 0) { G.colaSubidas--; AUDIO.sfx('nivel'); if (Math.random() < 0.35) AUDIO.voz(p.lookAct || p.look, 'si'); UI.mostrarSubida(opcionesSubida()); return; }
   }
   if (G.victoriaEn != null) {
     G.victoriaEn -= dt;
@@ -828,7 +837,7 @@ function lanzarUlt() {
   const d = H[p.ult.id];
   if (d.t === 'reencarnar') return;
   const h = { id: p.ult.id, lvl: p.ult.lvl };
-  if (usar(h)) { p.ult.carga = 0; UI.anunciar(d.n, ''); animUso(d, 1.2); }
+  if (usar(h)) { p.ult.carga = 0; UI.anunciar(d.n, ''); animUso(d, 1.2); AUDIO.hab(h.id); AUDIO.voz(p.lookAct || p.look, 'grito'); }
 }
 function actualizarAliados(dt) {
   const p = G.p;
@@ -908,7 +917,8 @@ function terminar(gano) {
   if (gano) r.gano = true;
   PERFIL.records[k] = r;
   guardarPerfil();
-  AUDIO.musicaPara();
-  if (!gano) AUDIO.sfx('derrota');
+  AUDIO.musicaJefe(null);
+  AUDIO.musicaInicia(gano ? 'victoria' : 'derrota');
+  if (!gano) AUDIO.muerte(G.p.look);
   UI.finPartida(gano, oro);
 }

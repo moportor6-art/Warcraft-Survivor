@@ -92,12 +92,15 @@ function dibujar() {
       if (L && L.aura) { x.globalAlpha = 0.25 + 0.1 * Math.sin(G.t * 4); x.fillStyle = L.aura; x.beginPath(); x.ellipse(p.x, p.y - 2, 22 * esc, 9 * esc, 0, 0, 6.283); x.fill(); x.globalAlpha = 1; }
       if (p.inmune > 0) { x.globalAlpha = 0.35; x.strokeStyle = '#fff6a0'; x.lineWidth = 2; x.beginPath(); x.arc(p.x, p.y - 16 * esc, 24 * esc, 0, 6.283); x.stroke(); x.globalAlpha = (Math.sin(G.t * 30) > 0 ? 0.6 : 1); }
       if (p.torb) { x.save(); x.translate(p.x, p.y - 14); x.rotate(G.t * 20); x.strokeStyle = p.torb.c; x.lineWidth = 3; x.globalAlpha = 0.6; for (let i = 0; i < 3; i++) { x.beginPath(); x.arc(0, 0, p.torb.r * (0.4 + i * 0.25), i * 2, i * 2 + 1.6); x.stroke(); } x.restore(); }
-      if (!spr || !ARTE.sprite(x, lookE, p.anim ? p.anim.tipo : p.mov ? 'walk' : 'stand', p.anim ? p.anim.t : G.t, p.ang, p.x, p.y, escS, { alt: p.alt, vel: p.anim ? p.anim.vel : 1, unaVez: !!p.anim && p.anim.tipo !== 'channel', variante: p.anim ? p.anim.variante : 0, blanco: p.golpeado > 0.1 }))
+      // al moverse no se corta el paso: el ataque solo se ve quieto (el torbellino sí gira caminando)
+      const an = p.anim && (!p.mov || p.anim.tipo === 'channel') ? p.anim : null;
+      if (!spr || !ARTE.sprite(x, lookE, an ? an.tipo : p.mov ? 'walk' : 'stand', an ? an.t : G.t, p.ang, p.x, p.y, escS, { alt: p.alt, vel: an ? an.vel : 1, unaVez: !!an && an.tipo !== 'channel', variante: an ? an.variante : 0, blanco: p.golpeado > 0.1 }))
         ARTE.dibujar(x, p.look, p.x, p.y, p.fr, p.izq, esc, p.golpeado > 0.1);
       x.globalAlpha = 1;
     } else if (e.def) {   // aliado
       if (e.tipo === 'imagen') x.globalAlpha = 0.6;
-      if (!spr || !ARTE.sprite(x, e.look, e.anim ? e.anim.tipo : e.mov || e.def.vuela ? 'walk' : 'stand', e.anim ? e.anim.t : G.t + (e.x % 7), e.ang ?? Math.PI / 2, e.x, e.y, e.esc || 1, { vel: e.anim ? e.anim.vel : 1, unaVez: !!e.anim, variante: e.anim ? e.anim.variante : 0 }))
+      const aa = e.anim && !e.mov ? e.anim : null;
+      if (!spr || !ARTE.sprite(x, e.look, aa ? aa.tipo : e.mov || e.def.vuela ? 'walk' : 'stand', aa ? aa.t : G.t + (e.x % 7), e.ang ?? Math.PI / 2, e.x, e.y, e.esc || 1, { vel: aa ? aa.vel : 1, unaVez: !!aa, variante: aa ? aa.variante : 0 }))
         ARTE.dibujar(x, e.look || 'esqueleto', e.x, e.y, e.fr, e.izq, e.esc || 1, false);
       x.globalAlpha = 1;
       if (e.vidaMax > 150) barra(x, e.x, e.y - 40 * (e.esc || 1) - (LOOKS[e.look] && LOOKS[e.look].tam || 1) * 10, 24, e.vida / e.vidaMax, '#60d060');

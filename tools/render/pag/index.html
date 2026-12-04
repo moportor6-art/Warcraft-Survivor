@@ -30,7 +30,21 @@ let modelo = null, inst = null;
 window.cargar = async (ruta) => {
   errores.length = 0;
   if (inst) { scene.removeInstance(inst); inst = null; }
-  modelo = await viewer.load(ruta, solver);
+  // Sin el brillo de héroe (la mancha de color de equipo a los pies): se quitan las geometrías que usan la textura 2
+  const bytes = new Uint8Array(await (await fetch('/w3/' + ruta)).arrayBuffer());
+  let fuente = bytes;
+  try {
+    const mx = new MV.parsers.mdlx.Model(); mx.load(bytes);
+    const brillo = new Set(); mx.textures.forEach((t, i) => { if (t.replaceableId === 2) brillo.add(i); });
+    const malas = new Set(); mx.materials.forEach((m, i) => { if (m.layers.some(l => brillo.has(l.textureId))) malas.add(i); });
+    if (malas.size) {
+      const quitar = new Set(); mx.geosets.forEach((g, i) => { if (malas.has(g.materialId)) quitar.add(i); });
+      mx.geosetAnimations = mx.geosetAnimations.filter(a => !quitar.has(a.geosetId)).map(a => { a.geosetId -= [...quitar].filter(q => q < a.geosetId).length; return a; });
+      mx.geosets = mx.geosets.filter((g, i) => !quitar.has(i));
+      fuente = mx.saveMdx();
+    }
+  } catch (e) { errores.push('brillo: ' + e.message); fuente = bytes; }
+  modelo = await viewer.load(fuente, p => typeof p === 'string' ? '/w3/' + p : p);
   if (!modelo) return { error: 'no cargó', errores };
   await viewer.whenAllLoaded();
   inst = modelo.addInstance(); inst.setScene(scene); inst.setTeamColor(0); inst.setSequenceLoopMode(2);
@@ -99,6 +113,8 @@ window.hoja = async (ruta, color, filtro) => {
     const n = cuadrosDe(s.n), dur = Math.max(100, s.b - s.a);
     for (let d = 0; d < DIRS.length; d++) {
       const a = DIRS[d] * Math.PI / 180;
+      // instancia nueva en cada animación y dirección: así no quedan restos (sangre de la muerte, partículas) de la anterior
+      scene.removeInstance(inst); inst = modelo.addInstance(); inst.setScene(scene); inst.setTeamColor(color);
       inst.setRotation([0, 0, Math.sin(a / 2), Math.cos(a / 2)]);
       inst.setSequence(s.i); inst.setSequenceLoopMode(2);
       inst.frame = s.a;

@@ -75,7 +75,7 @@ const UI = (() => {
       b.appendChild(c);
       const oculto = d.secreto && !ok;
       b.insertAdjacentHTML('beforeend', `<span>${oculto ? '???' : d.n}</span><span class="tipo">${d.tipo === 'heroe' ? '★' : ''}</span>${ok || oculto ? '' : `<span class="precio">🪙${d.precio}</span>`}`);
-      b.onclick = () => { prepPj = id; AUDIO.sfx('clic'); pintarPreparar(); };
+      b.onclick = () => { prepPj = id; AUDIO.init(); AUDIO.sfx('clic'); if (ok) { AUDIO.precargar([d.look], []); AUDIO.voz(d.look, 'que') || AUDIO.voz(d.look, 'si'); } pintarPreparar(); };
       pj.appendChild(b);
       if (!oculto) ARTE.retrato(c, d.look);
     }
@@ -246,7 +246,7 @@ const UI = (() => {
       <p>Los élites (brillo dorado) y los jefes sueltan cofres. Cada mapa dura 15 minutos y termina con un jefe; ganarlo abre el siguiente, más difícil. El oro sirve para desbloquear héroes y comprar mejoras en el Altar.</p>
       <h3>Versión 0.1</h3>
       <p>8 unidades básicas, 23 héroes con sus habilidades de Warcraft III adaptadas, rutas de destino, 14 objetos, 12 mejoras permanentes, 5 mapas (Fácil → Infierno) con 15 jefes, modo Infinito y actualizador dentro de la app.</p>
-      <p>Personajes, enemigos y jefes con los modelos y animaciones originales de Warcraft III 1.31 (renderizados en 5 direcciones). El suelo y el decorado de los mapas todavía son dibujados por código.</p>
+      <p>Personajes, enemigos y jefes con los modelos y animaciones originales de Warcraft III 1.31 (renderizados en 5 direcciones). Mapas originales de la campaña (Human01, Human06, Orc07, Human09 y NightElf07) con su terreno, árboles y edificios. Música, efectos y voces en español originales del juego.</p>
       <h3>Créditos</h3>
       <p>Warcraft III y sus personajes son de Blizzard Entertainment. Proyecto de fans para uso personal, sin fines de lucro.</p>`;
   }
