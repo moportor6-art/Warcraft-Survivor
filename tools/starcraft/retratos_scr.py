@@ -15,7 +15,10 @@ RET = {'raynor': 'ujim', 'kerrigan': 'ukerr', 'reina_espadas': 'uikerr', 'sc_fen
  'sc_marine': 'tmarine', 'sc_murcielago': 'tfirebat', 'sc_medico': 'tmedic', 'sc_buitre': 'tvulture', 'sc_fantasma': 'tghost', 'sc_goliat': 'tgoliath',
  'sc_zergling': 'zzergl', 'sc_hidralisco': 'zhydra', 'sc_ultralisco': 'zultra', 'sc_mutalisco': 'zmutalid', 'sc_merodeador': 'zlurker', 'sc_plaga': 'zinfestt',
  'sc_fanatico': 'pzealot', 'sc_dragon': 'pdragoon', 'sc_alto_templario': 'ptemplar', 'sc_tetrico': 'udtemplar', 'sc_arconte': 'parchon', 'sc_corsario': 'pcorsair',
- 'raynor_buitre': 'ujim', 'duke_asedio': 'uduke'}
+ 'raynor_buitre': 'ujim', 'duke_asedio': 'uduke',
+ 'sc_tanque': 'ttank', 'sc_tanque_asedio': 'ttank', 'sc_espectro': 'tphoenix', 'sc_valkiria': 'tbomber', 'sc_crucero': 'tbattlec', 'sc_nave_ciencia': 'tvessel',
+ 'sc_reina': 'zqueen', 'sc_guardian': 'zguard', 'sc_devorador': 'zdevour', 'sc_profanador': 'zdefiler', 'sc_explorador': 'pscout', 'sc_atracador': 'ptrilo',
+ 'sc_portanaves': 'pcarrier', 'sc_arbitro': 'parbiter', 'sc_arconte_oscuro': 'pdarchon'}
 def cuadros(p):
     d = tempfile.mkdtemp()
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-c:v', 'libvpx-vp9', '-i', p, os.path.join(d, 'f%03d.png')])

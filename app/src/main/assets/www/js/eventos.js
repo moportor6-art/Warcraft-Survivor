@@ -156,7 +156,7 @@ const EVENTOS = (() => {
       ops.push({ id: 'matar', texto: `Mata ${n} ${grupo}`, n, grupo, tipos });
     }
     const heroes = E.camps.flatMap(c => c.u).filter(u => u.en === 'heroe'), heroe = heroes.find(u => !/^un /.test(u.grupo)) || heroes[0];
-    if (heroe) ops.push({ id: 'heroe', texto: `Derrota a ${heroe.grupo}`, n: 1, heroe: heroe.grupo });
+    if (heroe) ops.push({ id: 'heroe', texto: 'Derrota ' + (/^el /i.test(heroe.grupo) ? 'al ' + heroe.grupo.slice(3) : 'a ' + heroe.grupo), n: 1, heroe: heroe.grupo });
     const edif = E.edif.filter(b => b.clase !== 2).length, guar = E.edif.filter(b => b.clase === 2);
     if (edif >= 3) { const n = Math.min(8, edif); ops.push({ id: 'edificios', texto: `Destruye ${n} edificios enemigos`, n }); }
     else if (guar.length >= 2) { const n = Math.min(4, guar.length); ops.push({ id: 'guaridas', texto: `Destruye ${n} guaridas`, n }); }
@@ -205,8 +205,9 @@ const EVENTOS = (() => {
       if (!u.vivo || u.e) continue;
       let e;
       if (u.en === 'heroe') {
-        e = generarEnemigo('ogro', u.x, u.y, { look: u.look, nombre: u.grupo, heroeMapa: true, elite: true, esc: 1.15, escS: 1.1, pesado: true, r: 15 });
-        if (e) { e.vida = e.vidaMax = e.vidaMax * 7; e.dano *= 1.8; e.xp *= 10; e.dispara = { dist: 260, cd: 1.6, dano: e.dano * 0.6 / (e.dano / EN.ogro.dano), vel: 300, c: '#c080ff' }; e.cdDisp = 1; }
+        const aereo = /^(mengsk|dugalle|kukulza|artanis|raszagal|gantrithor|norad|hyperion)/.test(u.look);   // héroes que vuelan
+        e = generarEnemigo(aereo ? 'gargola' : 'ogro', u.x, u.y, { look: u.look, nombre: u.grupo, heroeMapa: true, elite: true, esc: 1.15, escS: 1.1, pesado: true, r: 15, vuela: aereo });
+        if (e) { const b0 = EN[e.tipo]; e.vida = e.vidaMax = EN.ogro.vida * G.mapa.mult * (G.difM || 1) * (1 + G.t / 600) * 7; e.dano = EN.ogro.dano * (0.8 + 0.2 * G.mapa.mult) * 1.8; e.xp *= 10; e.dispara = { dist: 260, cd: 1.6, dano: e.dano * 0.6 / (e.dano / b0.dano), vel: 300, c: G.mapa.fq === 'starcraft' ? '#80d0ff' : '#c080ff' }; e.cdDisp = 1; }
       } else {
         e = generarEnemigo(u.en, u.x, u.y, { look: u.look, grupo: u.grupo });
         if (e && u.jefe) { e.elite = true; e.vida = e.vidaMax = e.vidaMax * 5; e.esc = 1.3; e.escS = (e.escS || 0.85) * 1.25; e.r *= 1.25; e.dano *= 1.4; e.xp *= 6; }
@@ -234,7 +235,7 @@ const EVENTOS = (() => {
     if (e.guardado) return;
     const tipo = e.tipo, grupo = e.grupo;
     progreso('matar', 1, { tipo, grupo });
-    if (e.heroeMapa) { progreso('heroe', 1, { nombre: e.nombre }); UI.anunciar(e.nombre + ' ha caído', '¡Héroe enemigo derrotado!'); }
+    if (e.heroeMapa) { progreso('heroe', 1, { nombre: e.nombre }); UI.anunciar(e.nombre.charAt(0).toUpperCase() + e.nombre.slice(1) + ' ha caído', '¡Héroe enemigo derrotado!'); }
     const u = e.unidadMapa; if (!u) return;
     u.vivo = false; u.e = null;
     const c = e.campo;

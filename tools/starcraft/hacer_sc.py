@@ -11,7 +11,9 @@ def frames(im,nombre):
     c,ev,_=I.simular(cab[nombre]); return c,ev
 def construir(spec):
     uid=spec.get('u'); im=spec.get('im') or img_de(uid)
-    giros=bool(IM('giros',im)); aire=spec.get('aire',False)
+    giros_main=bool(IM('giros',im)); aire=spec.get('aire',False)
+    # el Arconte: la energía no gira pero el ser de dentro (overlay) sí → la hoja tiene direcciones
+    giros=giros_main or any(IM('giros',o) for o in spec.get('over',[]))
     sub=spec.get('sub')   # unidad torreta
     sub_im=img_de(sub) if sub is not None else None
     lol=SS.lo(IM('ol_esp',im)) if sub_im else None
@@ -20,7 +22,7 @@ def construir(spec):
         return lol[fr][0]
     over=[(o,[x[0] for x in frames(o,'Init')[0]] or [0]) for o in spec.get('over',[])]
     def capas(f,i,d1=False):
-        l=[(im,f,0,0,giros and not d1)]
+        l=[(im,f,0,0,giros_main and not d1)]
         if sub_im is not None and not d1:
             l.append((sub_im,0,(lambda fr,f=f: off(fr)),None,True))
         for o,fs in over: l.append((o,fs[i%len(fs)],0,0,bool(IM('giros',o))))
@@ -67,12 +69,13 @@ def hacer(id_,spec):
     if ancla is None:
         uid=spec.get('u')
         ancla=(U('dims',uid)[3]//2) if uid is not None else 0
-    meta={}
+    meta={}; filas9=False
     for k,(n,(caps,ticks,d1)) in enumerate(A.items()):
         celdas,bb,M=SS.render_anim(caps,giros,d1,pal,tinte=spec.get('tinte'))
         if bb[2]<=bb[0]: continue
         meta[n]=SS.guardar_hoja(sal,k,n,celdas,bb,M,ticks,ancla,d1)
+        if not d1 and len(celdas)>1: filas9=True
     out={'dirs':9 if giros else 1,'px':1,'esc':spec.get('esc',3),'anims':meta}
     if SS.ESC>1: out.pop('px'); out['esc']=spec.get('esc',3)/SS.ESC; out['hd']=1   # Remastered: ×2 del original, suavizado
-    if not giros: out['dirs']=1
+    out['dirs']=9 if (giros or filas9) else 1   # el arconte: la imagen base no gira pero su cuerpo sí
     return out

@@ -160,22 +160,22 @@ Object.assign(PJ, {
       ] } },
   duke: { n: 'Edmund Duke', sub: 'General de la Guardia Alfa', raza: 'terran', tipo: 'heroe', vence: 'edmund_duke', vida: 260, vel: 115, arm: 4, esc: 0.8,
     kit: ['canon_arclite', 'blindaje_vehiculo', 'hellfire', 'chapado_naves'], ult: 'modo_asedio', look: 'duke', d: 'Un tanque de asedio con un general dentro. Despliégate y nada sobrevive.' },
-  mengsk: { n: 'Arcturus Mengsk', sub: 'Emperador del Dominio', raza: 'terran', tipo: 'heroe', vence: 'mengsk_jefe', vida: 300, vel: 105, arm: 4, esc: 0.55,
+  mengsk: { n: 'Arcturus Mengsk', sub: 'Emperador del Dominio', raza: 'terran', tipo: 'heroe', vuela: true, vence: 'mengsk_jefe', vida: 300, vel: 105, arm: 4, esc: 0.55,
     kit: ['laseres_ats', 'matriz', 'yamato', 'chapado_naves'], ult: 'flota', look: 'mengsk', d: 'El crucero Leviatán: láseres, Arma Yamato y una flota a sus órdenes.' },
-  dugalle: { n: 'Gerard DuGalle', sub: 'Almirante del DUT', raza: 'terran', tipo: 'heroe', vence: 'dugalle_jefe', vida: 280, vel: 108, arm: 4, esc: 0.55,
+  dugalle: { n: 'Gerard DuGalle', sub: 'Almirante del DUT', raza: 'terran', tipo: 'heroe', vuela: true, vence: 'dugalle_jefe', vida: 280, vel: 108, arm: 4, esc: 0.55,
     kit: ['laseres_ats', 'yamato', 'matriz', 'tactica_ued'], ult: 'nuclear', look: 'dugalle', d: 'El crucero Aleksander, buque insignia del Directorio.' },
   // ═══ Zerg ═══
   sc_zergling:   { n: 'Zergling', sub: 'Criatura del Enjambre', raza: 'zerg', tipo: 'unidad', vida: 100, vel: 178, arm: 0, kit: ['garras_zergling', 'glandulas', 'carga_metabolica'], look: 'sc_zergling', d: 'Rapidísimo y ataca sin parar.' },
   sc_hidralisco: { n: 'Hidralisco', sub: 'Escupidor de púas', raza: 'zerg', tipo: 'unidad', vida: 120, vel: 148, arm: 1, kit: ['espinas_aguja', 'aumento_muscular', 'puas_estriadas'], look: 'sc_hidralisco', d: 'Púas a distancia que atraviesan.' },
   sc_ultralisco: { n: 'Ultralisco', sub: 'Bestia de asalto', raza: 'zerg', tipo: 'unidad', vida: 280, vel: 140, arm: 3, kit: ['kaiser', 'blindaje_quitinoso', 'sintesis_anabolica'], look: 'sc_ultralisco', d: 'Enorme: barre filas enteras.', esc: 0.8 },
-  sc_mutalisco:  { n: 'Mutalisco', sub: 'Criatura voladora', raza: 'zerg', tipo: 'unidad', vida: 120, vel: 175, arm: 0, kit: ['glave', 'regen_zerg', 'caparazon_volador'], look: 'sc_mutalisco', d: 'Gusanos que rebotan entre enemigos.' },
+  sc_mutalisco:  { n: 'Mutalisco', sub: 'Criatura voladora', raza: 'zerg', tipo: 'unidad', vuela: true, vida: 120, vel: 175, arm: 0, kit: ['glave', 'regen_zerg', 'caparazon_volador'], look: 'sc_mutalisco', d: 'Gusanos que rebotan entre enemigos.' },
   sc_merodeador: { n: 'Merodeador', sub: 'Acechador enterrado', raza: 'zerg', tipo: 'unidad', vida: 140, vel: 140, arm: 1, kit: ['puas_subterraneas', 'madriguera', 'regen_zerg'], look: 'sc_merodeador', d: 'Púas que salen del suelo en línea.' },
   sc_plaga:      { n: 'Terran Infestado', sub: 'Bomba viviente', raza: 'zerg', tipo: 'unidad', vida: 130, vel: 160, arm: 0, kit: ['explosion_infestada', 'carne_infestada', 'regen_zerg'], look: 'sc_plaga', d: 'Detonaciones enormes a su alrededor.' },
   cazador_asesino: { n: 'Cazador Asesino', sub: 'Hidralisco legendario', raza: 'zerg', tipo: 'heroe', vence: 'cazador_asesino_j', vida: 170, vel: 155, arm: 2,
     kit: ['espinas_aguja', 'puas_estriadas', 'aumento_muscular', 'regen_zerg'], ult: 'enjambre_reina', look: 'cazador_asesino', d: 'El hidralisco que cazó a cientos de marines.' },
   torrasque: { n: 'El Torrasque', sub: 'Ultralisco inmortal', raza: 'zerg', tipo: 'heroe', vence: 'torrasque_j', vida: 360, vel: 145, arm: 4, esc: 0.8,
     kit: ['kaiser', 'blindaje_quitinoso', 'sintesis_anabolica', 'regen_zerg'], ult: 'renacer_torrasque', look: 'torrasque', d: 'No se le puede matar: siempre vuelve a nacer.' },
-  kukulza: { n: 'Kukulza', sub: 'Mutalisco legendario', raza: 'zerg', tipo: 'heroe', vence: 'kukulza_j', vida: 170, vel: 182, arm: 1,
+  kukulza: { n: 'Kukulza', sub: 'Mutalisco legendario', raza: 'zerg', tipo: 'heroe', vuela: true, vence: 'kukulza_j', vida: 170, vel: 182, arm: 1,
     kit: ['glave', 'caparazon_volador', 'regen_zerg', 'ensnare'], ult: 'enjambre_reina', look: 'kukulza', d: 'Sus gusanos rebotan por todo el campo.' },
   // ═══ Protoss ═══
   sc_fanatico:   { n: 'Fanático', sub: 'Guerrero del Khala', raza: 'protoss', tipo: 'unidad', vida: 160, vel: 152, arm: 1, kit: ['cuchillas_psi', 'carga_fanatico', 'escudos_plasma'], look: 'sc_fanatico', d: 'Cuchillas psiónicas y carga.' },
@@ -183,7 +183,22 @@ Object.assign(PJ, {
   sc_alto_templario: { n: 'Alto Templario', sub: 'Maestro psiónico', raza: 'protoss', tipo: 'unidad', vida: 90, vel: 140, arm: 0, kit: ['rayo_psionico', 'tormenta_psi', 'alucinacion', 'amuleto_khaydarin'], look: 'sc_alto_templario', d: 'Tormentas psiónicas devastadoras.' },
   sc_tetrico:    { n: 'Templario Tétrico', sub: 'Asesino del Vacío', raza: 'protoss', tipo: 'unidad', vida: 110, vel: 160, arm: 0, kit: ['cuchillas_warp', 'camuflaje_tetrico', 'sombra_tetrica'], look: 'sc_tetrico', d: 'Invisible y letal.' },
   sc_arconte:    { n: 'Arconte', sub: 'Energía psiónica pura', raza: 'protoss', tipo: 'unidad', vida: 230, vel: 140, arm: 2, kit: ['onda_arconte', 'escudos_arconte', 'escudos_plasma'], look: 'sc_arconte', d: 'Descargas enormes que estallan.', esc: 0.8 },
-  sc_corsario:   { n: 'Corsario', sub: 'Nave de apoyo', raza: 'protoss', tipo: 'unidad', vida: 120, vel: 178, arm: 1, kit: ['canon_neutrones', 'red_disruptora', 'vuelo_protoss'], look: 'sc_corsario', d: 'Ráfagas que salpican y redes que paralizan.', esc: 0.85 },
+  // ── 0.12: más unidades ──
+  sc_tanque:     { n: 'Tanque de Asedio', sub: 'Blindado Arclite', raza: 'terran', tipo: 'unidad', vida: 240, vel: 115, arm: 3, kit: ['canon_arclite', 'asedio_tanque', 'blindaje_vehiculo'], look: 'sc_tanque', d: 'Cañón explosivo y modo asedio.', esc: 0.85 },
+  sc_espectro:   { n: 'Espectro', sub: 'Caza de superioridad', raza: 'terran', tipo: 'unidad', vuela: true, vida: 150, vel: 185, arm: 1, kit: ['laser_rafaga', 'misiles_gemini', 'camuflaje', 'propulsores'], look: 'sc_espectro', d: 'Vuela sobre todo: láser rápido, misiles y camuflaje.', esc: 0.85 },
+  sc_valkiria:   { n: 'Valquiria', sub: 'Fragata', raza: 'terran', tipo: 'unidad', vuela: true, vida: 200, vel: 170, arm: 2, kit: ['cohetes_halo', 'chapado_naves', 'propulsores'], look: 'sc_valkiria', d: 'Salvas de cohetes que barren enjambres.', esc: 0.85 },
+  sc_crucero:    { n: 'Crucero de Batalla', sub: 'Nave capital', raza: 'terran', tipo: 'unidad', precio: 400, vuela: true, vida: 330, vel: 120, arm: 4, kit: ['laseres_ats', 'yamato', 'chapado_naves', 'matriz'], ult: 'bombardeo', look: 'sc_crucero', d: 'Una fortaleza voladora con el Arma Yamato.', esc: 0.75 },
+  sc_nave_ciencia:{ n: 'Nave de Ciencia', sub: 'Apoyo científico', raza: 'terran', tipo: 'unidad', precio: 250, vuela: true, vida: 170, vel: 160, arm: 1, kit: ['irradiar', 'matriz', 'onda_psi'], ult: 'nuclear', look: 'sc_nave_ciencia', d: 'Irradia, protege y descarga pulsos electromagnéticos.', esc: 0.8 },
+  sc_guardian:   { n: 'Guardián', sub: 'Cangrejo volador', raza: 'zerg', tipo: 'unidad', vuela: true, vida: 220, vel: 120, arm: 2, kit: ['espora_acida', 'caparazon_volador', 'regen_zerg'], look: 'sc_guardian', d: 'Ácido de largo alcance desde el aire.', esc: 0.8 },
+  sc_devorador:  { n: 'Devorador', sub: 'Depredador aéreo', raza: 'zerg', tipo: 'unidad', vuela: true, vida: 230, vel: 140, arm: 2, kit: ['esporas_dev', 'caparazon_volador', 'regen_zerg'], look: 'sc_devorador', d: 'Esporas que debilitan a todo lo que tocan.', esc: 0.8 },
+  sc_reina:      { n: 'Reina', sub: 'Reina del nido', raza: 'zerg', tipo: 'unidad', precio: 250, vuela: true, vida: 160, vel: 170, arm: 1, kit: ['crias_reina', 'ensnare', 'parasito', 'regen_zerg'], ult: 'enjambre_reina', look: 'sc_reina', d: 'Engendra crías, atrapa y marca a los enemigos.', esc: 0.85 },
+  sc_profanador: { n: 'Profanador', sub: 'Lanzador de plagas', raza: 'zerg', tipo: 'unidad', precio: 250, vida: 170, vel: 140, arm: 1, kit: ['plaga', 'enjambre_tetrico', 'consumir', 'madriguera'], ult: 'enjambre_reina', look: 'sc_profanador', d: 'Plaga, Enjambre Tétrico y Consumir.', esc: 0.85 },
+  sc_portanaves: { n: 'Portanaves', sub: 'Nave nodriza', raza: 'protoss', tipo: 'unidad', precio: 450, vuela: true, vida: 340, vel: 110, arm: 4, kit: ['interceptores', 'escudos_plasma', 'vuelo_protoss'], ult: 'flota_protoss', look: 'sc_portanaves', d: 'Una bestia: lanza enjambres de Interceptores que hacen el trabajo por ti.', esc: 0.7 },
+  sc_atracador:  { n: 'Atracador', sub: 'Máquina de asedio', raza: 'protoss', tipo: 'unidad', precio: 250, vida: 260, vel: 90, arm: 3, kit: ['escarabajo', 'escudos_plasma', 'capacidad_esc'], ult: 'juicio', look: 'sc_atracador', d: 'Lento, pero sus escarabajos lo arrasan todo.', esc: 0.85 },
+  sc_explorador: { n: 'Explorador', sub: 'Caza protoss', raza: 'protoss', tipo: 'unidad', vuela: true, vida: 170, vel: 175, arm: 2, kit: ['fotones', 'antimateria', 'vuelo_protoss'], look: 'sc_explorador', d: 'Fotones y misiles antimateria desde el aire.', esc: 0.85 },
+  sc_arbitro:    { n: 'Árbitro', sub: 'Nave de los Judicadores', raza: 'protoss', tipo: 'unidad', precio: 300, vuela: true, vida: 220, vel: 140, arm: 2, kit: ['rayo_arbitro', 'campo_camuflaje', 'vortice', 'escudos_plasma'], ult: 'campo_estasis', look: 'sc_arbitro', d: 'Camufla, paraliza y congela el tiempo.', esc: 0.8 },
+  sc_arconte_oscuro:{ n: 'Arconte Oscuro', sub: 'Fusión de templarios tétricos', raza: 'protoss', tipo: 'unidad', precio: 300, vida: 230, vel: 140, arm: 2, kit: ['retroalimentacion', 'maelstrom', 'escudos_arconte'], ult: 'control_mental', look: 'sc_arconte_oscuro', d: 'Vorágine, Retroalimentación y Control Mental.', esc: 0.9 },
+  sc_corsario:   { n: 'Corsario', sub: 'Nave de apoyo', raza: 'protoss', tipo: 'unidad', vuela: true, vida: 120, vel: 178, arm: 1, kit: ['canon_neutrones', 'red_disruptora', 'vuelo_protoss'], look: 'sc_corsario', d: 'Ráfagas que salpican y redes que paralizan.', esc: 0.85 },
   fenix: { n: 'Fénix', sub: 'Pretor de Aiur', raza: 'protoss', tipo: 'heroe', precio: 300, vida: 170, vel: 152, arm: 2,
     kit: ['cuchillas_psi', 'carga_fanatico', 'golpe_psi', 'escudos_plasma'], ult: 'furia_khala', look: 'sc_fenix', d: 'El gran guerrero de Aiur. Ni la muerte lo detiene.',
     destino: { nivel: 10, cine: 'sc_fenix', titulo: 'El caído regresa', texto: 'Caíste defendiendo Antioch. Pero tu voluntad sigue viva dentro de un cuerpo de metal…',
@@ -201,9 +216,9 @@ Object.assign(PJ, {
     kit: ['cuchillas_warp', 'camuflaje_tetrico', 'sombra_tetrica', 'energia_tetrica'], ult: 'campo_estasis', look: 'zeratul', d: 'Mató a un cerebrado con su espada. Nadie lo ve llegar.' },
   aldaris: { n: 'Aldaris', sub: 'Juez del Cónclave', raza: 'protoss', tipo: 'heroe', precio: 400, vida: 110, vel: 142, arm: 1,
     kit: ['rayo_psionico', 'tormenta_psi', 'retroalimentacion', 'amuleto_khaydarin'], ult: 'juicio', look: 'aldaris', d: 'El juez de la ley de los Protoss.' },
-  artanis: { n: 'Artanis', sub: 'Jerarca de los Daelaam', raza: 'protoss', tipo: 'heroe', precio: 600, vida: 170, vel: 165, arm: 2, esc: 0.8,
+  artanis: { n: 'Artanis', sub: 'Jerarca de los Daelaam', raza: 'protoss', tipo: 'heroe', vuela: true, precio: 600, vida: 170, vel: 165, arm: 2, esc: 0.8,
     kit: ['fotones', 'antimateria', 'vuelo_protoss', 'escudos_plasma'], ult: 'flota_protoss', look: 'artanis', d: 'Su explorador abre fuego desde el aire.' },
-  raszagal: { n: 'Raszagal', sub: 'Matriarca de los Tétricos', raza: 'protoss', tipo: 'heroe', precio: 500, vida: 130, vel: 175, arm: 1, esc: 0.85,
+  raszagal: { n: 'Raszagal', sub: 'Matriarca de los Tétricos', raza: 'protoss', tipo: 'heroe', vuela: true, precio: 500, vida: 130, vel: 175, arm: 1, esc: 0.85,
     kit: ['canon_neutrones', 'red_disruptora', 'vortice', 'vuelo_protoss'], ult: 'control_mental', look: 'raszagal', d: 'La milenaria líder de Shakuras.' },
 });
 
@@ -341,6 +356,31 @@ MAPAS.push(...MAPAS_SC);
 { const n = {}; for (const m of MAPAS) m.orden = n[m.fq] = (n[m.fq] ?? -1) + 1; }
 
 // Franquicia de un personaje o de un mapa
+// ─── 0.12: habilidades de las unidades nuevas ───
+Object.assign(H, {
+  asedio_tanque: { n: 'Modo Asedio', ico: '⛬', t: 'buff', c: '#ffc060', cd: 18, dur: 6, st: { dano: 0.7, area: 0.4, vel: -0.7, arm: 2 }, alt: true, look: 'sc_tanque_asedio', mas: { dur: 0.6 }, d: 'Despliegas el tanque unos segundos: casi inmóvil pero devastador.' },
+  laser_rafaga:  { n: 'Láser de Ráfaga', ico: '≡', t: 'disparo', c: '#ff5050', dano: 12, cd: 0.45, vel: 820, cant: 1, tam: 3, d: 'El láser del Espectro contra objetivos de tierra.' },
+  misiles_gemini:{ n: 'Misiles Gemini', ico: '➶', t: 'disparo', c: '#ffd080', dano: 14, cd: 1.6, vel: 520, cant: 2, tam: 5, busca: true, expl: 18, mas: { cant: 0.5 }, d: 'Pares de misiles que persiguen a su blanco.' },
+  cohetes_halo:  { n: 'Cohetes Halo', ico: '✺', t: 'disparo', c: '#ffb060', dano: 9, cd: 1.4, vel: 560, cant: 4, tam: 5, abanico: 0.5, expl: 34, mas: { cant: 1 }, d: 'Salvas de cohetes que estallan en área.' },
+  irradiar:      { n: 'Irradiar', ico: '☢', t: 'area', c: '#a0ff60', dano: 8, cd: 7, r: 90, cant: 1, retraso: 0, quema: 0.8, dur: 4, mas: { r: 8 }, d: 'Radiación que quema a todo lo vivo de una zona.' },
+  espora_acida:  { n: 'Espora Ácida', ico: '●', t: 'disparo', c: '#b0e060', dano: 30, cd: 1.8, vel: 380, cant: 1, tam: 8, expl: 40, lento: 0.2, d: 'El Guardián escupe ácido de largo alcance.' },
+  esporas_dev:   { n: 'Esporas Corrosivas', ico: '●', t: 'disparo', c: '#e0a060', dano: 20, cd: 1.2, vel: 460, cant: 1, tam: 7, expl: 30, vulnera: 0.15, d: 'Ácido que debilita: los alcanzados reciben más daño.' },
+  crias_reina:   { n: 'Engendrar Crías', ico: '🐛', t: 'invocar', cd: 8, cant: 2, mas: { cant: 0.5 }, inv: 'cria_reina', dur: 18, d: 'Las crías revientan del cuerpo del enemigo y pelean por ti.' },
+  parasito:      { n: 'Parásito', ico: '◎', t: 'area', c: '#c060ff', dano: 6, cd: 6, r: 110, cant: 1, retraso: 0, vulnera: 0.25, dur: 6, mas: { r: 8 }, d: 'Marcas a los enemigos: reciben más daño.' },
+  plaga:         { n: 'Plaga', ico: '☣', t: 'area', c: '#d06040', dano: 6, cd: 6, r: 100, cant: 1, retraso: 0, quema: 1, dur: 5, mas: { r: 10 }, d: 'Una nube corrosiva que va consumiendo a los enemigos.' },
+  consumir:      { n: 'Consumir', ico: '✚', t: 'cadena', c: '#a0ff80', dano: 22, cd: 4, saltos: 1, r: 240, robo: 0.6, mas: { saltos: 0.5 }, d: 'Absorbes la vida de un enemigo para recuperarte.' },
+  interceptores: { n: 'Interceptores', ico: '✈', t: 'invocar', cd: 5, cant: 4, mas: { cant: 1 }, inv: 'interceptor', dur: 14, d: 'El Portanaves lanza su enjambre de Interceptores.' },
+  escarabajo:    { n: 'Escarabajo', ico: '◍', t: 'disparo', c: '#ffe060', dano: 70, cd: 2.4, vel: 220, cant: 1, tam: 9, busca: true, expl: 70, mas: { expl: 6 }, d: 'Escarabajos lentos que arrasan todo al llegar.' },
+  capacidad_esc: { n: 'Capacidad de Escarabajos', ico: '◍', t: 'pasiva', st: { dproy: 0.1, area: 0.08 }, d: 'Más y mejores escarabajos.' },
+  rayo_arbitro:  { n: 'Cañón de Fase', ico: '⁑', t: 'disparo', c: '#80d0ff', dano: 14, cd: 0.8, vel: 700, cant: 1, tam: 5, d: 'El arma del Árbitro.' },
+  campo_camuflaje:{ n: 'Campo de Camuflaje', ico: '◐', t: 'escudo', c: '#a0c0ff', cd: 14, dur: 2.2, mas: { dur: 0.4 }, d: 'Tu campo de distorsión te vuelve invisible un momento.' },
+  maelstrom:     { n: 'Vorágine', ico: '🌀', t: 'area', c: '#c080ff', dano: 12, cd: 7, r: 110, cant: 1, retraso: 0, aturde: 2.2, mas: { r: 10 }, d: 'Una tormenta psiónica que paraliza a los seres vivos.' },
+});
+Object.assign(INVOC, {
+  cria_reina:  { n: 'Cría', vida: 60, dano: 9, vel: 200, cd: 0.5, r: 8, look: 'z_cria' },
+  interceptor: { n: 'Interceptor', vida: 50, dano: 7, vel: 300, cd: 0.45, r: 8, distancia: 170, proyC: '#80e0ff', look: 'sc_interceptor', vuela: true },
+});
+
 // ─── Skins (0.11): la versión Cartooned (Carbot) de StarCraft Remastered, se compra con minerales ───
 const SKINS = {
   cb: { n: 'Cartooned', sufijo: '_cb', d: 'La versión caricatura de Carbot Animations (StarCraft Remastered).', precio: { unidad: 150, heroe: 350 } },

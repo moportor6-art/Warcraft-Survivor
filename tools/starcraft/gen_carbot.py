@@ -6,7 +6,8 @@ import hacer_sc as H, looks_sc as L
 JUG = ['sc_marine', 'sc_murcielago', 'sc_medico', 'sc_buitre', 'sc_fantasma', 'sc_goliat', 'sc_zergling', 'sc_hidralisco', 'sc_ultralisco', 'sc_mutalisco', 'sc_merodeador', 'sc_plaga',
        'sc_fanatico', 'sc_dragon', 'sc_alto_templario', 'sc_tetrico', 'sc_arconte', 'sc_corsario', 'raynor', 'raynor_buitre', 'kerrigan', 'reina_espadas', 'sc_fenix', 'fenix_dragon',
        'tassadar', 'tassadar_arconte', 'zeratul', 'aldaris', 'artanis', 'raszagal', 'stukov', 'stukov_inf', 'duran', 'duran_plagado', 'duke', 'duke_asedio', 'mengsk', 'dugalle',
-       'cazador_asesino', 'torrasque', 'kukulza']
+       'cazador_asesino', 'torrasque', 'kukulza', 'sc_tanque', 'sc_tanque_asedio', 'sc_espectro', 'sc_valkiria', 'sc_crucero', 'sc_nave_ciencia',
+       'sc_guardian', 'sc_devorador', 'sc_reina', 'sc_profanador', 'sc_portanaves', 'sc_atracador', 'sc_explorador', 'sc_arbitro', 'sc_arconte_oscuro']
 fp = '/home/claude/sctools/sprites_carbot.json'
 out = json.load(open(fp)) if os.path.exists(fp) else {}
 for k in JUG:

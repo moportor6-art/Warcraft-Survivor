@@ -20,7 +20,10 @@ HAB={'gauss':0,'estimulantes':237,'escudo_combate':292,'obuses_u238':238,'lanzal
  'enjambre_tetrico':270,'cuchillas_psi':65,'carga_fanatico':307,'mejora_piernas':307,'escudos_plasma':310,'disruptor':66,'carga_singularidad':281,'rayo_psionico':67,
  'alucinacion':277,'retroalimentacion':372,'amuleto_khaydarin':318,'cuchillas_warp':61,'camuflaje_tetrico':74,'sombra_tetrica':280,'onda_arconte':68,'escudos_arconte':303,
  'canon_neutrones':60,'red_disruptora':369,'vuelo_protoss':316,'fotones':70,'antimateria':306,'furia_khala':77,'golpe_psi':79,'sacrificio':76,'energia_tetrica':63,
- 'campo_estasis':278,'juicio':87,'flota_protoss':72,'control_mental':371,'vortice':381}
+ 'campo_estasis':278,'juicio':87,'flota_protoss':72,'control_mental':371,'vortice':381,
+ # 0.12: unidades nuevas (íconos de unidad de cmdicons = id de la unidad)
+ 'asedio_tanque':245,'laser_rafaga':8,'misiles_gemini':287,'cohetes_halo':58,'irradiar':9,'espora_acida':44,'esporas_dev':62,'crias_reina':40,'parasito':45,
+ 'plaga':46,'consumir':47,'interceptores':73,'escarabajo':85,'capacidad_esc':83,'rayo_arbitro':71,'campo_camuflaje':74,'maelstrom':63}
 hechos=set();out={'hab':{},'otros':{}}
 for h,n in HAB.items():
     if n not in hechos:

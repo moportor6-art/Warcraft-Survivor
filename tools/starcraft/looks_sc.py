@@ -10,6 +10,19 @@ LOOKS={
  # ── jugables: Protoss ──
  'sc_fanatico':{'u':65,'color':P}, 'sc_dragon':{'u':66,'color':P}, 'sc_alto_templario':{'u':67,'color':P}, 'sc_tetrico':{'u':61,'color':P},
  'sc_arconte':{'u':68,'color':P,'over':[135,136],'anims':{'Stand':['Walking'],'Walk':['Walking'],'Attack':['GndAttkRpt']}}, 'sc_corsario':{'u':60,'color':P,'aire':True},
+ # ── 0.12: más unidades jugables ──
+ 'sc_tanque':{'u':5,'sub':6,'color':T}, 'sc_tanque_asedio':{'u':30,'sub':31,'color':T}, 'sc_espectro':{'u':8,'color':T,'aire':True}, 'sc_valkiria':{'u':58,'color':T,'aire':True},
+ 'sc_crucero':{'u':12,'color':T,'aire':True}, 'sc_nave_ciencia':{'u':9,'color':T,'aire':True},
+ 'sc_guardian':{'u':44,'color':Z,'aire':True}, 'sc_devorador':{'u':62,'color':Z,'aire':True}, 'sc_reina':{'u':45,'color':Z,'aire':True}, 'sc_profanador':{'u':46,'color':Z},
+ 'sc_portanaves':{'u':72,'color':P,'aire':True}, 'sc_interceptor':{'u':73,'color':P,'aire':True}, 'sc_atracador':{'u':83,'color':P}, 'sc_explorador':{'u':70,'color':P,'aire':True},
+ 'sc_arbitro':{'u':71,'color':P,'aire':True}, 'sc_arconte_oscuro':{'u':63,'color':P},
+ # ── 0.12: más unidades jugables ──
+ 'sc_tanque':{'u':5,'sub':6,'color':T}, 'sc_espectro':{'u':8,'color':T,'aire':True}, 'sc_valkiria':{'u':58,'color':T,'aire':True},
+ 'sc_crucero':{'u':12,'color':T,'aire':True}, 'sc_nave_ciencia':{'u':9,'color':T,'aire':True},
+ 'sc_reina':{'u':45,'color':Z,'aire':True}, 'sc_guardian':{'u':44,'color':Z,'aire':True}, 'sc_devorador':{'u':62,'color':Z,'aire':True}, 'sc_profanador':{'u':46,'color':Z}, 'sc_tanque_asedio':{'u':30,'sub':31,'color':T},
+ 'sc_explorador':{'u':70,'color':P,'aire':True}, 'sc_atracador':{'u':83,'color':P}, 'sc_portanaves':{'u':72,'color':P,'aire':True}, 'sc_arbitro':{'u':71,'color':P,'aire':True},
+ 'sc_arconte_oscuro':{'u':63,'color':P,'over':[926,927],'anims':{'Stand':['Walking'],'Walk':['Walking'],'Attack':['GndAttkRpt'],'Spell':['CastSpell']}},
+ 'sc_interceptor':{'u':73,'color':P,'aire':True}, 'sc_plaga_aerea':{'u':47,'color':Z,'aire':True},
  # ── héroes ──
  'raynor':{'u':20,'color':'azul'}, 'raynor_buitre':{'u':19,'color':'azul'},
  'kerrigan':{'u':16,'color':'turquesa'}, 'reina_espadas':{'u':51,'color':'morado'},

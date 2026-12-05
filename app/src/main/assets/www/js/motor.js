@@ -695,12 +695,17 @@ function actualizar(dt) {
   const p = G.p;
   G.t += dt;
   G.peligros = G.peligros || [];
-  MAPA.actualizarFlujo(p.x, p.y, dt);
+  // los enemigos de tierra persiguen al último punto pisable del héroe (si vuela sobre un acantilado o el agua)
+  if (!MAPA.activo || !MAPA.bloqueado(p.x, p.y)) { p.libreX = p.x; p.libreY = p.y; }
+  MAPA.actualizarFlujo(p.libreX ?? p.x, p.libreY ?? p.y, dt);
   // movimiento del jugador
   const mv = (p.aturdido = Math.max(0, (p.aturdido || 0) - dt)) > 0 ? { x: 0, y: 0 } : ENTRADA.dir();
   const vel = p.vel * (p.torb ? 1.3 : 1);
   const px0 = p.x, py0 = p.y;
-  MAPA.mover(p, mv.x * vel * dt, mv.y * vel * dt, 7);
+  if ((PJ[p.pj].vuela || p.buffs.some(b => H[b.id] && H[b.id].vuela)) && G.modo !== 'sheeptag') {   // (0.12) las unidades aéreas vuelan sobre todo (solo los bordes del mapa las paran)
+    p.x += mv.x * vel * dt; p.y += mv.y * vel * dt;
+    const L = MAPA.limites(); if (L) { p.x = clamp(p.x, L[0] + 20, L[2] - 20); p.y = clamp(p.y, L[1] + 20, L[3] - 20); }
+  } else MAPA.mover(p, mv.x * vel * dt, mv.y * vel * dt, 7);
   p.mov = mv.x !== 0 || mv.y !== 0;
   p.velReal = Math.hypot(p.x - px0, p.y - py0) / Math.max(dt, 1e-4);   // lo que de verdad avanza (contra un muro, nada)
   if (mv.x) p.izq = mv.x < 0;
@@ -950,28 +955,88 @@ function lanzarUlt() {
   if (usar(h)) { p.ult.carga = 0; UI.anunciar(d.n, ''); animUso(d, 1.2); AUDIO.hab(h.id); AUDIO.voz(p.lookAct || p.look, 'grito'); }
 }
 function actualizarAliados(dt) {
+  // (0.12) IA de las invocaciones: cada una tiene su sitio alrededor del héroe, reparten los objetivos (no todos al mismo),
+  // los de distancia guardan su rango, los de cuerpo a cuerpo rodean al enemigo, se separan entre sí y vuelven si se alejan.
   const p = G.p;
+  const fijados = new Map();   // cuántos aliados van ya a por cada enemigo
+  for (const a of G.al) if (a.blanco && a.blanco.vida > 0) fijados.set(a.blanco, (fijados.get(a.blanco) || 0) + 1);
+  let k = 0;
   for (const a of G.al) {
     a.t -= dt; a.cd -= dt;
     if (a.t <= 0 || a.vida <= 0) { a.muerto = true; if (a.def.explota) { cerca(a.x, a.y, a.def.explota, e => golpear(e, a.dano * 1.5, { crit: false })); G.fx.push({ tipo: 'boom', x: a.x, y: a.y, r: a.def.explota, c: '#ffb040', t: 0.3, dur: 0.3 }); } continue; }
-    const d = a.def;
-    const obj = masCercano(a.x, a.y, d.distancia ? d.distancia + 80 : 340);
-    let tx = p.x + Math.cos(a.x) * 50, ty = p.y + Math.sin(a.y) * 40;
-    if (obj && dist2(obj, p) < 420 * 420) { tx = obj.x; ty = obj.y; }
-    const dx = tx - a.x, dy = ty - a.y, l = Math.hypot(dx, dy) || 1;
-    const alcance = d.distancia || (a.r + (obj ? obj.r : 0) + 6);
+    const d = a.def, idx = k++;
+    if (a.slot == null) a.slot = Math.random() * 6.283;
+    const rango = d.distancia || 0;
+    // elegir objetivo cada medio segundo (o si murió): cerca del héroe, sin amontonarse sobre el mismo
+    a.pensar = (a.pensar || 0) - dt;
+    if (!a.blanco || a.blanco.vida <= 0 || a.pensar <= 0) {
+      a.pensar = 0.4 + Math.random() * 0.3;
+      const viejo = a.blanco && a.blanco.vida > 0 ? a.blanco : null;
+      if (viejo) fijados.set(viejo, Math.max(0, (fijados.get(viejo) || 1) - 1));
+      let mejor = null, mv = Infinity;
+      const radio = (rango || 120) + 300;
+      for (const e of G.en) {
+        if (e.vida <= 0 || e.dormido || e.guardado) continue;
+        const da = (e.x - a.x) ** 2 + (e.y - a.y) ** 2; if (da > radio * radio) continue;
+        if ((e.x - p.x) ** 2 + (e.y - p.y) ** 2 > 480 * 480) continue;   // no se van lejos del héroe
+        const ya = fijados.get(e) || 0, cupo = e.jefe || e.elite ? 6 : e.edifMapa ? 3 : 2;
+        const v = Math.sqrt(da) * (1 + Math.max(0, ya - cupo + 1) * 0.9) * (e.edifMapa ? 2.5 : 1) * (e === viejo ? 0.75 : 1);
+        if (v < mv) { mv = v; mejor = e; }
+      }
+      a.blanco = mejor;
+      if (mejor) fijados.set(mejor, (fijados.get(mejor) || 0) + 1);
+    }
+    const obj = a.blanco;
+    // a dónde ir
+    let tx, ty;
+    if (obj) {
+      if (rango) {   // a distancia: un punto a ~80 % del alcance, en su propio ángulo alrededor del objetivo
+        const ang = Math.atan2(a.y - obj.y, a.x - obj.x) * 0.7 + a.slot * 0.3;
+        tx = obj.x + Math.cos(ang) * rango * 0.8; ty = obj.y + Math.sin(ang) * rango * 0.8 * 0.8;
+      } else {       // cuerpo a cuerpo: rodean al objetivo
+        const R = (obj.r || 10) + a.r + 2;
+        tx = obj.x + Math.cos(a.slot) * R; ty = obj.y + Math.sin(a.slot) * R * 0.7;
+      }
+    } else {         // sin enemigos: formación alrededor del héroe
+      const anillo = 55 + (idx % 3) * 22 + (rango ? 25 : 0), ang = idx * 2.399 + G.t * 0.15;
+      tx = p.x + Math.cos(ang) * anillo; ty = p.y + Math.sin(ang) * anillo * 0.75;
+    }
+    if ((a.x - p.x) ** 2 + (a.y - p.y) ** 2 > 560 * 560) { tx = p.x; ty = p.y; }   // se alejó demasiado: vuelve
+    let dx = tx - a.x, dy = ty - a.y, l = Math.hypot(dx, dy) || 1;
+    // separación entre aliados
+    let sx = 0, sy = 0;
+    for (const b of G.al) {
+      if (b === a || !!b.def.vuela !== !!d.vuela) continue;
+      const ex = a.x - b.x, ey = a.y - b.y, dd = ex * ex + ey * ey, m = (a.r + b.r) * 1.6;
+      if (dd < m * m && dd > 0.01) { const q = Math.sqrt(dd); sx += ex / q * (m - q); sy += ey / q * (m - q); }
+    }
     a.mov = false;
     if (a.anim) { a.anim.t += dt; if (a.anim.t >= a.anim.fin) a.anim = null; }
-    if (!d.fijo && l > alcance * 0.85) { const v = d.vel * (l > 300 ? 1.6 : 1); if (d.vuela || l > 500) { a.x += dx / l * v * dt; a.y += dy / l * v * dt; } else MAPA.mover(a, dx / l * v * dt, dy / l * v * dt, 6); a.frT += dt * 4; a.fr = (a.frT | 0) & 3; a.izq = dx < 0; a.ang = Math.atan2(dy, dx); a.mov = true; }
+    if (!d.fijo) {
+      const v = d.vel * (l > 300 ? 1.6 : 1);
+      let mx = 0, my = 0;
+      if (l > 6) { const f = Math.min(1, l / 30); mx = dx / l * v * dt * f; my = dy / l * v * dt * f; }
+      mx += sx * Math.min(1, dt * 8); my += sy * Math.min(1, dt * 8);
+      if (Math.abs(mx) + Math.abs(my) > 0.05) {
+        if (d.vuela || l > 600) { a.x += mx; a.y += my; } else MAPA.mover(a, mx, my, 6);
+        a.mov = l > 6; a.frT += dt * v / 40; a.fr = (a.frT | 0) & 3;
+        if (a.mov) { a.izq = mx < 0; girar(a, Math.atan2(my, mx), dt, 10); }
+      }
+    }
     if (d.fijo && !a.puesto) { a.puesto = true; a.x = p.x + rnd(-60, 60); a.y = p.y + rnd(-50, 50); }
-    if (obj && l <= alcance + 4 && a.cd <= 0) {
-      a.cd = d.cd; a.izq = dx < 0; a.ang = Math.atan2(dy, dx); animar(a, 'attack', d.cd * 0.9);
-      if (d.distancia) G.pr.push({ x: a.x, y: a.y - 12, vx: dx / l * 420, vy: dy / l * 420, vel: 420, dano: a.dano * p.mDano, r: 5, perf: 0, reb: 0, hit: new Set(), vida: 1.2, c: d.proyC, efe: { quema: d.quema } });
-      else { golpear(obj, a.dano * p.mDano, { crit: false }); if (d.explota) { a.vida = 0; } }
+    // atacar
+    if (obj) {
+      const ox = obj.x - a.x, oy = obj.y - a.y, lo = Math.hypot(ox, oy) || 1;
+      const alcance = rango || (a.r + (obj.r || 10) + 8);
+      if (lo <= alcance + 4 && a.cd <= 0) {
+        a.cd = d.cd * (0.9 + Math.random() * 0.2); a.izq = ox < 0; a.ang = Math.atan2(oy, ox); animar(a, 'attack', d.cd * 0.9);
+        if (rango) G.pr.push({ x: a.x, y: a.y - 12, vx: ox / lo * 420, vy: oy / lo * 420, vel: 420, dano: a.dano * p.mDano, r: 5, perf: 0, reb: 0, hit: new Set(), vida: 1.2, c: d.proyC, efe: { quema: d.quema } });
+        else { golpear(obj, a.dano * p.mDano, { crit: false }); if (d.explota) { a.vida = 0; } }
+      } else if (lo <= alcance + 40 && !a.mov) { a.ang = Math.atan2(oy, ox); }
     }
     if (d.quemaAura) cerca(a.x, a.y, 60, e => { e.dot = { dps: d.quemaAura * p.mDano, t: 1 }; });
     // los enemigos que tocan a un aliado lo dañan
-    if (!d.vuela) cerca(a.x, a.y, a.r, e => { a.vida -= e.dano * dt * 0.8; });
+    if (!d.vuela) cerca(a.x, a.y, a.r, e => { if (!e.dormido && !e.edifMapa) a.vida -= e.dano * dt * 0.8; });
   }
   G.al = G.al.filter(a => !a.muerto);
 }
