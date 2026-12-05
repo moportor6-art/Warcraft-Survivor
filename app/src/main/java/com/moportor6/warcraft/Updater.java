@@ -248,7 +248,7 @@ final class Updater {
                 } else {
                     final Plan plan = plan(man);
                     plan.paquetes(man.optJSONArray("packs"), urls);
-                    if (plan.download.isEmpty() && plan.reuse.isEmpty() && plan.removed.isEmpty()) {
+                    if (plan.download.isEmpty() && plan.packs.isEmpty() && plan.reuse.isEmpty() && plan.removed.isEmpty()) {   // (0.11.1) lo que va en paquetes también cuenta
                         if (manual) toast("Ya tienes la última versión.");
                         return;
                     }
