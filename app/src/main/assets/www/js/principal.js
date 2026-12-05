@@ -2,8 +2,9 @@
 // Arranque y bucle principal.
 function medirBordes() {
   const d = document.createElement('div');
-  d.style.cssText = 'position:fixed;left:0;top:0;width:var(--sa-l);height:0;visibility:hidden';
-  document.body.appendChild(d); window.SA_L = d.getBoundingClientRect().width || 0; d.remove();
+  d.style.cssText = 'position:fixed;left:0;top:0;width:var(--sa-l);height:var(--sa-b);visibility:hidden';
+  document.body.appendChild(d); const r = d.getBoundingClientRect(); window.SA_L = r.width || 0; window.SA_B = r.height || 0;
+  d.style.width = 'var(--sa-r)'; d.style.height = 'var(--sa-t)'; const r2 = d.getBoundingClientRect(); window.SA_R = r2.width || 0; window.SA_T = r2.height || 0; d.remove();
 }
 ajustarPantalla(); medirBordes();
 window.addEventListener('resize', medirBordes);

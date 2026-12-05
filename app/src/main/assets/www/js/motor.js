@@ -397,9 +397,12 @@ function usar(h) {
       if (d.inmune) p.inmune = Math.max(p.inmune, d.inmune);
       if (d.salto) {   // Parpadeo: lejos del enemigo más cercano
         const e = masCercano(p.x, p.y, 300);
-        const a = e ? Math.atan2(p.y - e.y, p.x - e.x) : Math.random() * 6.28;
+        const a0 = e ? Math.atan2(p.y - e.y, p.x - e.x) : Math.random() * 6.28;
         G.fx.push({ tipo: 'brillo', x: p.x, y: p.y, c: d.c, t: 0.4, dur: 0.4 });
-        p.x += Math.cos(a) * d.salto; p.y += Math.sin(a) * d.salto;
+        // (0.13.2) nunca fuera del mapa ni dentro de un muro: prueba direcciones y distancias hasta dar con suelo pisable
+        const L = MAPA.limites ? MAPA.limites() : null, ok = (x, y) => (!L || (x > L[0] + 30 && x < L[2] - 30 && y > L[1] + 30 && y < L[3] - 30)) && (!MAPA.activo || MAPA.alcanzable(x, y));
+        let hecho = false;
+        for (const f of [1, 0.7, 0.45]) { for (let k = 0; k < 12 && !hecho; k++) { const a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.52, x = p.x + Math.cos(a) * d.salto * f, y = p.y + Math.sin(a) * d.salto * f; if (ok(x, y)) { p.x = x; p.y = y; hecho = true; } } if (hecho) break; }
         if (!MAPA.alcanzable(p.x, p.y)) MAPA.desatascar(p);
       }
       if (d.arma && !p.habs.find(x => x.id === d.arma)) p.habs.push({ id: d.arma, lvl: h.lvl, t: 0, temporal: dur });

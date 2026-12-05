@@ -60,4 +60,9 @@ guardar(cuadros('data/global/ui/panel/level.dc6')[0], 'assets/ui/d2/nivel.webp')
 UNI = buscar('data/global/palette/units/pal.dat')
 for n in ['invhp3', 'invmp3', 'invvps']:
     guardar(cuadros('data/global/items/%s.dc6' % n, PAL)[0], 'assets/ui/d2/%s.webp' % n)
+# minipanel (botones de personaje, inventario, árbol, menú) y correr/caminar
+mp = cuadros('data/global/ui/panel/minipanelbtn.dc6')
+for n, i in [('mp_personaje', 0), ('mp_inventario', 2), ('mp_arbol', 4), ('mp_menu', 12)]: guardar(mp[i], 'assets/ui/d2/%s.webp' % n)
+rb = cuadros('data/global/ui/panel/runbutton.dc6')
+guardar(rb[0], 'assets/ui/d2/caminar.webp'); guardar(rb[2], 'assets/ui/d2/correr.webp')
 print('panel listo')

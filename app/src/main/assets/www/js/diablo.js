@@ -62,6 +62,7 @@ const D2 = (() => {
     const d = G.p.d2; if (!d) return 1;
     let m = 1;
     for (const id of d.pas) { const h = H[id], l = d.lv[id] || 0; if (h.invoca) m += h.invoca * l; if (h.invocaGolem && /^golem/.test(tipo)) m += h.invocaGolem * l; if (h.trampas && INVOC[tipo] && INVOC[tipo].trampa) m += h.trampas * l; }
+    if (tipo === 'hidra') m += domina('fuego') + sinergia({ sin: { bola_fuego_d2: 0.04, muro_fuego: 0.03 } });   // la Hidra sube con el fuego, como en el original
     return m;
   }
   function despuesRecalcular() {
@@ -213,6 +214,22 @@ const D2 = (() => {
     }
     const d = p.d2; if (!d) return;
     d.mana = Math.min(d.manaMax, d.mana + d.regen * dt);
+    // (0.13.2) en forma de lobo u oso, el Druida también golpea con sus garras (ataque físico, sin maná)
+    if (d.forma) {
+      d.garraT = (d.garraT || 0) - dt;
+      if (d.garraT <= 0) {
+        const oso = /oso/.test(d.forma), r = (oso ? 78 : 70) * p.crece, o = masCercano(p.x, p.y, r);
+        if (o) {
+          const l = Math.max(lvl('forma_lobo'), lvl('forma_oso_d2')), base = (oso ? 24 : 16) * (1 + 0.15 * (l - 1)) * (1 + 0.04 * lvl('licantropo'));
+          d.garraT = (oso ? 0.85 : 0.5) * p.mCd;
+          p.ang = Math.atan2(o.y - p.y, o.x - p.x); p.izq = Math.cos(p.ang) < 0;
+          golpear(o, base * p.mDano, { melee: true, empuje: oso ? 14 : 6 });
+          animar(p, 'attack', oso ? 0.6 : 0.4);
+          G.fx.push({ tipo: 'tajo', x: p.x, y: p.y - 10, ang: p.ang, r: r * 0.9, c: '#e8d8c0', t: 0.16, dur: 0.16, ancho: 2.2, fino: true });
+          AUDIO.sfx('tajo');
+        } else d.garraT = 0.2;
+      }
+    }
     // auras y pasivas con pulso (Santo Choque, Huracán, Convicción)
     d.pulsoT -= dt;
     if (d.pulsoT <= 0) {
@@ -328,14 +345,14 @@ const D2 = (() => {
   function dibujarDebajo(x) {
     const p = G.p; if (!p.d2) return;
     let n = 0;
-    for (const h of p.habs) { const d = H[h.id]; if (d.aura && d.ov && n < 2) { ARTE.sprite(x, d.ov, 'stand', G.t + n * 0.37, Math.PI / 2, p.x, p.y + 2, 1, { alfa: 0.9 }); n++; } }
+    for (const h of p.habs) { const d = H[h.id]; if (d.aura && d.ov && n < 2) { ARTE.sprite(x, d.ov, 'stand', G.t + n * 0.37, Math.PI / 2, p.x, p.y + 2, 2.2 * (p.crece || 1), { alfa: 0.95 }); n++; } }   // (0.13.2) auras más grandes, como en el original
   }
   function dibujarEncima(x) {
     const p = G.p;
-    for (const e of G.en) if (e.mal && e.vida > 0) ARTE.sprite(x, e.mal.look, 'stand', G.t + (e.x % 3), Math.PI / 2, e.x, e.y - (e.r || 10) * 3.4, 0.8, { alfa: 0.9 });
+    for (const e of G.en) if (e.mal && e.vida > 0) ARTE.sprite(x, e.mal.look, 'stand', G.t + (e.x % 3), Math.PI / 2, e.x, e.y - (e.r || 10) * 3.4, 1.1, { alfa: 0.9 });
     if (!p.d2) return;
-    for (const h of p.habs) { const d = H[h.id]; if (!d.aura && d.ov && d.t === 'pasiva') ARTE.sprite(x, d.ov, 'stand', G.t, Math.PI / 2, p.x, p.y + 2, 0.9, { alfa: 0.55 }); }
-    for (const b of p.buffs) { const d = H[b.id]; if (d && d.ov && d.d2) ARTE.sprite(x, d.ov, 'stand', G.t, Math.PI / 2, p.x, p.y + 2, 1, { alfa: 0.85 }); }
+    for (const h of p.habs) { const d = H[h.id]; if (!d.aura && d.ov && d.t === 'pasiva') ARTE.sprite(x, d.ov, 'stand', G.t, Math.PI / 2, p.x, p.y + 2, 1.3, { alfa: 0.55 }); }
+    for (const b of p.buffs) { const d = H[b.id]; if (d && d.ov && d.d2) ARTE.sprite(x, d.ov, 'stand', G.t, Math.PI / 2, p.x, p.y + 2, 1.4, { alfa: 0.85 }); }
   }
   function dibujarGema(x, g) {
     if (g.tipo !== 'pocion') return false;
@@ -353,10 +370,11 @@ const D2 = (() => {
   function hud(x) {
     const p = G.p, d = p.d2; if (!d) return false;
     zonas = [];
-    const sa = window.SA_L || 0, sr = window.SA_R || 0;
-    const gs = Math.round(Math.min(104, Math.max(72, VH * 0.22)));   // alto del ángel / demonio
+    // (0.13.2) márgenes seguros: en pantalla completa las esquinas redondeadas y la barra de gestos recortaban los globos
+    const sa = Math.max(window.SA_L || 0, 10), sr = Math.max(window.SA_R || 0, 10), sb = Math.max(window.SA_B || 0, 8);
+    const gs = Math.round(Math.min(104, Math.max(68, (VH - sb) * 0.21)));   // alto del ángel / demonio
     const k = gs / 104, gw = Math.round(117 * k);
-    const by = VH - gs;
+    const by = VH - sb - gs;
     // como el original: marco (ángel / demonio), encima el globo (se llena desde abajo) y el vidrio
     const izq = sa + 2, der = VW - sr - 2 - gw;
     const an = img('assets/ui/d2/angel.webp'), de = img('assets/ui/d2/demonio.webp');
@@ -377,7 +395,7 @@ const D2 = (() => {
     const ic = Math.round(Math.min(34, Math.max(26, VH * 0.075))), cx1 = izq + gw + 6, cx2 = der - 6;
     const anchoC = cx2 - cx1;
     const fondo = img('assets/ui/d2/panel.webp');
-    const ph = ic + 14, py = VH - ph;
+    const ph = ic + 14, py = VH - sb - ph;
     if (fondo) x.drawImage(fondo, cx1, py, anchoC, ph); else { x.fillStyle = 'rgba(20,16,12,.85)'; x.fillRect(cx1, py, anchoC, ph); }
     // experiencia
     x.fillStyle = 'rgba(0,0,0,.7)'; x.fillRect(cx1 + 6, py + 3, anchoC - 12, 4);
@@ -427,6 +445,14 @@ const D2 = (() => {
     x.font = 'bold 10px FrizQT, sans-serif'; x.textAlign = 'center'; x.fillStyle = d.pts > 0 ? '#ffe060' : '#d0c0a0';
     x.strokeText(d.pts > 0 ? '+' + d.pts : 'Árbol', bx + bt / 2, byy + bt + 10); x.fillText(d.pts > 0 ? '+' + d.pts : 'Árbol', bx + bt / 2, byy + bt + 10);
     zonas.push({ x: bx, y: byy, w: bt, h: bt + 12, f: () => abrirArbol(false) });
+    // minipanel original: Personaje, Inventario, Árbol y Menú
+    const mb = Math.round(Math.max(24, ic * 0.78)), mx0 = cx1 + 8, my = py - mb - 4;
+    [['mp_pj', () => abrirStats()], ['mp_inv', () => abrirInv()], ['mp_arbol', () => abrirArbol(false)], ['mp_menu', () => UI.botonPausa()]].forEach(([f, fn], i) => {
+      const xx = mx0 + i * (mb + 3), im = img('assets/ui/d2/' + f + '.webp');
+      x.fillStyle = 'rgba(0,0,0,.5)'; x.fillRect(xx - 1, my - 1, mb + 2, mb + 2);
+      if (im) { x.imageSmoothingEnabled = false; x.drawImage(im, xx, my, mb, mb); x.imageSmoothingEnabled = true; }
+      zonas.push({ x: xx, y: my, w: mb, h: mb, f: fn });
+    });
     // atributos sin repartir (modo manual)
     if (d.libres > 0 && !d.auto) {
       const ax = der + gw - bt * 0.45 - bt / 2;
@@ -546,6 +572,23 @@ const D2 = (() => {
     $('d2a-siempre').classList.toggle('sel', !!d.autoHab);
   }
 
+  // ─── Inventario (por ahora el cinturón; el equipo completo llega con la 0.16) ───
+  function abrirInv() {
+    if (!es()) return;
+    desdePausa = G.modal === 'pausa'; if (desdePausa) UI.cerrarModal('pausa');
+    pintarInv(); UI.modal('d2inv');
+  }
+  function pintarInv() {
+    const d = G.p.d2, c = $('d2i-cint'); c.innerHTML = '';
+    d.cint.forEach((col, i) => {
+      const b = document.createElement('button'); b.className = 'd2i-col';
+      b.innerHTML = `<small>${i + 1}</small>` + (col.n ? `<img src="assets/ui/d2/${POCION[col.t].ico}.webp" alt=""><b>${col.n}</b><span>${POCION[col.t].n}</span>` : '<span>Vacío</span>');
+      b.onclick = () => { const bt = d.bebeT; d.bebeT = 0; if (!beber(i)) d.bebeT = bt; pintarInv(); };
+      c.appendChild(b);
+    });
+    $('d2i-beber').classList.toggle('sel', d.beber);
+    $('d2i-beber').textContent = d.beber ? '✔ Beber solo: activado' : '✖ Beber solo: desactivado';
+  }
   // ─── Atributos (ventana) ───
   function abrirStats() {
     if (!es()) return;
@@ -583,6 +626,12 @@ const D2 = (() => {
       <div id="d2a-ranuras" class="d2a-ranuras"></div>
       <div class="botones"><button class="btn" id="d2a-auto">Auto</button><button class="btn gris" id="d2a-siempre" title="Gasta los puntos solo al subir de nivel">Auto siempre</button><button class="btn gris" id="d2a-atr">Atributos</button><button class="btn rojo" id="d2a-cerrar">Continuar</button></div>
     </div></div>
+    <div class="pantalla modal d2" id="d2inv"><div class="caja d2caja">
+      <h2>Inventario</h2><div class="d2a-pts">Cinturón: toca una poción para beberla</div>
+      <div id="d2i-cint" class="d2i-cint"></div>
+      <div class="nota">El equipo, los talismanes y el botín completo de Diablo II llegan con la 0.16.</div>
+      <div class="botones"><button class="btn gris" id="d2i-beber"></button><button class="btn rojo" id="d2i-cerrar">Continuar</button></div>
+    </div></div>
     <div class="pantalla modal d2" id="d2stats"><div class="caja d2caja">
       <h2 id="d2s-t"></h2><div id="d2s-libres" class="d2a-pts"></div>
       <div class="botones"><button class="btn gris" id="d2s-auto">Auto</button><button class="btn gris" id="d2s-manual">Manual</button><button class="btn gris" id="d2s-beber">Beber pociones solo</button></div>
@@ -595,6 +644,8 @@ const D2 = (() => {
     $('d2a-siempre').onclick = () => { const d = G.p.d2; d.autoHab = !d.autoHab; PERFIL.d2AutoHab = d.autoHab; guardarPerfil(); if (d.autoHab) while (d.pts > 0 && autoPunto()) ; AUDIO.sfx('clic'); pintarArbol(); };
     $('d2a-atr').onclick = () => { UI.cerrarModal('d2arbol'); const dp = desdePausa; pintarStats(); UI.modal('d2stats'); desdePausa = dp; };
     $('d2s-cerrar').onclick = cerrarStats;
+    $('d2i-cerrar').onclick = () => { UI.cerrarModal('d2inv'); if (desdePausa) UI.botonPausa(); };
+    $('d2i-beber').onclick = () => { const d = G.p.d2; d.beber = !d.beber; PERFIL.d2Beber = d.beber; guardarPerfil(); AUDIO.sfx('clic'); pintarInv(); };
     $('d2s-arbol').onclick = () => { UI.cerrarModal('d2stats'); const dp = desdePausa; pintarArbol(); UI.modal('d2arbol'); desdePausa = dp; };
     $('d2s-auto').onclick = () => { const d = G.p.d2; d.auto = true; PERFIL.d2AtrAuto = true; guardarPerfil(); repartir(); recalcular(); AUDIO.sfx('clic'); pintarStats(); };
     $('d2s-manual').onclick = () => { const d = G.p.d2; d.auto = false; PERFIL.d2AtrAuto = false; guardarPerfil(); AUDIO.sfx('clic'); pintarStats(); };

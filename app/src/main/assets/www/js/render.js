@@ -147,7 +147,7 @@ function dibujar() {
       if (!spr || !ARTE.sprite(x, e.look, aa ? aa.tipo : e.mov || e.def.vuela ? 'walk' : 'stand', aa ? aa.t : G.t + (e.x % 7), e.ang ?? Math.PI / 2, e.x, e.y, e.esc || 1, { vel: aa ? aa.vel : ritmoPaso(e.look, e.vel || 150), unaVez: !!aa, variante: aa ? aa.variante : 0, filtro: e.def.filtro, alfa: e.def.alfa }))
         ARTE.dibujar(x, e.look || 'esqueleto', e.x, e.y, e.fr, e.izq, e.esc || 1, false);
       x.globalAlpha = 1;
-      if (e.vidaMax > 150) barra(x, e.x, e.y - 40 * (e.esc || 1) - (LOOKS[e.look] && LOOKS[e.look].tam || 1) * 10, 24, e.vida / e.vidaMax, '#60d060');
+      if (e.vidaMax > 150 && !e.def.invulnerable) barra(x, e.x, e.y - 40 * (e.esc || 1) - (LOOKS[e.look] && LOOKS[e.look].tam || 1) * 10, 24, e.vida / e.vidaMax, '#60d060');
     } else {
       if (e.elite) { x.globalAlpha = 0.35 + 0.15 * Math.sin(G.t * 6); x.fillStyle = '#ffd040'; x.beginPath(); x.ellipse(e.x, e.y, e.r * 1.5, e.r * 0.6, 0, 0, 6.283); x.fill(); x.globalAlpha = 1; }
       if (e.jefe) { x.strokeStyle = '#ff3030'; x.lineWidth = 3; x.beginPath(); x.ellipse(e.x, e.y, e.r * 1.4, e.r * 0.55, 0, 0, 6.283); x.stroke(); }

@@ -35,6 +35,7 @@ LOOKS = {
     'd2_cuervo':     dict(tipo='monsters', tok='HK', arma='HTH', capas='', anims=MON()),
     'd2_roble':      dict(tipo='monsters', tok='XW', arma='HTH', capas='', anims={'Stand': 'NU', 'Death': 'DT'}),
     'd2_corazon':    dict(tipo='monsters', tok='X3', arma='HTH', capas='', anims={'Stand': 'NU', 'Death': 'DT'}),
+    'd2_hidra':      dict(tipo='monsters', tok='HX', arma='HTH', capas='', anims={'Stand': 'NU', 'Attack - 1': 'A1', 'Death': 'DT'}),
     'd2_centinela':  dict(tipo='monsters', tok='LG', arma='HTH', capas='', anims={'Stand': 'NU', 'Attack - 1': 'S1', 'Death': 'DT'}),
     'd2_estela':     dict(tipo='monsters', tok='E9', arma='HTH', capas='', anims={'Stand': 'NU', 'Attack - 1': 'A1', 'Death': 'DT'}),
 }
