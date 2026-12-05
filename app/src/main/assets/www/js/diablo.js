@@ -22,7 +22,7 @@ const D2 = (() => {
     p.d2 = {
       lv: { [c.inicio]: 1 }, act: [c.inicio], pas: [], pts: 0, libres: 0,
       atr: { fue: c.atr[0], des: c.atr[1], vit: c.atr[2], ene: c.atr[3] },
-      auto: PERFIL.d2AtrAuto !== false, autoHab: !!PERFIL.d2AutoHab, beber: PERFIL.d2Beber !== false,
+      auto: PERFIL.d2AtrAuto !== false, beber: PERFIL.d2Beber !== false, usos: {}, faltaMana: 0, recibido: 0,
       mana: 0, manaMax: 1, regen: 1, bebeT: 0, pulsoT: 0, corazonT: 0,
       cint: [{ t: 'vida', n: 2 }, { t: 'vida', n: 2 }, { t: 'mana', n: 2 }, { t: 'mana', n: 2 }],
     };
@@ -98,8 +98,8 @@ const D2 = (() => {
   }
 
   // ─── usar: maná y tipos nuevos ───
-  function puedePagar(h) { const p = G.p; if (!p.d2) return true; return p.d2.mana >= coste(h); }
-  function pagar(h) { const p = G.p; if (p.d2) p.d2.mana = Math.max(0, p.d2.mana - coste(h)); }
+  function puedePagar(h) { const p = G.p; if (!p.d2) return true; const ok = p.d2.mana >= coste(h); if (!ok) p.d2.faltaMana++; return ok; }
+  function pagar(h) { const p = G.p; if (!p.d2) return; p.d2.mana = Math.max(0, p.d2.mana - coste(h)); p.d2.usos[h.id] = (p.d2.usos[h.id] || 0) + 1; }
   const TIPOS = { cadaver: 1, revivir: 1, embestida: 1, aura2: 1, estatico: 1 };
   function usar(h, d, dano, e) {
     const p = G.p;
@@ -188,6 +188,7 @@ const D2 = (() => {
     if (e && e.debil && e.debil.t > 0) x *= 1 - e.debil.f;
     if (e && e.refleja && e.refleja.t > 0) golpear(e, dano * e.refleja.f, { crit: false });
     if (!d) return x;
+    d.recibido += x;
     for (const id of d.pas) {
       const h = H[id], l = d.lv[id] || 0;
       if (h.escudoMana && d.mana > 1) { const parte = Math.min(0.8, h.escudoMana * l) * x, pago = Math.min(d.mana, parte * 1.2); d.mana -= pago; x -= pago / 1.2; }
@@ -280,11 +281,32 @@ const D2 = (() => {
     recalcular();
     d.mana = Math.min(d.manaMax, d.mana + d.manaMax * 0.3);
     fxSpr('fx2_nivel', p.x, p.y, 1, 1);
-    if (d.autoHab) { while (d.pts > 0 && autoPunto()) ; return false; }
+    if (AJ.autoAprender) { gastarAuto(); return false; }
     return true;
   }
+  // Auto aprender: gasta los puntos; si el árbol ya está completo, cada punto es una curación (con poca vida) o recursos
+  function gastarAuto() {
+    const p = G.p, d = p.d2;
+    while (d.pts > 0 && autoPunto()) ;
+    if (d.pts > 0 && habsDe(p.pj).every(id => (d.lv[id] || 0) >= D2_MAX)) {
+      while (d.pts > 0) {
+        d.pts--;
+        if (p.vida < p.vidaMax * 0.5) { curar(p.vidaMax * 0.5); G.fx.push({ tipo: 'brillo', x: p.x, y: p.y, c: '#80ff80', t: 0.5, dur: 0.5 }); UI.anunciar('Festín', 'Recuperas la mitad de tu vida'); }
+        else { const v = 25; G.oroPartida += v; UI.anunciar('Bolsa de oro', '+' + v); }
+      }
+    }
+  }
   function repartir() {
-    const d = G.p.d2, w = CLASE().reparto, tot = w.reduce((a, b) => a + b, 0) || 1, k = ['fue', 'des', 'vit', 'ene'];
+    // (0.13.3) reparto que se adapta a cómo juegas: si te quedas sin maná, más Energía; si recibes mucho daño, más Vitalidad;
+    // si casi todo tu daño es cuerpo a cuerpo, más Fuerza; si es a distancia, más Destreza
+    const p = G.p, d = p.d2, w = CLASE().reparto.slice(), k = ['fue', 'des', 'vit', 'ene'];
+    if (d.faltaMana > 6) w[3] += 2 + Math.min(3, d.faltaMana / 15);
+    if (d.recibido > p.vidaMax * 0.6) w[2] += 2 + Math.min(3, d.recibido / p.vidaMax);
+    let melee = 0, dist = 0;
+    for (const [id, n] of Object.entries(d.usos)) { const t = H[id] && H[id].t; if (t === 'tajo' || t === 'torbellino' || t === 'embestida') melee += n; else if (t === 'disparo') dist += n; }
+    if (melee > dist * 1.5 && melee > 10) w[0] += 1.5; else if (dist > melee * 1.5 && dist > 10) w[1] += 1.5;
+    d.faltaMana = 0; d.recibido = 0;
+    const tot = w.reduce((a, b) => a + b, 0) || 1;
     while (d.libres > 0) {
       // va poniendo donde más falta según el reparto de la clase
       let mejor = 0, mv = -1e9;
@@ -334,6 +356,9 @@ const D2 = (() => {
     if (id && !esPas(H[id]) && d.act.length >= max.act) { const peor = d.act.filter(x => !H[x].ult).sort((a, b) => H[a].fila - H[b].fila || d.lv[a] - d.lv[b])[0]; if (peor) quitar(peor); }
     if (!id && d.act.length < max.act) id = pesca(i => !esPas(H[i]) && !d.lv[i] && H[i].t !== 'aura2' || (H[i].t === 'aura2' && !d.lv[i] && d.act.length < max.act - 1));
     if (!id && d.pas.length < max.pas) id = pesca(i => esPas(H[i]) && !d.lv[i]);
+    // (0.13.3) entre lo equipado, sube primero lo que de verdad usas (más lanzamientos) y sus sinergias
+    if (!id) { const usadas = ok.filter(i => eq(i) && !esPas(H[i]) && (d.usos[i] || 0) > 0).sort((a, b) => (d.usos[b] || 0) - (d.usos[a] || 0)); id = usadas[0]; }
+    if (!id) { const top = Object.entries(d.usos).sort((a, b) => b[1] - a[1])[0]; if (top && H[top[0]] && H[top[0]].sin) id = ok.find(i => H[top[0]].sin[i]); }
     if (!id) id = pesca(i => eq(i) && !esPas(H[i]) && (H[i].ult || H[i].fila >= 3));
     if (!id) id = pesca(i => eq(i));
     if (!id) id = pesca(i => Object.values(H).some(o => o.sin && o.sin[i] && eq(Object.keys(H).find(k => H[k] === o))));
@@ -368,103 +393,103 @@ const D2 = (() => {
   function img(f) { let im = imgs.get(f); if (!im) { im = new Image(); im.src = f; imgs.set(f, im); } return im.complete && im.naturalWidth ? im : null; }
   let zonas = [];
   function hud(x) {
+    // (0.13.3) el panel original de Diablo II en sus proporciones reales (672×104: ángel, piezas centrales, demonio),
+    // escalado sin deformar y centrado; cada cosa en su sitio: globos, experiencia, pasivas, cinturón, minipanel y botones de nivel.
     const p = G.p, d = p.d2; if (!d) return false;
     zonas = [];
-    // (0.13.2) márgenes seguros: en pantalla completa las esquinas redondeadas y la barra de gestos recortaban los globos
     const sa = Math.max(window.SA_L || 0, 10), sr = Math.max(window.SA_R || 0, 10), sb = Math.max(window.SA_B || 0, 8);
-    const gs = Math.round(Math.min(104, Math.max(68, (VH - sb) * 0.21)));   // alto del ángel / demonio
-    const k = gs / 104, gw = Math.round(117 * k);
-    const by = VH - sb - gs;
-    // como el original: marco (ángel / demonio), encima el globo (se llena desde abajo) y el vidrio
-    const izq = sa + 2, der = VW - sr - 2 - gw;
-    const an = img('assets/ui/d2/angel.webp'), de = img('assets/ui/d2/demonio.webp');
-    if (an) x.drawImage(an, izq, by, gw, gs);
-    if (de) x.drawImage(de, der, by, gw, gs);
-    const globo = (gx, frac, im, vidrio) => {
-      const s = 80 * k, gy = by + 18 * k;
+    const k = clamp(Math.min((VW - sa - sr) / 672, (VH - sb) * 0.25 / 104), 0.55, 1.7);
+    const W = 672 * k, Hh = 104 * k, x0 = Math.round(sa + (VW - sa - sr - W) / 2), y0 = Math.round(VH - sb - Hh);
+    const P = (nx, ny) => [x0 + nx * k, y0 + ny * k];   // coordenadas nativas del panel → pantalla
+    HUDE.ini(x, 'd2_panel', 'Panel de Diablo II', [x0, y0 - 40 * k, W, Hh + 40 * k]);
+    const pan = img('assets/ui/d2/panel672.webp');
+    if (pan) { x.imageSmoothingEnabled = k < 1; x.drawImage(pan, x0, y0, W, Hh); x.imageSmoothingEnabled = true; }
+    else { x.fillStyle = 'rgba(20,16,12,.85)'; x.fillRect(x0, y0 + 49 * k, W, 55 * k); }
+    // globos de vida y maná (se llenan desde abajo) y su vidrio
+    const globo = (nx, frac, im, vidrio) => {
+      const [gx, gy] = P(nx, 18), s = 80 * k;
       if (im) { x.save(); x.beginPath(); x.rect(gx, gy + s * (1 - frac), s, s * frac); x.clip(); x.drawImage(im, gx, gy, s, s); x.restore(); }
-      if (vidrio) x.drawImage(vidrio, gx - 1 * k, gy - 5 * k, 82 * k, 88 * k);
+      if (vidrio) x.drawImage(vidrio, gx - k, gy - 5 * k, 82 * k, 88 * k);
     };
-    globo(izq + 30 * k, clamp(p.vida / p.vidaMax, 0, 1), img('assets/ui/d2/globo_vida.webp'), img('assets/ui/d2/vidrio_izq.webp'));
-    globo(der + 7 * k, clamp(d.mana / d.manaMax, 0, 1), img('assets/ui/d2/globo_mana.webp'), img('assets/ui/d2/vidrio_der.webp'));
-    x.font = 'bold 11px FrizQT, sans-serif'; x.textAlign = 'center'; x.lineWidth = 3; x.strokeStyle = '#000'; x.fillStyle = '#fff';
+    globo(30, clamp(p.vida / p.vidaMax, 0, 1), img('assets/ui/d2/globo_vida.webp'), img('assets/ui/d2/vidrio_izq.webp'));
+    globo(562, clamp(d.mana / d.manaMax, 0, 1), img('assets/ui/d2/globo_mana.webp'), img('assets/ui/d2/vidrio_der.webp'));
+    x.font = 'bold ' + Math.round(11 * Math.max(1, k)) + 'px FrizQT, sans-serif'; x.textAlign = 'center'; x.lineWidth = 3; x.strokeStyle = '#000'; x.fillStyle = '#fff';
     const tv = Math.round(Math.max(0, p.vida)) + '/' + Math.round(p.vidaMax), tm = Math.round(d.mana) + '/' + Math.round(d.manaMax);
-    x.strokeText(tv, izq + 70 * k, by + 8); x.fillText(tv, izq + 70 * k, by + 8);
-    x.strokeText(tm, der + 47 * k, by + 8); x.fillText(tm, der + 47 * k, by + 8);
-    // barra central: habilidades (6 activas) y el cinturón (4)
-    const ic = Math.round(Math.min(34, Math.max(26, VH * 0.075))), cx1 = izq + gw + 6, cx2 = der - 6;
-    const anchoC = cx2 - cx1;
-    const fondo = img('assets/ui/d2/panel.webp');
-    const ph = ic + 14, py = VH - sb - ph;
-    if (fondo) x.drawImage(fondo, cx1, py, anchoC, ph); else { x.fillStyle = 'rgba(20,16,12,.85)'; x.fillRect(cx1, py, anchoC, ph); }
-    // experiencia
-    x.fillStyle = 'rgba(0,0,0,.7)'; x.fillRect(cx1 + 6, py + 3, anchoC - 12, 4);
-    x.fillStyle = '#d8c070'; x.fillRect(cx1 + 6, py + 3, (anchoC - 12) * clamp(p.xp / p.xpSig, 0, 1), 4);
-    let ix = cx1 + 8; const iy = py + 9;
-    const ranu = ranuras(p.pj);
-    for (let i = 0; i < ranu.act; i++) {
-      const id = d.act[i], h = id && p.habs.find(o => o.id === id);
-      x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(ix, iy, ic, ic);
-      if (h) {
-        const im = ICO.img('hab', id); if (im) x.drawImage(im, ix, iy, ic, ic);
-        const hd = H[id], cd = hd.t === 'aura2' || hd.t === 'orbita' ? 0 : clamp(h.t / Math.max(0.01, val(h, 'cd') * p.mCd), 0, 1);
-        if (cd > 0) { x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(ix, iy, ic, ic * cd); }
-        if (coste(h) > d.mana) { x.fillStyle = 'rgba(30,40,160,.45)'; x.fillRect(ix, iy, ic, ic); }
-        x.font = 'bold 10px FrizQT, sans-serif'; x.textAlign = 'right'; x.fillStyle = '#ffe070'; x.strokeText(h.lvl, ix + ic - 2, iy + ic - 2); x.fillText(h.lvl, ix + ic - 2, iy + ic - 2);
-      }
-      x.strokeStyle = '#6a5a3a'; x.lineWidth = 1; x.strokeRect(ix + 0.5, iy + 0.5, ic - 1, ic - 1);
-      ix += ic + 2;
+    let [tx, ty] = P(70, 12); x.strokeText(tv, tx, ty); x.fillText(tv, tx, ty);
+    [tx, ty] = P(602, 12); x.strokeText(tm, tx, ty); x.fillText(tm, tx, ty);
+    // experiencia: la barra fina de la izquierda
+    const [ex, ey] = P(127, 63);
+    x.fillStyle = 'rgba(0,0,0,.75)'; x.fillRect(ex, ey, 121 * k, 4 * k);
+    x.fillStyle = '#d8c070'; x.fillRect(ex, ey, 121 * k * clamp(p.xp / p.xpSig, 0, 1), 4 * k);
+    // nivel del personaje sobre la barra de la derecha
+    x.font = 'bold ' + Math.round(9 * Math.max(1, k)) + 'px FrizQT, sans-serif'; x.fillStyle = '#e8d8a0';
+    [tx, ty] = P(536, 68); x.strokeText('Nv ' + p.nivel, tx, ty); x.fillText('Nv ' + p.nivel, tx, ty);
+    // pasivas: en la caja alargada
+    const ranu = ranuras(p.pj), ps = 16 * k;
+    for (let i = 0; i < Math.min(ranu.pas, 6); i++) {
+      const id = d.pas[i], [qx, qy] = P(147 + i * 17, 77);
+      x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(qx, qy, ps, ps);
+      if (id) { const im = ICO.img('hab', id); if (im) x.drawImage(im, qx, qy, ps, ps); }
     }
-    // pasivas en pequeño
-    ix += 4; const pi = Math.round(ic * 0.55);
-    for (let i = 0; i < ranu.pas; i++) {
-      const id = d.pas[i], col = i % 3, fila = Math.floor(i / 3), px = ix + col * (pi + 1), pyy = iy + fila * (pi + 1) - 1;
-      x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(px, pyy, pi, pi);
-      if (id) { const im = ICO.img('hab', id); if (im) x.drawImage(im, px, pyy, pi, pi); }
-      x.strokeStyle = '#4a3e2a'; x.strokeRect(px + 0.5, pyy + 0.5, pi - 1, pi - 1);
-    }
-    ix += 3 * (pi + 1) + 6;
-    // cinturón
-    for (let i = 0; i < 4; i++) {
-      const c = d.cint[i];
-      x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(ix, iy, ic, ic); x.strokeStyle = '#8a7040'; x.strokeRect(ix + 0.5, iy + 0.5, ic - 1, ic - 1);
+    // cinturón: los 4 huecos centrales
+    const cajas = [[292, 64, 30], [325, 64, 30], [357, 64, 29], [387, 64, 30]];
+    cajas.forEach(([nx, ny, nw], i) => {
+      const c = d.cint[i], [bx, by] = P(nx, ny), bw = nw * k, bh = 31 * k;
       if (c.n > 0) {
-        const im = img('assets/ui/d2/' + POCION[c.t].ico + '.webp'); if (im) x.drawImage(im, ix + 2, iy + 2, ic - 4, ic - 4);
-        x.font = 'bold 11px FrizQT, sans-serif'; x.textAlign = 'right'; x.fillStyle = '#fff'; x.strokeText(c.n, ix + ic - 2, iy + ic - 2); x.fillText(c.n, ix + ic - 2, iy + ic - 2);
+        const im = img('assets/ui/d2/' + POCION[c.t].ico + '.webp'); if (im) x.drawImage(im, bx + bw * 0.08, by + bh * 0.08, bw * 0.84, bh * 0.84);
+        x.font = 'bold ' + Math.round(10 * Math.max(1, k)) + 'px FrizQT, sans-serif'; x.textAlign = 'right'; x.fillStyle = '#fff';
+        x.strokeText(c.n, bx + bw - 2, by + bh - 2); x.fillText(c.n, bx + bw - 2, by + bh - 2);
       }
-      x.font = '9px FrizQT, sans-serif'; x.textAlign = 'left'; x.fillStyle = '#c8b070'; x.fillText(i + 1, ix + 2, iy + 9);
-      zonas.push({ x: ix, y: iy, w: ic, h: ic, f: () => beber(i) });
-      ix += ic + 2;
-    }
-    // botón del árbol (con los puntos sin gastar, como el "Nivel" del original)
-    const bt = Math.round(ic * 1.05), bx = izq + gw - bt * 0.55, byy = by - bt - 14;
-    const lv = img('assets/ui/d2/nivel.webp');
-    x.globalAlpha = d.pts > 0 ? 0.75 + 0.25 * Math.sin(G.t * 5) : 0.9;
-    if (lv) x.drawImage(lv, bx, byy, bt, bt); else { x.fillStyle = '#5a3020'; x.fillRect(bx, byy, bt, bt); }
-    x.globalAlpha = 1;
-    x.font = 'bold 10px FrizQT, sans-serif'; x.textAlign = 'center'; x.fillStyle = d.pts > 0 ? '#ffe060' : '#d0c0a0';
-    x.strokeText(d.pts > 0 ? '+' + d.pts : 'Árbol', bx + bt / 2, byy + bt + 10); x.fillText(d.pts > 0 ? '+' + d.pts : 'Árbol', bx + bt / 2, byy + bt + 10);
-    zonas.push({ x: bx, y: byy, w: bt, h: bt + 12, f: () => abrirArbol(false) });
-    // minipanel original: Personaje, Inventario, Árbol y Menú
-    const mb = Math.round(Math.max(24, ic * 0.78)), mx0 = cx1 + 8, my = py - mb - 4;
-    [['mp_pj', () => abrirStats()], ['mp_inv', () => abrirInv()], ['mp_arbol', () => abrirArbol(false)], ['mp_menu', () => UI.botonPausa()]].forEach(([f, fn], i) => {
-      const xx = mx0 + i * (mb + 3), im = img('assets/ui/d2/' + f + '.webp');
-      x.fillStyle = 'rgba(0,0,0,.5)'; x.fillRect(xx - 1, my - 1, mb + 2, mb + 2);
-      if (im) { x.imageSmoothingEnabled = false; x.drawImage(im, xx, my, mb, mb); x.imageSmoothingEnabled = true; }
-      zonas.push({ x: xx, y: my, w: mb, h: mb, f: fn });
+      x.font = Math.round(8 * Math.max(1, k)) + 'px FrizQT, sans-serif'; x.textAlign = 'left'; x.fillStyle = '#c8b070'; x.fillText(i + 1, bx + 2, by + 8 * k);
+      zonas.push({ x: bx, y: by, w: bw, h: bh, f: () => beber(i) });
     });
-    // atributos sin repartir (modo manual)
-    if (d.libres > 0 && !d.auto) {
-      const ax = der + gw - bt * 0.45 - bt / 2;
-      x.globalAlpha = 0.75 + 0.25 * Math.sin(G.t * 5); if (lv) x.drawImage(lv, ax, byy, bt, bt); x.globalAlpha = 1;
-      x.fillStyle = '#ffe060'; x.strokeText('+' + d.libres, ax + bt / 2, byy + bt + 10); x.fillText('+' + d.libres, ax + bt / 2, byy + bt + 10);
-      zonas.push({ x: ax, y: byy, w: bt, h: bt + 12, f: () => abrirStats(false) });
+    // minipanel original en su ventana: Personaje, Inventario, Árbol, Menú
+    { const [wx, wy] = P(427, 56); x.fillStyle = 'rgba(8,6,4,.92)'; x.fillRect(wx, wy, 83 * k, 48 * k); }
+    [['mp_pj', () => abrirStats()], ['mp_inv', () => abrirInv()], ['mp_arbol', () => abrirArbol(false)], ['mp_menu', () => UI.botonPausa()]].forEach(([f, fn], i) => {
+      const [bx, by] = P(429 + i * 20.5, 70), s = 19 * k, im = img('assets/ui/d2/' + f + '.webp');
+      if (im) { x.imageSmoothingEnabled = false; x.drawImage(im, bx, by, s, s); x.imageSmoothingEnabled = true; }
+      zonas.push({ x: bx, y: by, w: s, h: s, f: fn });
+    });
+    // el broche central también abre el árbol
+    const [cxb, cyb] = P(262, 64); zonas.push({ x: cxb, y: cyb, w: 20 * k, h: 31 * k, f: () => abrirArbol(false) });
+    // botones de nivel como en el original: atributos (izquierda) y habilidades (derecha), sobre el panel
+    const lv = img('assets/ui/d2/nivel.webp'), bt = 28 * k;
+    const boton = (nx, txt, fn, activo) => {
+      const [bx, by] = P(nx, 18);
+      x.globalAlpha = activo ? 0.75 + 0.25 * Math.sin(G.t * 5) : 0.85;
+      if (lv) x.drawImage(lv, bx, by, bt, bt); else { x.fillStyle = '#5a3020'; x.fillRect(bx, by, bt, bt); }
+      x.globalAlpha = 1; x.font = 'bold ' + Math.round(10 * Math.max(1, k)) + 'px FrizQT, sans-serif'; x.textAlign = 'center'; x.fillStyle = activo ? '#ffe060' : '#d0c0a0';
+      x.strokeText(txt, bx + bt / 2, by - 3); x.fillText(txt, bx + bt / 2, by - 3);
+      zonas.push({ x: bx, y: by - 12, w: bt, h: bt + 12, f: fn });
+    };
+    if (d.libres > 0 && !d.auto) boton(122, '+' + d.libres, () => abrirStats(), true);
+    boton(522, d.pts > 0 ? '+' + d.pts : 'Árbol', () => abrirArbol(false), d.pts > 0);
+    HUDE.fin(x);
+    // fila de accesos: las 6 activas (con recarga, maná y nivel), sobre el centro del panel
+    const ic = Math.round(Math.max(24, 28 * k)), n = ranu.act, fw = n * (ic + 3) - 3;
+    const rx = Math.round(x0 + W / 2 - fw / 2), ry = Math.round(y0 + 16 * k - ic * 0.15);
+    HUDE.ini(x, 'd2_habs', 'Habilidades activas', [rx - 3, ry - 3, fw + 6, ic + 6]);
+    x.fillStyle = 'rgba(10,8,4,.55)'; x.fillRect(rx - 3, ry - 3, fw + 6, ic + 6);
+    for (let i = 0; i < n; i++) {
+      const id = d.act[i], h = id && p.habs.find(o => o.id === id), ix = rx + i * (ic + 3);
+      x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(ix, ry, ic, ic);
+      if (h) {
+        const im = ICO.img('hab', id); if (im) x.drawImage(im, ix, ry, ic, ic);
+        const hd = H[id], cd = hd.t === 'aura2' || hd.t === 'orbita' ? 0 : clamp(h.t / Math.max(0.01, val(h, 'cd') * p.mCd), 0, 1);
+        if (cd > 0) { x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(ix, ry, ic, ic * cd); }
+        if (coste(h) > d.mana) { x.fillStyle = 'rgba(30,40,160,.45)'; x.fillRect(ix, ry, ic, ic); }
+        x.font = 'bold 10px FrizQT, sans-serif'; x.textAlign = 'right'; x.fillStyle = '#ffe070'; x.strokeText(h.lvl, ix + ic - 2, ry + ic - 2); x.fillText(h.lvl, ix + ic - 2, ry + ic - 2);
+      }
+      x.strokeStyle = '#8a7444'; x.lineWidth = 1; x.strokeRect(ix + 0.5, ry + 0.5, ic - 1, ic - 1);
     }
+    HUDE.fin(x);
     return true;
   }
   function tocar(sx, sy) {
     if (!es() || G.pausa || G.fin) return false;
-    for (const z of zonas) if (sx >= z.x - 3 && sx <= z.x + z.w + 3 && sy >= z.y - 3 && sy <= z.y + z.h + 3) { z.f(); return true; }
+    if (HUDE.editando()) return false;
+    const [px, py] = HUDE.punto('d2_panel', sx, sy);   // el panel puede estar movido o escalado en el editor de HUD
+    for (const z of zonas) if (px >= z.x - 3 && px <= z.x + z.w + 3 && py >= z.y - 3 && py <= z.y + z.h + 3) { z.f(); return true; }
     return false;
   }
 
@@ -569,7 +594,7 @@ const D2 = (() => {
     fila(d.act, ranu.act, false); fila(d.pas, ranu.pas, true);
     $('d2a-auto').textContent = 'Auto' + (d.pts > 1 ? ' (' + d.pts + ')' : '');
     $('d2a-auto').disabled = d.pts <= 0;
-    $('d2a-siempre').classList.toggle('sel', !!d.autoHab);
+    $('d2a-siempre').classList.toggle('sel', !!AJ.autoAprender); $('d2a-siempre').textContent = AJ.autoAprender ? '✔ Auto aprender: activado' : '✖ Auto aprender: desactivado';
   }
 
   // ─── Inventario (por ahora el cinturón; el equipo completo llega con la 0.16) ───
@@ -609,8 +634,8 @@ const D2 = (() => {
       f.appendChild(b); l.appendChild(f);
     }
     $('d2s-info').innerHTML = `❤ Vida ${Math.round(p.vidaMax)} · 💧 Maná ${Math.round(d.manaMax)} (+${d.regen.toFixed(1)}/s) · 🛡 ${p.arm.toFixed(1)} · 🗡 +${Math.round(s.dano * 100)}% · ➹ +${Math.round(s.dproy * 100)}% · ↝ ${Math.round(Math.min(0.6, s.eva) * 100)}%`;
-    $('d2s-auto').classList.toggle('sel', d.auto); $('d2s-manual').classList.toggle('sel', !d.auto);
-    $('d2s-beber').classList.toggle('sel', d.beber);
+    $('d2s-auto').classList.toggle('sel', d.auto); $('d2s-manual').classList.toggle('sel', !d.auto); $('d2s-auto').textContent = d.auto ? '✔ Auto' : 'Auto'; $('d2s-manual').textContent = !d.auto ? '✔ Manual' : 'Manual';
+    $('d2s-beber').classList.toggle('sel', d.beber); $('d2s-beber').textContent = d.beber ? '✔ Beber pociones solo' : '✖ Beber pociones solo';
   }
   function cerrarStats() { UI.cerrarModal('d2stats'); if (desdePausa) UI.botonPausa(); }
 
@@ -641,7 +666,7 @@ const D2 = (() => {
     while (div.firstElementChild) document.body.appendChild(div.firstElementChild);
     $('d2a-cerrar').onclick = cerrarArbol;
     $('d2a-auto').onclick = () => { if (autoPunto()) pintarArbol(); };
-    $('d2a-siempre').onclick = () => { const d = G.p.d2; d.autoHab = !d.autoHab; PERFIL.d2AutoHab = d.autoHab; guardarPerfil(); if (d.autoHab) while (d.pts > 0 && autoPunto()) ; AUDIO.sfx('clic'); pintarArbol(); };
+    $('d2a-siempre').onclick = () => { AJ.autoAprender = !AJ.autoAprender; guardarAjustes(); if (AJ.autoAprender) gastarAuto(); AUDIO.sfx('clic'); pintarArbol(); };
     $('d2a-atr').onclick = () => { UI.cerrarModal('d2arbol'); const dp = desdePausa; pintarStats(); UI.modal('d2stats'); desdePausa = dp; };
     $('d2s-cerrar').onclick = cerrarStats;
     $('d2i-cerrar').onclick = () => { UI.cerrarModal('d2inv'); if (desdePausa) UI.botonPausa(); };

@@ -257,7 +257,7 @@ const UI = (() => {
     volverOpciones = desde || 'menu';
     pantalla('opciones');
     $('op-sfx').checked = AJ.sfx; $('op-mus').checked = AJ.musica; $('op-volsfx').value = AJ.volSfx; $('op-volmus').value = AJ.volMus;
-    $('op-num').checked = AJ.numeros; $('op-autoult').checked = AJ.autoUlt; $('op-vib').checked = AJ.vibrar; $('op-joy').checked = AJ.joyFijo; $('op-cine').checked = AJ.cine !== false;
+    $('op-num').checked = AJ.numeros; $('op-autoult').checked = AJ.autoUlt; $('op-autoaprender').checked = !!AJ.autoAprender; $('op-vib').checked = AJ.vibrar; $('op-joy').checked = AJ.joyFijo; $('op-cine').checked = AJ.cine !== false;
     $('op-sombras').checked = AJ.sombras; $('op-zoom').value = String(AJ.zoom); $('op-fps').value = String(AJ.fps);
     let info = {};
     try { info = NATIVO ? JSON.parse(NATIVO.updInfo()) : {}; } catch (e) { info = {}; }
@@ -266,7 +266,7 @@ const UI = (() => {
   }
   function guardarOpciones() {
     AJ.sfx = $('op-sfx').checked; AJ.musica = $('op-mus').checked; AJ.volSfx = +$('op-volsfx').value; AJ.volMus = +$('op-volmus').value;
-    AJ.numeros = $('op-num').checked; AJ.autoUlt = $('op-autoult').checked; AJ.vibrar = $('op-vib').checked; AJ.joyFijo = $('op-joy').checked; AJ.cine = $('op-cine').checked;
+    AJ.numeros = $('op-num').checked; AJ.autoUlt = $('op-autoult').checked; AJ.autoAprender = $('op-autoaprender').checked; AJ.vibrar = $('op-vib').checked; AJ.joyFijo = $('op-joy').checked; AJ.cine = $('op-cine').checked;
     AJ.sombras = $('op-sombras').checked; AJ.zoom = +$('op-zoom').value; AJ.fps = +$('op-fps').value;
     guardarAjustes(); AUDIO.volumen(); ajustarPantalla(); aplicarFps();
   }
@@ -350,7 +350,7 @@ const UI = (() => {
     if (!G || G.fin) return;
     if (G.modal === 'pausa') return cerrarModal('pausa');
     if (G.modal) return;
-    D2.pausa();
+    D2.pausa(); pintarAuto();
     const p = G.p;
     const habs = p.habs.filter(h => h.temporal == null).map(h => `<span>${ICO.html('hab', h.id, H[h.id].ico)} ${H[h.id].n} ${h.lvl}</span>`).join('');
     const objs = Object.entries(p.objs).map(([k, l]) => `<span>${ICO.html('obj', k, OBJ[k].ico)} ${OBJ[k].n} ${l}</span>`).join('');
@@ -381,6 +381,12 @@ const UI = (() => {
       <p>Algunos héroes tienen <b>destino</b>: al nivel 10 eliges su camino (Arthas: la Luz o Frostmourne; Grom: beber o no la sangre de Mannoroth; Illidan: el Cráneo de Gul'dan; Kael'thas: la magia vil; Medivh: el Profeta o Sargeras). Otros evolucionan solos (Kel'Thuzad, Sylvanas). Cada destino llega con su <b>cinemática</b> y los diálogos originales en español (toca la pantalla para pasar de frase; se pueden saltar o apagar en Opciones).</p>
       <p>Al ganar un mapa puedes <b>seguir luchando</b>: los enemigos se vuelven más duros y al minuto 30 llega un jefe secreto…</p>
       <p>Los élites (brillo dorado) y los jefes sueltan cofres. Cada mapa dura 15 minutos y termina con un jefe; ganarlo abre el siguiente, más difícil. El oro sirve para desbloquear héroes y comprar mejoras en el Altar.</p>
+      <h3>Versión 0.13.3 · HUD de Diablo II, editor de HUD y Auto aprender</h3>
+      <p><b>Panel de Diablo II fiel al original:</b> el ángel, las piezas centrales y el demonio en sus proporciones reales (sin estirar), con cada cosa en su sitio: los globos, la experiencia en la barra fina, las pasivas en la caja alargada, el cinturón en sus 4 huecos, el minipanel en su ventana y los botones de nivel sobre el panel (atributos a la izquierda, habilidades a la derecha). Las 6 activas van en una fila encima. Una sola barra de experiencia.</p>
+      <p><b>Editor de HUD</b> (Pausa → Editar HUD): mueve, cambia el tamaño y la opacidad de cada parte del HUD en las tres franquicias (panel, habilidades, reloj, misiones, contadores, barra del jefe, botones y joystick). Se guarda para siempre.</p>
+      <p><b>Auto aprender</b> (Pausa u Opciones, con su estado bien visible): en Warcraft y StarCraft elige solo la mejora al subir de nivel; en Diablo gasta los puntos del árbol. Cuando ya no queda nada que aprender: con poca vida, el Festín; si estás bien, recursos.</p>
+      <p><b>Diablo más listo:</b> los atributos se adaptan a cómo juegas (si te quedas sin maná, más Energía; si recibes mucho daño, más Vitalidad; cuerpo a cuerpo, Fuerza; a distancia, Destreza) y los puntos van a las habilidades que más usas y a sus sinergias.</p>
+      <p><b>Invocaciones:</b> se quedan quietas al golpear para que se vea su ataque; el Maestro de las Sombras y la Valquiria usan habilidades; como mucho 40 invocaciones a la vez y 5 trampas (como en Diablo II). El árbol de habilidades ya cabe en pantallas bajas.</p>
       <h3>Versión 0.13.2 · Arreglos de Diablo II</h3>
       <p><b>Hechicera:</b> el Teletransporte se cambia por <b>Hidra</b> (rama de Fuego): invoca hasta 3 cabezas de fuego que disparan solas a los enemigos cercanos, y suben con el Dominio del Fuego.</p>
       <p><b>Druida:</b> en forma de lobo u oso también ataca con sus garras (golpe físico automático, sin maná); el oso pega más fuerte y el lobo más rápido.</p>
@@ -450,7 +456,7 @@ const UI = (() => {
   $('btn-creditos').onclick = notas;
   $('notas-volver').onclick = menu;
   $('op-volver').onclick = () => { guardarOpciones(); if (volverOpciones === 'pausa' && G) { pantalla(null); G.modal = null; botonPausa(); } else menu(); };
-  for (const id of ['op-sfx', 'op-mus', 'op-volsfx', 'op-volmus', 'op-num', 'op-autoult', 'op-vib', 'op-joy', 'op-cine', 'op-sombras', 'op-zoom', 'op-fps']) $(id).onchange = guardarOpciones;
+  for (const id of ['op-sfx', 'op-mus', 'op-volsfx', 'op-volmus', 'op-num', 'op-autoult', 'op-autoaprender', 'op-vib', 'op-joy', 'op-cine', 'op-sombras', 'op-zoom', 'op-fps']) $(id).onchange = guardarOpciones;
   $('op-buscar').onclick = () => NATIVO && NATIVO.updCheck();
   $('op-reset').onclick = () => NATIVO && NATIVO.updReset();
   $('op-borrar').onclick = () => { if (confirm('¿Borrar todo el progreso (oro, héroes, mejoras y récords)?')) { localStorage.removeItem(CLAVE_PERFIL); location.reload(); } };
@@ -462,6 +468,14 @@ const UI = (() => {
   $('btn-pausa').onclick = botonPausa;
   $('btn-ult').onclick = () => lanzarUlt();
   $('pausa-seguir').onclick = () => cerrarModal('pausa');
+  // (0.13.3) Auto aprender (las tres franquicias) con su estado bien visible, y el editor de HUD
+  function pintarAuto() {
+    const b = $('pausa-auto'); if (!b) return;
+    const on = !!AJ.autoAprender;
+    b.classList.toggle('on', on); b.innerHTML = on ? '✔ Auto aprender: <b>ACTIVADO</b>' : '✖ Auto aprender: <b>DESACTIVADO</b>';
+  }
+  $('pausa-auto').onclick = () => { AJ.autoAprender = !AJ.autoAprender; guardarAjustes(); AUDIO.sfx('clic'); pintarAuto(); anunciar('Auto aprender', AJ.autoAprender ? 'Activado: las mejoras y los puntos se eligen solos' : 'Desactivado: eliges tú al subir de nivel'); };
+  $('pausa-hud').onclick = () => { AUDIO.sfx('clic'); HUDE.entrar(); };
   $('pausa-op').onclick = () => { $('pausa').style.display = 'none'; opciones('pausa'); };
   $('pausa-salir').onclick = () => { cerrarModal('pausa'); terminar(false); };
   $('cofre-ok').onclick = () => cerrarModal('cofre');

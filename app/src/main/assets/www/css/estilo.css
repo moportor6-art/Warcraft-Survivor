@@ -263,3 +263,40 @@ body.fq-starcraft .mapa.sel, body.fq-starcraft .modo.sel, body.fq-starcraft .pj.
 .d2i-cint { display: flex; gap: 8px; justify-content: center; margin: 10px 0; }
 .d2i-col { position: relative; width: 84px; min-height: 96px; background: rgba(0,0,0,.55); border: 2px solid #6a5634; color: #d8c8a0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px; font-size: 11px; }
 .d2i-col img { width: 40px; height: 40px; image-rendering: pixelated; } .d2i-col b { color: #fff; font-size: 16px; } .d2i-col small { position: absolute; left: 4px; top: 2px; color: #c8b070; }
+
+/* ═══ 0.13.3: interruptores con estado visible y editor de HUD ═══ */
+.btn.interruptor { border-color: #7a3a30; color: #e8b0a0; }
+.btn.interruptor.on, .d2 .btn.sel { border-color: #60e070 !important; color: #b0ffb0 !important; box-shadow: 0 0 10px rgba(80,230,110,.6); animation: latido 1.6s ease-in-out infinite; }
+.btn.interruptor b { letter-spacing: 1px; }
+@keyframes latido { 0%, 100% { box-shadow: 0 0 6px rgba(80,230,110,.45); } 50% { box-shadow: 0 0 16px rgba(80,230,110,.9); } }
+#hud-ed { display: none; position: fixed; inset: 0; z-index: 60; touch-action: none; }
+#hud-ed-barra { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; background: rgba(10,8,6,.88); border: 1px solid #c9a040; padding: 6px 10px; border-radius: 6px; color: #f0e0b0; font-size: 12px; max-width: 96vw; }
+#hud-ed-barra b { color: #ffe060; min-width: 140px; }
+#hud-ed-barra input[type=range] { width: 110px; vertical-align: middle; }
+#hud-ed-ayuda { position: absolute; left: 50%; bottom: 40%; transform: translateX(-50%); color: rgba(255,255,255,.75); font-size: 12px; text-shadow: 0 0 4px #000; pointer-events: none; }
+#joy.hud-ver { opacity: .7 !important; display: block !important; }
+/* (0.13.3) árbol y ventanas de Diablo en pantallas bajas (móvil apaisado) */
+@media (max-height: 430px) {
+  .d2 .d2caja { padding: 3px 8px; max-height: 98vh; }
+  .d2 .d2caja h2 { font-size: 14px; margin: 0; }
+  .d2a-pts { font-size: 11px; margin: 0 0 2px; } .d2a-pts b { font-size: 13px; }
+  .d2 .pestanas .pestana { padding: 2px 8px; font-size: 12px; }
+  .d2a-cuerpo { margin-top: 3px; gap: 6px; }
+  .d2a-rejilla { gap: 2px; padding: 3px; }
+  .d2a-fila { gap: 4px; } .d2a-nv { width: 16px; font-size: 9px; }
+  .d2a-cel { width: 33px; height: 33px; } .d2a-cel .btn-ico { width: 29px; height: 29px; } .d2a-cel b { font-size: 11px; }
+  .d2a-det { min-height: 0; max-height: 128px; overflow: auto; font-size: 10.5px; padding: 3px 6px; }
+  .d2a-cab .btn-ico { width: 26px; height: 26px; } .d2a-cab b { font-size: 13px; } .d2a-det p { margin: 2px 0; }
+  .d2a-ranuras { margin-top: 3px; gap: 8px; } .d2a-r, .d2a-r .btn-ico { width: 24px; height: 24px; } .d2a-rfila small { font-size: 9px; }
+  .d2 .botones { margin-top: 3px; gap: 4px; } .d2 .botones .btn { padding: 3px 10px; font-size: 12px; }
+}
+/* (0.13.3) las ventanas de Diablo conservan su estilo en cualquier franquicia */
+body .d2 .caja.d2caja { background: linear-gradient(#1a1510, #0b0906) !important; border: 2px solid #6a5634 !important; border-image: none !important; box-shadow: 0 0 24px #000, inset 0 0 30px rgba(0,0,0,.8) !important; border-radius: 2px !important; }
+body .d2 .btn { background: linear-gradient(#3a2e20, #1a140c) !important; border: 2px solid #7a6440 !important; color: #e8d8a8 !important; text-transform: none !important; letter-spacing: 0 !important; box-shadow: none; }
+body .d2 .btn.sel { border-color: #60e070 !important; color: #b0ffb0 !important; box-shadow: 0 0 10px rgba(80,230,110,.6) !important; }
+body .d2 .pestana { background: #1e1810 !important; border: 1px solid #5a4a30 !important; color: #c8b890 !important; }
+body .d2 .pestana.sel { border-color: #d0a850 !important; color: #ffe0a0 !important; }
+#hud-ed-barra .btn { padding: 3px 9px !important; font-size: 11px !important; letter-spacing: 0 !important; text-transform: none !important; }
+#hud-ed-barra { font-size: 11px; gap: 6px; padding: 4px 8px; }
+#hud-ed-barra b { min-width: 0; }
+#hud-ed-barra input[type=range] { width: 90px; }

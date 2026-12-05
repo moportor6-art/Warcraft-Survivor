@@ -332,6 +332,27 @@ async function main() {
       D2.abrirStats(); if (G.modal !== 'd2stats') out.push(pj + ': no abre atributos'); UI.cerrarModal('d2stats');
     }
     if (!G.cad || !Array.isArray(G.cad)) out.push('sin cadáveres');
+    // (0.13.3) editor de HUD: el panel movido y encogido sigue respondiendo a los toques (cinturón)
+    nuevaPartida('d2_barbaro', 0, 'normal'); UI.pantalla(null); G.pausa = false; G.p.xpSig = 1e9; G.p.inmune = 99;
+    AJ.hud = { d2_panel: { x: -40, y: -25, s: 0.8, o: 0.9 } };
+    await new Promise(r => setTimeout(r, 300));
+    { const c = HUDE.caja('d2_panel'); const d2 = G.p.d2; d2.bebeT = 0; const n0 = d2.cint[0].n; G.p.vida = G.p.vidaMax * 0.9;
+      // centro del primer hueco del cinturón (nativo 307,79) con la transformación del editor
+      const k = c[2] / 0.8 / 672, r = [c[0] + c[2] / 2 - 40, c[1] + c[3] / 2 - 25];
+      const sa = Math.max(window.SA_L || 0, 10), sr = Math.max(window.SA_R || 0, 10), sb = Math.max(window.SA_B || 0, 8);
+      const W = 672 * k, x0 = Math.round(sa + (VW - sa - sr - W) / 2), y0 = Math.round(VH - sb - 104 * k);
+      const ex = x0 + 307 * k, ey = y0 + 79 * k, cx0 = x0 + W / 2, cy0 = y0 - 40 * k + (144 * k) / 2;
+      const sx = cx0 - 40 + (ex - cx0) * 0.8, sy = cy0 - 25 + (ey - cy0) * 0.8;
+      D2.tocar(sx, sy);
+      if (d2.cint[0].n !== n0 - 1) out.push('editor de HUD: el toque no llega al cinturón movido'); }
+    AJ.hud = {};
+    // Auto aprender global: sube de nivel sin ventanas y gasta los puntos solo
+    AJ.autoAprender = true; nuevaPartida('jaina', 0, 'normal'); UI.pantalla(null); G.pausa = false;
+    for (let i = 0; i < 8; i++) ganarXp(G.p.xpSig);
+    await new Promise(r => setTimeout(r, 600));
+    if (G.modal) out.push('auto aprender: se abrió la ventana ' + G.modal);
+    if (G.p.habs.reduce((s, h) => s + h.lvl, 0) < 5) out.push('auto aprender: no subió habilidades');
+    AJ.autoAprender = false;
     UI.menu();
     return out;
   });

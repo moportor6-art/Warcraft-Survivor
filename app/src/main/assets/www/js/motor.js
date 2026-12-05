@@ -277,8 +277,15 @@ function danarJugador(d, fuente) {
 }
 
 // ─── Aliados (invocaciones) ───
+// (0.13.3) límites de invocaciones: 40 en total (como mucho), 5 trampas a la vez (como en Diablo II)
+const MAX_ALIADOS = 40, MAX_TRAMPAS = 5;
 function crearAliado(tipo, x, y, dur, fuente, nivel) {
   const d = INVOC[tipo]; if (!d) return null;
+  if (d.trampa) { const tr = G.al.filter(a => a.def.trampa); if (tr.length >= MAX_TRAMPAS) { tr.sort((a, b) => a.t - b.t)[0].t = 0; } }   // la trampa más vieja se va
+  else if (G.al.filter(a => !a.def.trampa).length >= MAX_ALIADOS) {
+    const viejo = G.al.filter(a => !a.def.trampa && a.t < 900).sort((a, b) => a.t - b.t)[0];   // sustituye a la invocación temporal que menos le queda
+    if (!viejo) return null; viejo.t = 0; viejo.vida = 0;
+  }
   const lv = nivel || 1, m = 1 + 0.25 * (lv - 1);
   const a = { tipo, def: d, x: x + rnd(-14, 14), y: y + rnd(-14, 14), vida: d.vida * m * (1 + G.t / 900), vidaMax: d.vida * m * (1 + G.t / 900), dano: d.dano * m, cd: 0, t: dur || 30, fuente,
     look: d.copia ? G.p.look : d.looks ? d.looks[G.al.filter(x => x.tipo === tipo).length % d.looks.length] : d.look, r: d.r, fr: 0, frT: 0, izq: false, ang: Math.PI / 2 };
@@ -557,6 +564,30 @@ function opcionesSubida() {
   }
   if (!out.length) out.push({ tipo: 'oro', id: 'oro', v: 25 }, { tipo: 'cura', id: 'cura' });
   return out;
+}
+// (0.13.3) Auto aprender en Warcraft y StarCraft: definitiva → habilidades (las nuevas primero, luego la de menos nivel)
+// → si ya no hay habilidades: con poca vida, el Festín; si no, objetos y, al final, la bolsa de oro (o cristales)
+function autoOpcion() {
+  const p = G.p, d = PJ[p.pj];
+  const ultId = ultActual();
+  if (ultId && !p.ult && p.nivel >= NIVEL_ULT) return { tipo: 'ult', id: ultId, lvl: 0 };
+  if (p.ult && p.ult.lvl < MAX_ULT && p.nivel >= NIVEL_ULT * p.ult.lvl + NIVEL_ULT) return { tipo: 'ult', id: p.ult.id, lvl: p.ult.lvl };
+  const kit = d.kit.map(id => cambiada(id)).concat(p.extraKit || []);
+  const nueva = kit.find(id => !p.habs.find(h => h.id === id));
+  if (nueva) return { tipo: 'hab', id: nueva, lvl: 0 };
+  const subir = p.habs.filter(h => h.temporal == null && h.lvl < MAX_HAB && (kit.includes(h.id) || h.prestado)).sort((a, b) => a.lvl - b.lvl)[0];
+  if (subir) return { tipo: 'hab', id: subir.id, lvl: subir.lvl };
+  if (p.vida < p.vidaMax * 0.5) return { tipo: 'cura', id: 'cura' };
+  const nObj = Object.keys(p.objs).length;
+  const obj = Object.keys(OBJ).filter(id => (p.objs[id] || 0) < MAX_OBJ_NIVEL && (p.objs[id] || nObj < MAX_OBJ)).sort((a, b) => (p.objs[b] || 0) - (p.objs[a] || 0))[0];
+  if (obj) return { tipo: 'obj', id: obj, lvl: p.objs[obj] || 0 };
+  return { tipo: 'oro', id: 'oro', v: 25 };
+}
+function textoAuto(o) {
+  if (o.tipo === 'cura') return 'Auto: Festín (recuperas la mitad de la vida)';
+  if (o.tipo === 'oro') return 'Auto: +' + o.v + ' de ' + FRANQ[G.mapa.fq].nMoneda;
+  if (o.tipo === 'obj') return 'Auto: ' + OBJ[o.id].n + (o.lvl ? ' nivel ' + (o.lvl + 1) : '');
+  return 'Auto: ' + H[o.id].n + (o.lvl ? ' nivel ' + (o.lvl + 1) : (o.tipo === 'ult' ? ' (definitiva)' : ' (nueva)'));
 }
 function cambiada(id) { return (G.p.cambios && G.p.cambios[id]) || id; }
 function ultActual() { const p = G.p; return p.ultCambio || PJ[p.pj].ult || null; }
@@ -966,7 +997,7 @@ function actualizar(dt) {
   if (!G.pausa && !G.modal) {
     if (revisarDestino()) return;
     if (G.colaSubidas > 0 && p.d2) { let abrir = false; while (G.colaSubidas > 0) { G.colaSubidas--; abrir = D2.subirNivel() || abrir; } AUDIO.sfx('nivel'); if (abrir) { D2.abrirArbol(true); return; } }
-    else if (G.colaSubidas > 0) { G.colaSubidas--; AUDIO.sfx('nivel'); if (Math.random() < 0.35) AUDIO.voz(p.lookAct || p.look, 'si'); UI.mostrarSubida(opcionesSubida()); return; }
+    else if (G.colaSubidas > 0) { G.colaSubidas--; AUDIO.sfx('nivel'); if (AJ.autoAprender) { const o = autoOpcion(); aplicarOpcion(o); UI.anunciar('¡Nivel ' + p.nivel + '!', textoAuto(o)); } else { if (Math.random() < 0.35) AUDIO.voz(p.lookAct || p.look, 'si'); UI.mostrarSubida(opcionesSubida()); return; } }
   }
   if (G.victoriaEn != null) {
     G.victoriaEn -= dt;
@@ -1077,7 +1108,8 @@ function actualizarAliados(dt) {
     }
     a.mov = false;
     if (a.anim) { a.anim.t += dt; if (a.anim.t >= a.anim.fin) a.anim = null; }
-    if (!d.fijo) {
+    const golpeando = a.anim && a.anim.tipo !== 'walk' && obj && Math.hypot(obj.x - a.x, obj.y - a.y) < (rango || a.r + (obj.r || 10) + 14);   // (0.13.3) quietos mientras golpean: se ve su animación
+    if (!d.fijo && !golpeando) {
       const v = d.vel * (l > 300 ? 1.6 : 1);
       let mx = 0, my = 0;
       if (l > 6) { const f = Math.min(1, l / 30); mx = dx / l * v * dt * f; my = dy / l * v * dt * f; }
@@ -1098,6 +1130,17 @@ function actualizarAliados(dt) {
         if (rango) G.pr.push({ x: a.x, y: a.y - 12, vx: ox / lo * 420, vy: oy / lo * 420, vel: 420, dano: a.dano * p.mDano, r: d.tam || 5, perf: 0, reb: 0, hit: new Set(), vida: 1.2, c: d.proyC, efe: { quema: d.quema }, fx: d.fx, expl: d.expl || 0 });
         else { golpear(obj, a.dano * p.mDano, { crit: false }); if (d.explota) { a.vida = 0; } }
       } else if (lo <= alcance + 40 && !a.mov) { a.ang = Math.atan2(oy, ox); }
+    }
+    // (0.13.3) invocaciones con habilidad propia (el Maestro de las Sombras usa sus artes marciales)
+    if (d.habil && obj) {
+      a.habT = (a.habT ?? d.habil.cada * 0.5) - dt;
+      if (a.habT <= 0 && (obj.x - a.x) ** 2 + (obj.y - a.y) ** 2 < d.habil.r * d.habil.r * 2.2) {
+        a.habT = d.habil.cada * rnd(0.85, 1.15);
+        const hb = d.habil, cx0 = hb.enBlanco ? obj.x : a.x, cy0 = hb.enBlanco ? obj.y : a.y;
+        cerca(cx0, cy0, hb.r, e => golpear(e, a.dano * hb.mult * p.mDano, { crit: false, quema: hb.quema, lento: hb.lento, dur: 1.2, empuje: 10, ox: cx0, oy: cy0 }));
+        if (hb.fx) fxSpr(hb.fx, cx0, cy0, hb.esc || 1, 0.6);
+        animar(a, hb.anim || 'spell', 0.6); a.ang = Math.atan2(obj.y - a.y, obj.x - a.x);
+      }
     }
     if (d.quemaAura) cerca(a.x, a.y, 60, e => { e.dot = { dps: d.quemaAura * p.mDano, t: 1 }; });
     // los enemigos que tocan a un aliado lo dañan

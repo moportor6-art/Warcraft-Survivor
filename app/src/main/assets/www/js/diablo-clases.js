@@ -169,7 +169,7 @@ const D2_ATR = [['fue', 'Fuerza', 'Más daño cuerpo a cuerpo'], ['des', 'Destre
 // Invocaciones (sprites originales de Diablo II)
 Object.assign(INVOC, {
   senuelo:          { n: 'Señuelo', vida: 120, dano: 8, vel: 0, cd: 1, r: 10, copia: true, fijo: true, provoca: true, filtro: 'saturate(.5) brightness(1.3)', alfa: 0.75 },
-  valquiria:        { n: 'Valquiria', vida: 420, dano: 30, vel: 190, cd: 0.8, r: 13, look: 'd2_valquiria' },
+  valquiria:        { n: 'Valquiria', vida: 420, dano: 30, vel: 190, cd: 0.8, r: 13, look: 'd2_valquiria', habil: { cada: 5, r: 70, mult: 1.3, fx: 'fx2_chispa', enBlanco: true, anim: 'attack' } },
   esqueleto_d2:     { n: 'Esqueleto', vida: 70, dano: 11, vel: 170, cd: 0.9, r: 9, look: 'd2_esqueleto' },
   mago_esq:         { n: 'Mago Esquelético', vida: 50, dano: 12, vel: 150, cd: 1.1, r: 9, distancia: 260, proyC: '#c0e0ff', fx: 'm2_hielo', look: 'd2_mago_esq' },
   golem_barro:      { n: 'Gólem de Barro', vida: 380, dano: 18, vel: 130, cd: 1.1, r: 15, look: 'd2_golem_barro', provoca: true, lentoAlGolpe: 0.4 },
@@ -182,7 +182,7 @@ Object.assign(INVOC, {
   lobo_d2:          { n: 'Lobo Espiritual', vida: 130, dano: 15, vel: 230, cd: 0.8, r: 11, look: 'd2_lobo', filtro: 'hue-rotate(170deg) saturate(1.4) brightness(1.2)' },
   lobo_terrible:    { n: 'Lobo Terrible', vida: 260, dano: 22, vel: 210, cd: 0.9, r: 13, look: 'd2_lobo', esc: 1.25, filtro: 'brightness(.75) saturate(1.2)', creceAlMatar: 0.04 },
   grizzly:          { n: 'Oso Pardo', vida: 900, dano: 50, vel: 160, cd: 1.1, r: 18, look: 'd2_grizzly', provoca: true },
-  maestro_sombras:  { n: 'Maestro de las Sombras', vida: 380, dano: 30, vel: 200, cd: 0.6, r: 11, look: 'd2_asesina', filtro: 'brightness(.35) contrast(1.4)', alfa: 0.85 },
+  maestro_sombras:  { n: 'Maestro de las Sombras', vida: 380, dano: 30, vel: 210, cd: 0.6, r: 11, look: 'd2_asesina', filtro: 'brightness(.35) contrast(1.4)', alfa: 0.85, habil: { cada: 3.2, r: 90, mult: 1.6, fx: 'fx2_fenix', quema: 0.4, anim: 'attack' } },
   estela_fuego:     { n: 'Estela de Fuego', vida: 999, dano: 16, vel: 0, cd: 1.6, r: 9, distancia: 230, proyC: '#ff7020', fx: 'm2_bola_fuego', quema: 0.6, look: 'd2_estela', fijo: true, trampa: true, invulnerable: true, tam: 9, expl: 40 },
   hidra:            { n: 'Hidra', vida: 999, dano: 14, vel: 0, cd: 0.9, r: 10, distancia: 270, proyC: '#ff8030', fx: 'm2_bola_fuego', quema: 0.4, look: 'd2_hidra', fijo: true, invulnerable: true, tam: 6, expl: 26 },
   centinela_rayo:   { n: 'Centinela Relámpago', vida: 999, dano: 22, vel: 0, cd: 0.5, r: 9, distancia: 280, proyC: '#a0d0ff', fx: 'm2_rayo', look: 'd2_centinela', fijo: true, trampa: true, invulnerable: true },

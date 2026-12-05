@@ -265,6 +265,7 @@ function dibujar() {
     x.save(); x.translate(ex, ey); x.rotate(a); x.fillStyle = '#ff3030'; x.beginPath(); x.moveTo(14, 0); x.lineTo(-8, -9); x.lineTo(-8, 9); x.fill(); x.restore();
   }
   hud();
+  HUDE.dibujar(x);
 }
 
 // Velocidad del ciclo de caminar según lo rápido que se mueve (así los pies no patinan)
@@ -298,33 +299,47 @@ function hud() {
   const x = cx, p = G.p;
   x.setTransform(DPR, 0, 0, DPR, 0, 0);
   const sa = window.SA_L || 0;
-  // barra de experiencia arriba
-  x.fillStyle = 'rgba(0,0,0,.65)'; x.fillRect(0, 0, VW, 9);
-  x.fillStyle = '#4aa0ff'; x.fillRect(0, 0, VW * (p.xp / p.xpSig), 9);
-  x.fillStyle = 'rgba(255,255,255,.25)'; x.fillRect(0, 0, VW * (p.xp / p.xpSig), 3);
+  // barra de experiencia arriba (Diablo II tiene la suya en el panel)
+  if (!p.d2) {
+    HUDE.ini(x, 'xp', 'Barra de experiencia', [0, 0, VW, 9]);
+    x.fillStyle = 'rgba(0,0,0,.65)'; x.fillRect(0, 0, VW, 9);
+    x.fillStyle = '#4aa0ff'; x.fillRect(0, 0, VW * (p.xp / p.xpSig), 9);
+    x.fillStyle = 'rgba(255,255,255,.25)'; x.fillRect(0, 0, VW * (p.xp / p.xpSig), 3);
+    HUDE.fin(x);
+  }
   x.font = 'bold 13px FrizQT, sans-serif'; x.textAlign = 'left'; x.fillStyle = '#fff'; x.strokeStyle = '#000'; x.lineWidth = 3;
   const t = Math.floor(G.t), tx = String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
   const sl = 10 + sa;
+  HUDE.ini(x, 'titulo', 'Nivel, personaje y misiones', [sl - 4, 12, 270, 34 + 14 * 5]);
   x.strokeText('Nv ' + p.nivel, sl, 26); x.fillText('Nv ' + p.nivel, sl, 26);
-  x.font = 'bold 18px FrizQT, sans-serif'; x.textAlign = 'center';
-  x.strokeText(tx, VW / 2, 30); x.fillText(tx, VW / 2, 30);
-  x.font = 'bold 13px FrizQT, sans-serif'; x.textAlign = 'right';
-  const der = VW - 64;
-  const txt = '☠ ' + G.kills + '   ' + FRANQ[G.mapa.fq].icoMoneda + ' ' + Math.round(G.oroPartida);
-  x.strokeText(txt, der, 26); x.fillText(txt, der, 26);
   // título del personaje
   x.textAlign = 'left'; x.font = '11px FrizQT, sans-serif'; x.fillStyle = '#ffd890';
   x.strokeText(p.titulo, sl, 41); x.fillText(p.titulo, sl, 41);
   EVENTOS.dibujarHud(x, sl);
+  HUDE.fin(x);
+  HUDE.ini(x, 'tiempo', 'Reloj', [VW / 2 - 34, 12, 68, 24]);
+  x.font = 'bold 18px FrizQT, sans-serif'; x.textAlign = 'center'; x.fillStyle = '#fff';
+  x.strokeText(tx, VW / 2, 30); x.fillText(tx, VW / 2, 30);
+  HUDE.fin(x);
+  x.font = 'bold 13px FrizQT, sans-serif'; x.textAlign = 'right';
+  const der = VW - 64;
+  const txt = '☠ ' + G.kills + '   ' + FRANQ[G.mapa.fq].icoMoneda + ' ' + Math.round(G.oroPartida);
+  const anT = x.measureText(txt).width;
+  HUDE.ini(x, 'contador', 'Muertes y moneda', [der - anT - 4, 12, anT + 8, 20]);
+  x.fillStyle = '#fff'; x.strokeText(txt, der, 26); x.fillText(txt, der, 26);
+  HUDE.fin(x);
   // objetivo de la misión
   if (G.obj && G.obj.texto) {
     x.font = 'bold 12px FrizQT, sans-serif'; x.textAlign = 'center'; x.fillStyle = G.obj.hecho ? '#80ff80' : '#9fe0ff';
-    const ty = G.jefe && G.jefe.vida > 0 ? 78 : 50;
+    const ty = G.jefe && G.jefe.vida > 0 ? 78 : 50, aw = x.measureText('◆ ' + G.obj.texto).width;
+    HUDE.ini(x, 'objetivo', 'Objetivo de la misión', [VW / 2 - aw / 2 - 4, ty - 14, aw + 8, 20]);
     x.strokeText('◆ ' + G.obj.texto, VW / 2, ty); x.fillText('◆ ' + G.obj.texto, VW / 2, ty);
+    HUDE.fin(x);
   }
   // barra del jefe
   if (G.jefe && G.jefe.vida > 0) {
     const w = Math.min(420, VW * 0.5), bx = VW / 2 - w / 2;
+    HUDE.ini(x, 'jefe', 'Vida del jefe', [bx - 2, 36, w + 4, 30]);
     x.fillStyle = 'rgba(0,0,0,.7)'; x.fillRect(bx - 2, 38, w + 4, 12);
     x.fillStyle = '#c02020'; x.fillRect(bx, 40, w * G.jefe.vida / G.jefe.vidaMax, 8);
     x.font = 'bold 11px FrizQT, sans-serif'; x.textAlign = 'center'; x.fillStyle = '#fff'; x.strokeText(G.jefe.nombre, VW / 2, 62); x.fillText(G.jefe.nombre, VW / 2, 62);
@@ -332,6 +347,8 @@ function hud() {
   if (p.d2 && D2.hud(x)) { document.getElementById('btn-ult').style.display = 'none'; return; }   // (0.13) panel de Diablo II
   // iconos de habilidades y objetos (abajo a la izquierda)
   let ix = sl, iy = VH - 34;
+  const nIco = p.habs.filter(h => h.temporal == null).length + Object.keys(p.objs).length + EVENTOS.comprados().length;
+  HUDE.ini(x, 'habs', 'Habilidades y objetos', [sl, iy, Math.max(30, nIco * 28 + 6), 26]);
   const pinta = (ico, lvl, max, c, carga, im) => {
     x.fillStyle = 'rgba(10,8,4,.72)'; x.fillRect(ix, iy, 26, 26);
     if (im) x.drawImage(im, ix + 1, iy + 1, 24, 24);   // ícono original de Warcraft III
@@ -345,6 +362,7 @@ function hud() {
   ix += 6;
   for (const [id, l] of Object.entries(p.objs)) pinta(OBJ[id].ico, l, MAX_OBJ_NIVEL, '#a0a0a0', null, ICO.img('obj', id));
   for (const [id, n] of EVENTOS.comprados()) pinta('◆', Math.min(n, 3), 3, '#ffd040', null, ICO.img('item', id));   // objetos comprados en las tiendas
+  HUDE.fin(x);
   // botón de la definitiva
   const btn = document.getElementById('btn-ult');
   if (p.ult) {

@@ -82,6 +82,7 @@
         <h3>Partida</h3>
         <label class="op"><span>Números de daño</span><input type="checkbox" id="op-num"></label>
         <label class="op"><span>Definitiva automática</span><input type="checkbox" id="op-autoult"></label>
+        <label class="op"><span>Auto aprender habilidades</span><input type="checkbox" id="op-autoaprender"></label>
         <label class="op"><span>Vibración</span><input type="checkbox" id="op-vib"></label>
         <label class="op"><span>Joystick fijo (no se arrastra)</span><input type="checkbox" id="op-joy"></label>
         <label class="op"><span>Cinemáticas de destino</span><input type="checkbox" id="op-cine"></label>
@@ -119,6 +120,7 @@
   <div class="pantalla modal" id="cofre"><div class="caja"><h2>🎁 Cofre</h2><div id="cofre-lista"></div><button class="btn" id="cofre-ok">Seguir</button></div></div>
   <div class="pantalla modal" id="pausa">
     <div class="caja ancha"><h2>Pausa</h2><div id="pausa-info"></div>
+      <div class="botones"><button class="btn interruptor" id="pausa-auto"></button><button class="btn gris" id="pausa-hud">Editar HUD</button></div>
       <div class="botones"><button class="btn" id="pausa-seguir">Continuar</button><button class="btn gris" id="pausa-op">Opciones</button><button class="btn rojo" id="pausa-salir">Abandonar</button></div></div>
   </div>
   <div class="pantalla modal" id="victoria">
@@ -147,6 +149,7 @@
   <script src="js/audio.js"></script>
   <script src="js/mapa.js"></script>
   <script src="js/efectos.js"></script>
+  <script src="js/hudedit.js"></script>
   <script src="js/diablo-clases.js"></script>
   <script src="js/diablo.js"></script>
   <script src="js/motor.js"></script>
