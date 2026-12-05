@@ -36,6 +36,32 @@ LOOKS = {
     'd2_roble':      dict(tipo='monsters', tok='XW', arma='HTH', capas='', anims={'Stand': 'NU', 'Death': 'DT'}),
     'd2_corazon':    dict(tipo='monsters', tok='X3', arma='HTH', capas='', anims={'Stand': 'NU', 'Death': 'DT'}),
     'd2_hidra':      dict(tipo='monsters', tok='HX', arma='HTH', capas='', anims={'Stand': 'NU', 'Attack - 1': 'A1', 'Death': 'DT'}),
+    # (0.14) enemigos y jefes de Santuario, actos I y II
+    'd2_zombi':       dict(tipo='monsters', tok='ZM', arma='HTH', capas='', anims=MON(**{'Attack - 2': 'A2'})),
+    'd2_esqueleto':   dict(tipo='monsters', tok='SK', arma='1HS', capas='RH=AXE,SH=BUC', anims=MON()),
+    'd2_esq_arquero': dict(tipo='monsters', tok='SK', arma='BOW', capas='', anims=MON()),
+    'd2_caido':       dict(tipo='monsters', tok='FA', arma='HTH', capas='', anims=MON(**{'Attack - 2': 'A2'})),
+    'd2_chaman':      dict(tipo='monsters', tok='FS', arma='HTH', capas='', anims=MON(**{'Attack - 2': 'A2'})),
+    'd2_fantasma':    dict(tipo='monsters', tok='WR', arma='HTH', capas='', anims=MON(**{'Spell': 'SC'})),
+    'd2_acechador':   dict(tipo='monsters', tok='CR', arma='1HS', capas='', anims=MON()),
+    'd2_cuervo_sangre': dict(tipo='monsters', tok='CR', arma='BOW', capas='', anims=MON(**{'Walk': 'RN'})),
+    'd2_murcielago':  dict(tipo='monsters', tok='BT', arma='HTH', capas='', anims=MON()),
+    'd2_andariel':    dict(tipo='monsters', tok='AN', arma='HTH', capas='', anims=MON(**{'Spell': 'SC'})),
+    'd2_espinoso':    dict(tipo='monsters', tok='SI', arma='HTH', capas='', anims=MON(**{'Attack - 2': 'A2'}), pal='act2'),
+    'd2_momia':       dict(tipo='monsters', tok='MM', arma='HTH', capas='', anims=MON(), pal='act2'),
+    'd2_desenvolvedor': dict(tipo='monsters', tok='GY', arma='HTH', capas='', anims=MON(), pal='act2'),
+    'd2_radament':    dict(tipo='monsters', tok='RD', arma='HTH', capas='', anims=MON(**{'Spell': 'SC'}), pal='act2'),
+    'd2_vibora':      dict(tipo='monsters', tok='SD', arma='HTH', capas='', anims=MON(**{'Attack - 2': 'A2'}), pal='act2'),
+    'd2_escarabajo':  dict(tipo='monsters', tok='SC', arma='HTH', capas='', anims=MON(), pal='act2'),
+    'd2_saltador':    dict(tipo='monsters', tok='SL', arma='HTH', capas='', anims=MON(), pal='act2'),
+    'd2_duriel':      dict(tipo='monsters', tok='DU', arma='HTH', capas='', anims=MON(**{'Attack - 2': 'A2'}), pal='act2'),
+    # (0.14) personajes de las misiones (solo de pie, para el panel de diálogo)
+    'd2_kashya': dict(tipo='monsters', tok='RC', arma='HTH', capas='', anims={'Stand': 'NU'}),
+    'd2_akara':  dict(tipo='monsters', tok='PS', arma='HTH', capas='', anims={'Stand': 'NU'}),
+    'd2_cain':   dict(tipo='monsters', tok='DC', arma='HTH', capas='', anims={'Stand': 'NU'}),
+    'd2_atma':   dict(tipo='monsters', tok='AS', arma='HTH', capas='', anims={'Stand': 'NU'}, pal='act2'),
+    'd2_jerhyn': dict(tipo='monsters', tok='JE', arma='HTH', capas='', anims={'Stand': 'NU'}, pal='act2'),
+    'd2_tyrael': dict(tipo='monsters', tok='TY', arma='HTH', capas='', anims={'Stand': 'NU'}, pal='act2'),
     'd2_centinela':  dict(tipo='monsters', tok='LG', arma='HTH', capas='', anims={'Stand': 'NU', 'Attack - 1': 'S1', 'Death': 'DT'}),
     'd2_estela':     dict(tipo='monsters', tok='E9', arma='HTH', capas='', anims={'Stand': 'NU', 'Attack - 1': 'A1', 'Death': 'DT'}),
 }
@@ -53,14 +79,19 @@ for look, L in LOOKS.items():
         arma, capas = L['arma'], L['capas']
         if isinstance(modo, tuple): modo, arma, capas = (modo + (capas,))[:3]
         tmp = '/tmp/_d2.png'
-        r = subprocess.run([BIN, '-raiz', RAIZ, '-tipo', L['tipo'], '-tok', L['tok'], '-modo', modo, '-arma', arma, '-capas', capas, '-pal', 'act1', '-dirs', '8', '-sal', tmp], capture_output=True, text=True)
+        r = subprocess.run([BIN, '-raiz', RAIZ, '-tipo', L['tipo'], '-tok', L['tok'], '-modo', modo, '-arma', arma, '-capas', capas, '-pal', L.get('pal', 'act1'), '-dirs', '8', '-sal', tmp], capture_output=True, text=True)
         if r.returncode:
             print('  ', look, nombre, 'NO:', r.stderr.strip()[:120]); continue
         j = json.loads(r.stdout.strip().splitlines()[-1])
         f = 'a%d.webp' % i
-        Image.open(tmp).save(os.path.join(d, f), 'WEBP', lossless=True, quality=100, method=4)
+        im = Image.open(tmp); n = j['n']
+        if im.width > 16383:   # demasiados fotogramas para un WebP: uno de cada k (misma duración)
+            k = -(-im.width // 16383); sel = list(range(0, n, k)); im2 = Image.new(im.mode, (len(sel) * j['w'], im.height))
+            for c, q in enumerate(sel): im2.paste(im.crop((q * j['w'], 0, (q + 1) * j['w'], im.height)), (c * j['w'], 0))
+            im, n = im2, len(sel)
+        im.save(os.path.join(d, f), 'WEBP', lossless=True, quality=100, method=4)
         fps = 25 * (j['vel'] / 256 if j['vel'] else 1)
-        m['anims'][nombre] = {'f': f, 'w': j['w'], 'h': j['h'], 'ox': j['ox'], 'oy': j['oy'], 'n': j['n'], 'dur': round(j['n'] / fps * 1000)}
+        m['anims'][nombre] = {'f': f, 'w': j['w'], 'h': j['h'], 'ox': j['ox'], 'oy': j['oy'], 'n': n, 'dur': round(j['n'] / fps * 1000)}
         if r.stderr.strip(): print('  ', look, nombre, r.stderr.strip().replace('\n', ' | ')[:160])
     META[look] = m
     print(look, list(m['anims']))

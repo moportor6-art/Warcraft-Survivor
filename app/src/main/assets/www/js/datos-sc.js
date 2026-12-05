@@ -9,7 +9,7 @@
 const FRANQ = {
   warcraft:  { n: 'Warcraft',  sub: 'Azeroth', moneda: 'oro', icoMoneda: '🪙', nMoneda: 'oro', c: '#e0b040', altar: 'Altar de los Ancestros' },
   starcraft: { n: 'StarCraft', sub: 'Sector Koprulu', moneda: 'min', icoMoneda: '💎', nMoneda: 'minerales', c: '#4ac0ff', altar: 'Bahía de Ingeniería' },
-  diablo:    { n: 'Diablo',    sub: 'Santuario', moneda: 'oroD', icoMoneda: '🟡', nMoneda: 'oro de Tristram', c: '#d04030', altar: 'Herrería de Griswold', proximamente: true },
+  diablo:    { n: 'Diablo',    sub: 'Santuario', moneda: 'oroD', icoMoneda: '🟡', nMoneda: 'oro de Tristán', c: '#d04030', altar: 'Herrería de Griswold', proximamente: true },
 };
 
 Object.assign(RAZAS, {

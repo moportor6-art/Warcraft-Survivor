@@ -179,7 +179,7 @@ async function main() {
   // Fase 3: rejilla proyectada y objetos de cada mapa, íconos, efectos, proyectiles y órbitas originales
   const f3 = await page.evaluate(async () => {
     const out = [];
-    for (const m of MAPAS) { const M = MAPAS_META[m.id]; if (!M || !M.proyectada) out.push(m.id + ': rejilla sin proyectar'); if (!M || !M.objetos || !M.objetos.pos.length) out.push(m.id + ': sin objetos'); }
+    for (const m of MAPAS) { const M = MAPAS_META[m.id]; if (!M || !M.proyectada) out.push(m.id + ': rejilla sin proyectar'); if (!M || (!M.d2 && (!M.objetos || !M.objetos.pos.length))) out.push(m.id + ': sin objetos'); }   // Diablo II: paredes horneadas en el suelo
     for (const t of [FX_MISIL, FX_AREA, FX_NOVA, FX_ORBITA]) for (const v of Object.values(t)) { const id = Array.isArray(v) ? v[0] : v; if (!SPRITES_META[id]) out.push('sin sprite ' + id); }
     for (const k of Object.keys(H)) if (!ICONOS.hab[k]) out.push('sin ícono ' + k);
     for (const f of [ICO.archivo('hab', 'ventisca'), ICO.archivo('obj', 'botas'), 'assets/ui/borde_menu.png', 'assets/fuentes/FRIZQT__.TTF']) if (!(await fetch(f)).ok) out.push('falta ' + f);
@@ -357,6 +357,37 @@ async function main() {
     return out;
   });
   if (d2r.length) fail.push('Diablo II: ' + d2r.slice(0, 12).join(' · '));
+  // 0.14: Santuario, actos I y II — mapas originales, monstruos, jefes, diálogo de misión y clases por misión
+  const san = await page.evaluate(async () => {
+    const out = [];
+    document.querySelectorAll('.pantalla.modal').forEach(m => (m.style.display = 'none'));
+    if (FRANQ.diablo.proximamente) out.push('Diablo sigue en «próximamente»');
+    const guarda = JSON.stringify(PERFIL.pjs); PERFIL.pjs = {};
+    if (pjDesbloqueado('d2_amazona') || !pjDesbloqueado('d2_hechicera') || !pjDesbloqueado('d2_barbaro')) out.push('bloqueo de clases mal');
+    PERFIL.d2vistos = { video_d2intro: 1, video_act02start: 1 };
+    for (const m of MAPAS.filter(m => m.fq === 'diablo')) {
+      if (!MAPAS_META[m.id]) { out.push('sin mapa ' + m.id); continue; }
+      for (const [, l] of m.oleadas) for (const t of l) if (!EN[t] || !SPRITES_META[EN[t].look]) out.push(m.id + ': falta ' + t);
+      for (const [, j] of m.jefes) if (!JEFES[j] || !SPRITES_META[JEFES[j].look]) out.push(m.id + ': falta jefe ' + j);
+      if (!D2_DIALOGOS[m.id + '_ini'] || !D2_DIALOGOS[m.id + '_fin']) out.push(m.id + ': sin diálogos');
+      nuevaPartida('d2_hechicera', MAPAS.indexOf(m), 'normal'); UI.pantalla(null); G.p.vida = G.p.vidaMax = 99999; G.p.xpSig = 1e9;
+      await new Promise(r => setTimeout(r, 900));
+      if (!MAPA.activo || !MAPA.d2) out.push(m.id + ': el mapa no se carga');
+      if (G.modal !== 'd2dlg') out.push(m.id + ': no sale el diálogo de entrada');
+      document.getElementById('d2dlg-saltar').click();
+      if (G.pausa) out.push(m.id + ': el diálogo no se cierra');
+      for (let i = 0; i < 6; i++) generarEnemigo();
+      const e = generarJefe(m.jefes[2][1]); e.vida = 1; golpear(e, 10, { crit: false });
+      await new Promise(r => setTimeout(r, 1700));
+      if (G.modal !== 'd2dlg') out.push(m.id + ': no sale el diálogo al vencer al jefe');
+      document.getElementById('d2dlg-saltar').click();
+      if (m.id === 'cementerio' && !PERFIL.pjs.d2_amazona) out.push('vencer a Cuervo Sangriento no desbloquea a la Amazona');
+    }
+    PERFIL.pjs = JSON.parse(guarda);
+    UI.menu();
+    return out;
+  });
+  if (san.length) fail.push('Santuario: ' + san.slice(0, 12).join(' · '));
   await sleep(600);
   await shot('7-jefe');
   // el jefe final termina la partida con victoria

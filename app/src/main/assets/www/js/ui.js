@@ -13,7 +13,7 @@ const UI = (() => {
   function tema(fq) {   // estilo de la interfaz según la franquicia
     for (const k of Object.keys(FRANQ)) document.body.classList.toggle('fq-' + k, k === (fq || fqAct()));
   }
-  const LOGO = { warcraft: ['WARCRAFT', 'SURVIVOR', 'Los héroes de Azeroth contra hordas sin fin.'], starcraft: ['STARCRAFT', 'SURVIVOR', 'Terran, Zerg y Protoss contra el Enjambre.'], diablo: ['DIABLO', 'SURVIVOR', 'Próximamente.'] };
+  const LOGO = { warcraft: ['WARCRAFT', 'SURVIVOR', 'Los héroes de Azeroth contra hordas sin fin.'], starcraft: ['STARCRAFT', 'SURVIVOR', 'Terran, Zerg y Protoss contra el Enjambre.'], diablo: ['DIABLO', 'SURVIVOR', 'Los héroes de Santuario contra los Males Menores.'] };
   // Retrato animado de StarCraft (los .smk del juego) en un canvas; si no hay, el sprite
   const animRet = new Map();
   function retratoGrande(canvas, look) {
@@ -34,7 +34,7 @@ const UI = (() => {
     im.onload = pinta;
     animRet.set(canvas, setInterval(() => { if (canvas.offsetParent) pinta(); }, 100));
   }
-  function ultimoPj(fq) { const u = (PERFIL.ultimoPjFq || {})[fq]; if (u && PJ[u]) return u; const l = Object.keys(PJ).filter(k => fqDe(k) === fq); return fq === 'warcraft' && PJ[PERFIL.ultimoPj] && fqDe(PERFIL.ultimoPj) === 'warcraft' ? PERFIL.ultimoPj : l[0]; }
+  function ultimoPj(fq) { const u = (PERFIL.ultimoPjFq || {})[fq]; if (u && PJ[u]) return u; const l = Object.keys(PJ).filter(k => fqDe(k) === fq); return fq === 'warcraft' && PJ[PERFIL.ultimoPj] && fqDe(PERFIL.ultimoPj) === 'warcraft' ? PERFIL.ultimoPj : (l.find(pjDesbloqueado) || l[0]); }
 
   function pantalla(id) {
     for (const p of document.querySelectorAll('.pantalla')) p.style.display = 'none';
@@ -60,7 +60,7 @@ const UI = (() => {
     $('menu-oro').textContent = mon();
     const pj = ultimoPj(fq);
     const lg = LOGO[fq]; $('menu-logo').innerHTML = lg[0] + '<span>' + lg[1] + '</span>'; $('menu-lema').textContent = lg[2];
-    $('btn-altar').querySelector('span').textContent = fq === 'starcraft' ? 'Bahía' : 'Altar';
+    $('btn-altar').querySelector('span').textContent = fq === 'starcraft' ? 'Bahía' : fq === 'diablo' ? 'Herrería' : 'Altar';
     const mf = $('menu-fq'); mf.innerHTML = '';
     for (const [id, f] of Object.entries(FRANQ)) {
       const b = document.createElement('button'); b.className = 'fq-btn' + (id === fq ? ' sel' : '') + (f.proximamente ? ' bloq' : '');
@@ -73,7 +73,7 @@ const UI = (() => {
     const delFq = MAPAS.filter(m => m.fq === fq);
     $('menu-pie').textContent = `Partidas: ${PERFIL.partidas} · Enemigos derrotados: ${PERFIL.matados} · Mapas ganados (${FRANQ[fq].n}): ${delFq.filter(m => PERFIL.ganados[m.id]).length}/${delFq.length}`;
     $('m-sfx').textContent = AJ.sfx ? '🔊' : '🔇'; $('m-mus').style.opacity = AJ.musica ? 1 : 0.4;
-    AUDIO.musicaInicia(fq === 'starcraft' ? 'menu_sc' : 'menu');
+    AUDIO.musicaInicia(fq === 'starcraft' ? 'menu_sc' : fq === 'diablo' ? 'menu_d2' : 'menu');
   }
 
   // ─── Preparar ───
@@ -203,7 +203,7 @@ const UI = (() => {
     if (!ok && d.vence) {
       const m = MAPAS.find(m => m.jefes.some(j => j[1] === d.vence) || (m.jefeExtra && m.jefeExtra[1] === d.vence));
       const extra = m && m.jefeExtra && m.jefeExtra[1] === d.vence;
-      $('prep-info').querySelector('.kit').insertAdjacentHTML('afterbegin', `<div class="nota">🔒 Vence a ${JEFES[d.vence].n} ${m ? 'en ' + m.n : ''}${extra ? ' (sigue luchando tras ganar, o en Infinito: llega al minuto ' + m.jefeExtra[0] + ')' : ''} para desbloquearlo.</div>`);
+      $('prep-info').querySelector('.kit').insertAdjacentHTML('afterbegin', `<div class="nota">🔒 Vence a ${JEFES[d.vence].n} ${m ? 'en ' + m.n : '(Actos III–V, llegan en la 0.15)'}${extra ? ' (sigue luchando tras ganar, o en Infinito: llega al minuto ' + m.jefeExtra[0] + ')' : ''} para desbloquearlo.</div>`);
       b.textContent = 'Bloqueado'; b.disabled = true; return;
     }
     b.textContent = ok ? '¡A la batalla!' : `Desbloquear (${icoM(fqDe(id))} ${d.precio})`;
@@ -381,6 +381,12 @@ const UI = (() => {
       <p>Algunos héroes tienen <b>destino</b>: al nivel 10 eliges su camino (Arthas: la Luz o Frostmourne; Grom: beber o no la sangre de Mannoroth; Illidan: el Cráneo de Gul'dan; Kael'thas: la magia vil; Medivh: el Profeta o Sargeras). Otros evolucionan solos (Kel'Thuzad, Sylvanas). Cada destino llega con su <b>cinemática</b> y los diálogos originales en español (toca la pantalla para pasar de frase; se pueden saltar o apagar en Opciones).</p>
       <p>Al ganar un mapa puedes <b>seguir luchando</b>: los enemigos se vuelven más duros y al minuto 30 llega un jefe secreto…</p>
       <p>Los élites (brillo dorado) y los jefes sueltan cofres. Cada mapa dura 15 minutos y termina con un jefe; ganarlo abre el siguiente, más difícil. El oro sirve para desbloquear héroes y comprar mejoras en el Altar.</p>
+      <h3>Versión 0.14 · Santuario: actos I y II</h3>
+      <p><b>Diablo ya se juega:</b> en el menú eliges Diablo y entras en Santuario, con la moneda propia (oro de Tristán) y la Herrería.</p>
+      <p><b>5 mapas sacados de los originales de Diablo II</b> (mismas piezas y paredes): el Cementerio (Cuervo Sangriento), la Torre Olvidada (la Condesa), las Catacumbas (Andariel), las Alcantarillas de Lut Gholein (Radament) y la Tumba de Tal Rasha (Duriel). Cada uno con sus monstruos reales (muertos hambrientos, caídos y sus chamanes, esqueletos, fantasmas, acechadoras, murciélagos, demonios espinosos, momias, desenvolvedores, víboras, escarabajos y saltadores) y dos jefes únicos antes del final.</p>
+      <p><b>Música y sonidos originales:</b> cada zona con su tema del juego, música de jefe (la de Andariel, la de la cámara de Duriel…), muertes de los monstruos y las burlas de los jefes en español.</p>
+      <p><b>Misiones con voz en español:</b> Kashya, el tomo mohoso, Akara, Deckard Caín, Atma, Jerhyn y Tyrael te cuentan la misión al entrar y al vencer al jefe (la primera vez), con el texto original. Además, los vídeos de los actos I y II.</p>
+      <p><b>Clases por misión:</b> la Hechicera y el Bárbaro son libres. Vence a Cuervo Sangriento para la Amazona y a Radament para el Nigromante. La Asesina, el Paladín y el Druida llegan con los actos III–V (0.15).</p>
       <h3>Versión 0.13.3 · HUD de Diablo II, editor de HUD y Auto aprender</h3>
       <p><b>Panel de Diablo II fiel al original:</b> el ángel, las piezas centrales y el demonio en sus proporciones reales (sin estirar), con cada cosa en su sitio: los globos, la experiencia en la barra fina, las pasivas en la caja alargada, el cinturón en sus 4 huecos, el minipanel en su ventana y los botones de nivel sobre el panel (atributos a la izquierda, habilidades a la derecha). Las 6 activas van en una fila encima. Una sola barra de experiencia.</p>
       <p><b>Editor de HUD</b> (Pausa → Editar HUD): mueve, cambia el tamaño y la opacidad de cada parte del HUD en las tres franquicias (panel, habilidades, reloj, misiones, contadores, barra del jefe, botones y joystick). Se guarda para siempre.</p>

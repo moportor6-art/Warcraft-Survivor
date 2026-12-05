@@ -687,7 +687,7 @@ function generarEnemigo(tipo, x, y, extra) {
   const infinito = G.t > DURACION ? 1 + (G.t - DURACION) / 240 : 1;
   const vida = d.vida * m * (1 + min * 0.1) * infinito;
   const e = { tipo: id, x, y, vida, vidaMax: vida, vel: d.vel * (0.92 + Math.random() * 0.16), dano: d.dano * (0.8 + 0.2 * m) * (1 + min * 0.03) * infinito, r: d.r, xp: d.xp, look: d.look, fr: Math.random() * 4, izq: false,
-    dispara: d.dispara, cdDisp: d.dispara ? rnd(1, d.dispara.cd) : 0, vuela: d.vuela, pesado: d.pesado, golpeT: 0, esc: 1, escS: d.escS, invisible: d.invisible };
+    dispara: d.dispara, cdDisp: d.dispara ? rnd(1, d.dispara.cd) : 0, vuela: d.vuela, pesado: d.pesado, golpeT: 0, esc: 1, escS: d.escS, invisible: d.invisible, filtro: d.filtro };
   if (extra) Object.assign(e, extra);
   G.en.push(e);
   return e;
@@ -704,12 +704,12 @@ function generarJefe(id) {
   if (MAPA.activo) { const q = MAPA.puntoAparicion(p.x, p.y, R) || [p.x + 40, p.y]; [bx, by] = q; }
   const ronda = (G.t > DURACION + 10 ? 1 + (G.t - DURACION) / 300 : 1) * (G.difM || 1);
   const e = generarEnemigo('kobold', bx, by, {
-    jefe: id, nombre: d.n, look: d.look, esc: d.tam, escS: d.tamS || 1.5, r: d.r, vida: d.vida * ronda, vidaMax: d.vida * ronda, vel: d.vel, dano: d.dano * ronda, xp: 60, pesado: true, pat: d.pat.filter(q => !(d.fijo && q === 'embestida')), patT: 3, final: d.final, invoca: d.invoca, dispara: null, oveja: !!d.oveja, def: d.def || 0, vuela: !!d.vuela, fijo: !!d.fijo, invisible: false,
+    jefe: id, nombre: d.n, look: d.look, esc: d.tam, escS: d.tamS || 1.5, r: d.r, vida: d.vida * ronda, vidaMax: d.vida * ronda, vel: d.vel, dano: d.dano * ronda, xp: 60, pesado: true, pat: d.pat.filter(q => !(d.fijo && q === 'embestida')), patT: 3, final: d.final, invoca: d.invoca, dispara: null, oveja: !!d.oveja, def: d.def || 0, vuela: !!d.vuela, fijo: !!d.fijo, invisible: false, filtro: d.filtro,
   });
   G.jefe = e;
   UI.anunciar(d.n, d.final ? '¡Jefe final!' : '¡Un jefe se acerca!');
   AUDIO.sfx('jefe');
-  AUDIO.musicaJefe(d.oveja ? 'oveja' : G.mapa.fq === 'starcraft' ? 'jefe_sc' : 'jefe');
+  AUDIO.musicaJefe(d.oveja ? 'oveja' : G.mapa.fq === 'starcraft' ? 'jefe_sc' : G.mapa.fq === 'diablo' ? (d.final && AUDIO_META.musica['jefe_' + G.mapa.id] ? 'jefe_' + G.mapa.id : 'jefe_d2') : 'jefe');
   AUDIO.precargar([d.look], []);
   setTimeout(() => AUDIO.voz(d.look, 'grito') || AUDIO.voz(d.look, 'que'), 600);
   return e;
@@ -1261,7 +1261,7 @@ function terminar(gano) {
   PERFIL.records[k] = r;
   guardarPerfil();
   AUDIO.musicaJefe(null);
-  AUDIO.musicaInicia((gano ? 'victoria' : 'derrota') + (G.mapa.fq === 'starcraft' ? '_sc_' + ({ zerg: 'z', protoss: 'p' }[PJ[G.p.pj].raza] || 't') : ''));   // StarCraft: tema de victoria/derrota de tu raza
+  AUDIO.musicaInicia((gano ? 'victoria' : 'derrota') + (G.mapa.fq === 'diablo' ? '_d2' : G.mapa.fq === 'starcraft' ? '_sc_' + ({ zerg: 'z', protoss: 'p' }[PJ[G.p.pj].raza] || 't') : ''));   // StarCraft: tema de victoria/derrota de tu raza
   if (!gano) AUDIO.muerte(G.p.look);
   UI.finPartida(gano, oro);
 }

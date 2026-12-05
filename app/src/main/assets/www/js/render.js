@@ -156,7 +156,7 @@ function dibujar() {
       if (spr) {
         if (e.invisible) x.globalAlpha = 0.35 + 0.15 * Math.sin(G.t * 3 + e.x);   // templario tétrico: casi invisible
         if (e.furia) { x.save(); x.filter = 'sepia(1) saturate(6) hue-rotate(-30deg)'; }
-        if (!ARTE.sprite(x, lookE, e.anim && !poli ? e.anim.tipo : e.stun > 0 && !poli ? 'stand' : 'walk', e.anim ? e.anim.t : G.t + (e.vidaMax % 3), e.ang ?? Math.PI / 2, e.x, e.y, escS, { vel: e.anim ? e.anim.vel : ritmoPaso(lookE, e.vel * (e.lento && e.lento.t > 0 ? 1 - e.lento.f : 1)), unaVez: !!e.anim, variante: e.anim ? e.anim.variante : 0, blanco: e.flash > 0 }))
+        if (!ARTE.sprite(x, lookE, e.anim && !poli ? e.anim.tipo : e.stun > 0 && !poli ? 'stand' : 'walk', e.anim ? e.anim.t : G.t + (e.vidaMax % 3), e.ang ?? Math.PI / 2, e.x, e.y, escS, { vel: e.anim ? e.anim.vel : ritmoPaso(lookE, e.vel * (e.lento && e.lento.t > 0 ? 1 - e.lento.f : 1)), unaVez: !!e.anim, variante: e.anim ? e.anim.variante : 0, blanco: e.flash > 0, filtro: e.furia ? null : e.filtro }))
           ARTE.dibujar(x, e.look, e.x, e.y, e.fr | 0, e.izq, esc, e.flash > 0);
         if (e.furia) x.restore();
         x.globalAlpha = 1;
