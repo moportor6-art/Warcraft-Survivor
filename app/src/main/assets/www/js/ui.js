@@ -4,6 +4,8 @@ const NATIVO = window.BRNative || null;   // puente de la APK (actualizador, FPS
 const $ = id => document.getElementById(id);
 const UI = (() => {
   let prepMapa = 0, prepModo = PERFIL.modo || 'normal', prepPj = PERFIL.ultimoPj || 'soldado', prepRaza = null, volverOpciones = 'menu';
+  // roster completo: cualquier personaje (Warcraft, StarCraft…) en cualquier mapa, con filtros por franquicia, tipo y raza
+  let prepFiltro = PERFIL.filtroFq || null, prepTipo = PERFIL.filtroTipo || 'todos';
   let anuncioT = null;
   const fqAct = () => FRANQ[PERFIL.fq] && !FRANQ[PERFIL.fq].proximamente ? PERFIL.fq : 'warcraft';
   const mon = fq => FRANQ[fq || fqAct()].icoMoneda + ' ' + moneda(fq || fqAct());
@@ -80,8 +82,10 @@ const UI = (() => {
     const um = (PERFIL.ultimoMapaFq || {})[fq] || (fq === 'warcraft' ? PERFIL.ultimoMapa : null);
     prepMapa = MAPAS.findIndex(m => m.id === um && m.fq === fq);
     if (prepMapa < 0 || !mapaDesbloqueado(prepMapa)) prepMapa = MAPAS.findIndex(m => m.fq === fq);
-    if (!PJ[prepPj] || (fqDe(prepPj) !== fq && !PERFIL.cruce)) prepPj = ultimoPj(fq);
-    if (!prepRaza || !RAZAS[prepRaza] || ((RAZAS[prepRaza].fq || 'warcraft') !== fq && !PERFIL.cruce)) prepRaza = PJ[prepPj].raza;
+    if (!PJ[prepPj]) prepPj = ultimoPj(fq);
+    if (!prepFiltro || (prepFiltro !== 'todos' && (!FRANQ[prepFiltro] || FRANQ[prepFiltro].proximamente))) prepFiltro = fq;
+    if (prepRaza !== 'todas' && (!prepRaza || !RAZAS[prepRaza])) prepRaza = PJ[prepPj].raza;
+    if (prepRaza !== 'todas' && prepFiltro !== 'todos' && (RAZAS[prepRaza].fq || 'warcraft') !== prepFiltro) prepRaza = 'todas';
     pintarPreparar();
   }
   function pintarPreparar() {
@@ -109,20 +113,33 @@ const UI = (() => {
       b.innerHTML = `<b>${x.n}</b> <small>${x.d}</small>`; b.onclick = () => { PERFIL.dif = id; guardarPerfil(); AUDIO.sfx('clic'); pintarPreparar(); };
       df.appendChild(b);
     }
-    // cruce de franquicias: personajes de cualquier franquicia en este mapa
-    const cr = $('prep-cruce'); cr.className = 'modo' + (PERFIL.cruce ? ' sel' : '');
-    cr.innerHTML = `<b>${PERFIL.cruce ? '✔' : '✖'} Cruce de franquicias</b> <small>${PERFIL.cruce ? 'personajes de Warcraft y StarCraft en cualquier mapa' : 'solo personajes de ' + FRANQ[fq].n}</small>`;
-    cr.onclick = () => { PERFIL.cruce = !PERFIL.cruce; guardarPerfil(); AUDIO.sfx('clic'); if (!PERFIL.cruce && fqDe(prepPj) !== fq) { prepPj = ultimoPj(fq); prepRaza = PJ[prepPj].raza; } pintarPreparar(); };
+    // roster completo con filtros: cualquier personaje vale en cualquier mapa (los de Warcraft en StarCraft y al revés)
+    const pasaFq = id => prepFiltro === 'todos' || fqDe(id) === prepFiltro;
+    const tipoOk = (id, d, t) => t === 'todos' || (t === 'heroe' ? d.tipo === 'heroe' : t === 'unidad' ? d.tipo === 'unidad' : pjDesbloqueado(id));
+    const pasaTipo = (id, d) => tipoOk(id, d, prepTipo);
+    const cuantos = f => Object.entries(PJ).filter(([id, d]) => f(id, d)).length;
+    const pestana = (cont, sel, html, fn, extra) => { const b = document.createElement('button'); b.className = 'pestana' + (sel ? ' sel' : '') + (extra || ''); b.innerHTML = html; b.onclick = fn; cont.appendChild(b); return b; };
+    const fqs = $('prep-fqs'); fqs.innerHTML = '';
+    pestana(fqs, prepFiltro === 'todos', `Todos<small>${cuantos(() => true)}</small>`, () => { prepFiltro = 'todos'; PERFIL.filtroFq = 'todos'; prepRaza = 'todas'; AUDIO.sfx('clic'); pintarPreparar(); });
+    for (const [id, f] of Object.entries(FRANQ)) {
+      if (f.proximamente) { pestana(fqs, false, `${f.n}<small>pronto</small>`, () => anunciar(f.n, 'Llega en una próxima versión'), ' bloq'); continue; }
+      pestana(fqs, prepFiltro === id, `${f.n}<small>${cuantos(k => fqDe(k) === id)}</small>`, () => { prepFiltro = id; PERFIL.filtroFq = id; prepRaza = 'todas'; AUDIO.sfx('clic'); pintarPreparar(); });
+    }
+    const tp = $('prep-tipos'); tp.innerHTML = '';
+    for (const [id, n] of [['todos', 'Todos'], ['unidad', 'Unidades'], ['heroe', 'Héroes'], ['libres', 'Desbloqueados']])
+      pestana(tp, prepTipo === id, `${n}<small>${cuantos((k, d) => pasaFq(k) && tipoOk(k, d, id))}</small>`, () => { prepTipo = id; PERFIL.filtroTipo = id; AUDIO.sfx('clic'); pintarPreparar(); });
     const rz = $('prep-razas'); rz.innerHTML = '';
+    pestana(rz, prepRaza === 'todas', 'Todas', () => { prepRaza = 'todas'; AUDIO.sfx('clic'); pintarPreparar(); });
     for (const [id, r] of Object.entries(RAZAS)) {
-      if ((r.fq || 'warcraft') !== fq && !PERFIL.cruce) continue;
-      const b = document.createElement('button'); b.className = 'pestana' + (prepRaza === id ? ' sel' : '');
-      b.style.color = r.c; b.textContent = r.n; b.onclick = () => { prepRaza = id; AUDIO.sfx('clic'); pintarPreparar(); };
-      rz.appendChild(b);
+      if (prepFiltro !== 'todos' && (r.fq || 'warcraft') !== prepFiltro) continue;
+      if (!Object.entries(PJ).some(([k, d]) => d.raza === id && pasaTipo(k, d))) continue;
+      const b = pestana(rz, prepRaza === id, r.n + (prepFiltro === 'todos' ? `<small>${FRANQ[r.fq || 'warcraft'].n}</small>` : ''), () => { prepRaza = id; AUDIO.sfx('clic'); pintarPreparar(); });
+      b.style.color = r.c;
     }
     const pj = $('prep-pjs'); pj.innerHTML = '';
     for (const [id, d] of Object.entries(PJ)) {
-      if (d.raza !== prepRaza) continue;
+      if (!pasaFq(id) || !pasaTipo(id, d)) continue;
+      if (prepRaza !== 'todas' && d.raza !== prepRaza) continue;
       const ok = pjDesbloqueado(id);
       const b = document.createElement('button');
       b.className = 'pj' + (id === prepPj ? ' sel' : '') + (ok ? '' : ' bloq');
@@ -337,6 +354,8 @@ const UI = (() => {
       <p>Algunos héroes tienen <b>destino</b>: al nivel 10 eliges su camino (Arthas: la Luz o Frostmourne; Grom: beber o no la sangre de Mannoroth; Illidan: el Cráneo de Gul'dan; Kael'thas: la magia vil; Medivh: el Profeta o Sargeras). Otros evolucionan solos (Kel'Thuzad, Sylvanas). Cada destino llega con su <b>cinemática</b> y los diálogos originales en español (toca la pantalla para pasar de frase; se pueden saltar o apagar en Opciones).</p>
       <p>Al ganar un mapa puedes <b>seguir luchando</b>: los enemigos se vuelven más duros y al minuto 30 llega un jefe secreto…</p>
       <p>Los élites (brillo dorado) y los jefes sueltan cofres. Cada mapa dura 15 minutos y termina con un jefe; ganarlo abre el siguiente, más difícil. El oro sirve para desbloquear héroes y comprar mejoras en el Altar.</p>
+      <h3>Versión 0.8.1 · Roster completo</h3>
+      <p>En Preparar están todos los personajes de todas las franquicias a la vez, con filtros (Todos, Warcraft, StarCraft · Unidades, Héroes, Desbloqueados · raza). Cualquiera juega en cualquier mapa: los de Warcraft III en StarCraft y al revés, sin tener que activar nada.</p>
       <h3>Versión 0.8 · El mundo de Warcraft III cobra vida</h3>
       <p>Las criaturas que los mapas originales traían colocadas ya no son decorado: los <b>campamentos</b> (centauros, trols, gnolls, ogros, dragones…) duermen en su sitio (zzz) hasta que te acercas o les pegas, y si huyes vuelven a casa. Cada campamento limpio suelta oro y, si es grande, un cofre. Los <b>héroes enemigos</b> del mapa (Jaina, Antonidas, los Señores del Terror, Kel'Thuzad…) defienden su base.</p>
       <p>Los <b>edificios enemigos</b> se pueden destruir: las torres te disparan y los cuarteles y guaridas sacan tropas mientras estés cerca. Al caer desaparecen del mapa y dejan paso.</p>

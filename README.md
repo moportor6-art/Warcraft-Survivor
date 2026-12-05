@@ -4,7 +4,7 @@ Survivor tipo Vampire Survivors con los héroes de Warcraft III y de StarCraft: 
 
 ## Franquicias
 - **Warcraft** (oro) y **StarCraft** (minerales), cada una con su interfaz, mapas y desbloqueos; **Diablo** en camino (necesita `DIABDAT.MPQ`).
-- **Cruce de franquicias** (en Preparar): cualquier personaje en cualquier mapa.
+- **Roster completo** en Preparar, con filtros por franquicia, tipo y raza: cualquier personaje en cualquier mapa.
 - **StarCraft**: 18 unidades y 14 héroes (7 se desbloquean venciéndolos) con sprites (9 direcciones), voces en español, íconos y retratos animados
   originales; destinos con cinemática (Raynor, Kerrigan, Fénix, Tassadar, Stukov, Duran); 9 mapas de misión de la campaña con objetivos
   (destruir, proteger, escapar, recolectar, escoltar, matar a la Supermente) y 27 jefes.
