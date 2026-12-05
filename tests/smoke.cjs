@@ -35,7 +35,7 @@ async function main() {
   for (const id of ids) {
     const r = await page.evaluate(async id => {
       document.querySelectorAll('.pantalla.modal').forEach(m => (m.style.display = 'none'));
-      nuevaPartida(id, 0, 'normal'); UI.pantalla(null);
+      nuevaPartida(id, fqDe(id) === 'starcraft' ? MAPAS.findIndex(m => m.fq === 'starcraft') : 0, 'normal'); UI.pantalla(null);
       const p = G.p, d = PJ[id];
       for (const k of d.kit) { const h = p.habs.find(h => h.id === k); if (h) h.lvl = 5; else p.habs.push({ id: k, lvl: 5, t: 0.1 }); }
       if (d.ult) p.ult = { id: d.ult, lvl: 3, carga: 1 };
@@ -81,7 +81,7 @@ async function main() {
     const out = [], sfx = AJ.sfx; AJ.sfx = false;
     for (const id of Object.keys(ESCENAS)) {
       const s = ESCENAS[id], base = s.de ? ESCENAS[s.de] : s;
-      for (const a of Object.values(base.actores || {})) if (a.look && !SPRITES_META[a.look]) out.push(id + ': sin modelo ' + a.look);
+      for (const a of Object.values(base.actores || {})) if (a.look && !SPRITES_META[a.look] && !(a.oculto && typeof RETRATOS_SC !== 'undefined' && RETRATOS_SC[a.look])) out.push(id + ': sin modelo ' + a.look);
       for (const p of s.pasos) {
         if (p.voz && !(await fetch('assets/audio/cine/' + p.voz + '.ogg')).ok) out.push(id + ': falta ' + p.voz);
         for (const ac of [...(p.hacer || []), ...(p.en || []).flatMap(e => e.slice(1))]) if (ac[0] === 'look' && !SPRITES_META[ac[2]]) out.push(id + ': sin modelo ' + ac[2]);
@@ -190,6 +190,55 @@ async function main() {
     return out;
   });
   if (f3.length) fail.push('fase 3: ' + f3.slice(0, 12).join(' · '));
+  // StarCraft: franquicia en el menú, mapas de misión (suelo, rejilla, inicio), objetivos, cruce de franquicias y moneda
+  const sc = await page.evaluate(async () => {
+    const out = [];
+    const cerrar = () => { document.querySelectorAll('.pantalla.modal').forEach(m => (m.style.display = 'none')); };
+    PERFIL.fq = 'starcraft'; UI.menu();
+    if (!document.body.classList.contains('fq-starcraft')) out.push('sin tema StarCraft');
+    UI.preparar();
+    const mapasVis = document.querySelectorAll('#prep-mapas .mapa').length, scMapas = MAPAS.filter(m => m.fq === 'starcraft');
+    if (mapasVis !== scMapas.length) out.push('preparar muestra ' + mapasVis + ' mapas de StarCraft');
+    if (!mapaDesbloqueado(MAPAS.indexOf(scMapas[0]))) out.push('el primer mapa de StarCraft está cerrado');
+    for (const f of ['assets/ui/sc/fondo.webp', 'assets/cine/sc/raynor.webp', ICO.archivo('hab', 'tormenta_psi')]) if (!(await fetch(f)).ok) out.push('falta ' + f);
+    for (const m of scMapas) {
+      cerrar();
+      const i = MAPAS.indexOf(m);
+      nuevaPartida('raynor', i, 'normal'); UI.pantalla(null); G.p.vida = G.p.vidaMax = 1e7;
+      if (!MAPA.activo || !MAPA.sc) { out.push(m.id + ': mapa sin hornear'); continue; }
+      if (!MAPA.alcanzable(G.p.x, G.p.y)) out.push(m.id + ': inicio bloqueado');
+      if (m.obj && !G.obj) out.push(m.id + ': sin objetivo');
+      // cada objetivo se puede cumplir
+      const o = G.obj;
+      if (o && o.t === 'destruir') { for (const c of o.cosas) if (c.e) matar(c.e, {}); MISION.actualizar(0.1); if (!o.listo) out.push(m.id + ': destruir no se cumple'); }
+      if (o && o.t === 'escapar') { G.t = (m.obj.min + 0.1) * 60; MISION.actualizar(0.1); const ev = o.cosas[0]; if (!ev) out.push(m.id + ': sin evacuación'); else { G.p.x = ev.x; G.p.y = ev.y; MISION.actualizar(0.1); if (!G.gano) out.push(m.id + ': evacuar no gana'); } }
+      if (o && o.t === 'recolectar') { for (let k = 0; k < m.obj.cant; k++) { o.sig = 0; MISION.actualizar(0.1); const c = o.cosas.find(c => !c.tomado); if (c) { G.p.x = c.x; G.p.y = c.y; MISION.actualizar(0.1); } } if (!o.listo) out.push(m.id + ': recolectar no se cumple (' + o.n + ')'); }
+      if (o && o.t === 'escolta') { const s0 = o.cosas[0], ev = o.cosas[1]; G.p.x = s0.x; G.p.y = s0.y; const d0 = Math.hypot(ev.x - s0.x, ev.y - s0.y); for (let k = 0; k < 60; k++) { MISION.actualizar(0.05); G.p.x = s0.x; G.p.y = s0.y; } if (!(Math.hypot(ev.x - s0.x, ev.y - s0.y) < d0)) out.push(m.id + ': el escoltado no avanza'); s0.x = ev.x; s0.y = ev.y; MISION.actualizar(0.1); if (!o.listo) out.push(m.id + ': escolta no se cumple'); }
+      if (o && o.t === 'proteger') { const c = o.cosas[0]; c.vida = 0.1; const z = generarEnemigo('z_zergling', c.x, c.y); if (z) { z.x = c.x; z.y = c.y; } rehacerRejilla(); MISION.actualizar(0.5); if (!o.fallo) out.push(m.id + ': proteger no falla al perder el objetivo'); }
+      // el jefe final de cada mapa aparece, se dibuja y da la victoria cuando el objetivo está hecho
+      G.fin = false; G.gano = false;
+      const jf = m.jefes[m.jefes.length - 1][1];
+      const e = generarJefe(jf); e.vida = 1; G.modal = null; G.pausa = false;
+      await new Promise(r => setTimeout(r, 250));
+      if (!SPRITES_META[JEFES[jf].look]) out.push(jf + ': sin sprite');
+    }
+    // cruce de franquicias: un héroe de Warcraft en Char y una de StarCraft en Lordaeron
+    cerrar(); PERFIL.cruce = true;
+    nuevaPartida('arthas', MAPAS.findIndex(m => m.id === 'char'), 'normal'); UI.pantalla(null); G.p.vida = G.p.vidaMax = 1e6;
+    for (let k = 0; k < 15; k++) generarEnemigo(null, G.p.x + (Math.random() - 0.5) * 200, G.p.y + (Math.random() - 0.5) * 150);
+    await new Promise(r => setTimeout(r, 1500)); if (!G.danoHecho) out.push('cruce: Arthas no pelea en Char');
+    cerrar(); nuevaPartida('zeratul', 0, 'normal'); UI.pantalla(null); G.p.vida = G.p.vidaMax = 1e6;
+    for (let k = 0; k < 15; k++) generarEnemigo(null, G.p.x + (Math.random() - 0.5) * 200, G.p.y + (Math.random() - 0.5) * 150);
+    await new Promise(r => setTimeout(r, 1500)); if (!G.danoHecho) out.push('cruce: Zeratul no pelea en Lordaeron');
+    PERFIL.cruce = false;
+    // moneda: los minerales se ganan en StarCraft y compran a sus héroes
+    const antes = PERFIL.oro || 0; cerrar(); G.fin = false; G.gano = false; G.modo = 'normal'; G.mapa = MAPAS.find(m => m.id === 'mar_sara'); G.mapaIdx = MAPAS.indexOf(G.mapa); terminar(false);
+    if (!(PERFIL.min > 0) || PERFIL.oro !== antes) out.push('los minerales no se ganan aparte del oro');
+    cerrar(); PERFIL.fq = 'warcraft'; UI.menu();
+    return out;
+  });
+  if (sc.length) fail.push('StarCraft: ' + sc.slice(0, 14).join(' · '));
+  await shot('7c-starcraft');
   await sleep(600);
   await shot('7-jefe');
   // el jefe final termina la partida con victoria

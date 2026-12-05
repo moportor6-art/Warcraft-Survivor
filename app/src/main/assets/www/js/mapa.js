@@ -6,7 +6,8 @@
 //  Coordenadas del juego: x = (wx - izquierda) · G ; y = (arriba - wy) · G · sen(56°)
 // ═══════════════════════════════════════════════════════════════════════════
 const MAPA = (() => {
-  const G = 0.275;                       // píxeles del juego por unidad de Warcraft III (igual que los sprites)
+  const G0 = 0.275;                      // píxeles del juego por unidad de Warcraft III (igual que los sprites)
+  let G = G0, SC = false;                // en los mapas de StarCraft: px del juego por px del mapa (sin perspectiva)
   const SINP = Math.sin(56 * Math.PI / 180);
   const META = typeof MAPAS_META !== 'undefined' ? MAPAS_META : {};
   let M = null, rej = null, gw = 0, gh = 0, cw = 1, ch = 1, ancho = 0, alto = 0, comp = null;
@@ -19,8 +20,10 @@ const MAPA = (() => {
     M = META[id] || null; idMapa = id;
     losetas.clear();
     if (!M) return false;
-    gw = M.gw; gh = M.gh; cw = 32 * G; ch = 32 * G * SINP;
-    ancho = M.ancho * G; alto = M.alto * G * SINP;
+    SC = !!M.sc; G = SC ? M.g : G0;
+    gw = M.gw; gh = M.gh;
+    if (SC) { cw = ch = M.cel * G; ancho = M.ancho * G; alto = M.alto * G; }
+    else { cw = 32 * G; ch = 32 * G * SINP; ancho = M.ancho * G; alto = M.alto * G * SINP; }
     const bin = atob(M.rejilla);
     rej = new Uint8Array(gw * gh);
     // fila 0 = arriba (la rejilla original empieza abajo)
@@ -33,7 +36,7 @@ const MAPA = (() => {
       const t = M.objetos.tipos, p = M.objetos.pos;
       for (let i = 0; i < p.length; i += 4) {
         const o = { obj: true, t: p[i], x: p[i + 1] * G, y: p[i + 2] * G, s: p[i + 3] || 1 };
-        const [w, h, ox, oy] = t[o.t], k = 0.5 * o.s;   // los recortes están a 0.55 px/unidad → 0.275 en el juego
+        const [w, h, ox, oy] = t[o.t], k = SC ? G * o.s : 0.5 * o.s;   // los recortes están a 0.55 px/unidad → 0.275 en el juego (StarCraft: 1 px = G)
         o.x0 = o.x - ox * k; o.y0 = o.y - oy * k; o.w = w * k; o.h = h * k;
         objs.push(o);
         const c = Math.floor(o.x / 256) + ',' + Math.floor(o.y / 256);
@@ -83,7 +86,7 @@ const MAPA = (() => {
   }
   function inicio() {
     if (!M) return [0, 0];
-    let x = (M.inicio[0] - M.left) * G, y = (M.top - M.inicio[1]) * G * SINP;
+    let x = SC ? M.inicio[0] * G : (M.inicio[0] - M.left) * G, y = SC ? M.inicio[1] * G : (M.top - M.inicio[1]) * G * SINP;
     if (!alcanzable(x, y) || !libre(x, y, 20)) {   // el punto de inicio del mapa no sirve: el claro más cercano al centro
       let mejor = null, md = 1e18;
       for (let cy = 4; cy < gh - 4; cy += 2) for (let cx = 4; cx < gw - 4; cx += 2) {
@@ -160,6 +163,7 @@ const MAPA = (() => {
     const i0 = Math.max(0, Math.floor(x0 / T)), i1 = Math.min(M.nx - 1, Math.floor((x0 + w) / T));
     const j0 = Math.max(0, Math.floor(y0 / T)), j1 = Math.min(M.ny - 1, Math.floor((y0 + h) / T));
     ctx.fillStyle = '#000'; ctx.fillRect(x0 - 2, y0 - 2, w + 4, h + 4);
+    if (SC) ctx.imageSmoothingEnabled = false;
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const k = i + '_' + j;
       let im = losetas.get(k);
@@ -167,6 +171,7 @@ const MAPA = (() => {
       im.uso = performance.now();
       if (im.complete && im.naturalWidth) ctx.drawImage(im, i * T, j * T, T + 0.6, T + 0.6);
     }
+    if (SC) ctx.imageSmoothingEnabled = true;
     // también precarga el anillo de alrededor y suelta lo que lleva mucho sin verse
     if (losetas.size > 40) {
       const ahora = performance.now();
@@ -187,9 +192,11 @@ const MAPA = (() => {
     let im = imgsObj.get(o.t);
     if (!im) { im = new Image(); im.decoding = 'async'; im.src = 'assets/mapas/' + idMapa + '/o' + o.t + '.webp'; imgsObj.set(o.t, im); }
     if (!im.complete || !im.naturalWidth) return;
+    if (SC) ctx.imageSmoothingEnabled = false;
     if (alfa != null && alfa < 1) { ctx.globalAlpha = alfa; ctx.drawImage(im, o.x0, o.y0, o.w, o.h); ctx.globalAlpha = 1; }
     else ctx.drawImage(im, o.x0, o.y0, o.w, o.h);
+    if (SC) ctx.imageSmoothingEnabled = true;
   }
   function limites() { return M ? [0, 0, ancho, alto] : null; }
-  return { objetos, dibujarObjeto, hay, cargar, bloqueado, alcanzable, libre, mover, inicio, puntoAparicion, actualizarFlujo, direccion, dibujarSuelo, limites, desatascar, get activo() { return !!M; }, G };
+  return { objetos, dibujarObjeto, hay, cargar, bloqueado, alcanzable, libre, mover, inicio, puntoAparicion, actualizarFlujo, direccion, dibujarSuelo, limites, desatascar, get activo() { return !!M; }, get sc() { return SC; }, get G() { return G; } };
 })();

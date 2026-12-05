@@ -11,4 +11,7 @@ const AJ = leer(CLAVE_AJ, {
 function guardarPerfil() { try { localStorage.setItem(CLAVE_PERFIL, JSON.stringify(PERFIL)); } catch (e) { /* lleno */ } }
 function guardarAjustes() { try { localStorage.setItem(CLAVE_AJ, JSON.stringify(AJ)); } catch (e) { /* lleno */ } }
 function pjDesbloqueado(id) { const p = PJ[id]; if (p.secreto || p.vence) return !!PERFIL.pjs[id]; return p.tipo === 'unidad' || !p.precio || !!PERFIL.pjs[id]; }
-function mapaDesbloqueado(i) { return i === 0 || !!PERFIL.ganados[MAPAS[i - 1].id] || !!PERFIL.mapas[MAPAS[i].id]; }
+function mapaDesbloqueado(i) { const a = mapaAnterior(i); return a < 0 || !!PERFIL.ganados[MAPAS[a].id] || !!PERFIL.mapas[MAPAS[i].id]; }
+// Moneda de cada franquicia: oro (Warcraft), minerales (StarCraft), oro de Tristram (Diablo)
+function moneda(fq) { const k = FRANQ[fq || 'warcraft'].moneda; return PERFIL[k] || 0; }
+function sumarMoneda(fq, n) { const k = FRANQ[fq || 'warcraft'].moneda; PERFIL[k] = (PERFIL[k] || 0) + n; }

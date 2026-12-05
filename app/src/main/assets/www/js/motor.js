@@ -111,6 +111,10 @@ function nuevaPartida(pjId, mapaIdx, modo) {
   AUDIO.precargar(looksMapa, d.kit.concat(d.ult || [], d.rasgo || []));
   setTimeout(() => { if (G && G.p.pj === pjId) AUDIO.voz(d.look, 'listo') || AUDIO.voz(d.look, 'si'); }, 700);
   G.granjas = []; G.ovejas = []; G.sigOveja = 25;
+  // en StarCraft, la fauna del planeta hace de oveja (Rhynadon, Bengalas, Ragnasaurio, Kakaru, Ursadon, Scantid)
+  const TS = MAPAS_META[mapa.id] && MAPAS_META[mapa.id].tileset;
+  G.critter = TS ? { badlands: 'rhynadon', jungle: 'bengalas', ashworld: 'ragnasaurio', twilight: 'kakaru', ice: 'ursadon', desert: 'scantid', platform: 'kakaru', install: 'scantid' }[TS] : null;
+  if (G.critter) ARTE.precargar([G.critter]);
   ARTE.precargar(['oveja', 'oveja_voladora', 'rana']);
   if (G.modo === 'sheeptag') {
     // Sheep Tag: eres una oveja; no atacas, construyes granjas y aguantas a los lobos
@@ -121,6 +125,9 @@ function nuevaPartida(pjId, mapaIdx, modo) {
     UI.anunciar('Sheep Tag', 'Construye granjas (★) y sobrevive 10 minutos a los lobos');
   } else for (let i = 0; i < 8; i++) generarEnemigo();
   if (AJ.cine !== false && G.modo !== 'sheeptag') CINE.precargar(escenasDe(pjId));
+  UI.tema(mapa.fq);
+  if (G.modo !== 'sheeptag') MISION.iniciar();
+  if (G.obj) setTimeout(() => G && G.obj && UI.anunciar(mapa.n, '◆ ' + G.obj.texto), 3200);
   AUDIO.musicaInicia(mapa.id);
   return G;
 }
@@ -599,7 +606,7 @@ function generarEnemigo(tipo, x, y, extra) {
   const infinito = G.t > DURACION ? 1 + (G.t - DURACION) / 240 : 1;
   const vida = d.vida * m * (1 + min * 0.1) * infinito;
   const e = { tipo: id, x, y, vida, vidaMax: vida, vel: d.vel * (0.92 + Math.random() * 0.16), dano: d.dano * (0.8 + 0.2 * m) * (1 + min * 0.03) * infinito, r: d.r, xp: d.xp, look: d.look, fr: Math.random() * 4, izq: false,
-    dispara: d.dispara, cdDisp: d.dispara ? rnd(1, d.dispara.cd) : 0, vuela: d.vuela, pesado: d.pesado, golpeT: 0, esc: 1 };
+    dispara: d.dispara, cdDisp: d.dispara ? rnd(1, d.dispara.cd) : 0, vuela: d.vuela, pesado: d.pesado, golpeT: 0, esc: 1, escS: d.escS, invisible: d.invisible };
   if (extra) Object.assign(e, extra);
   G.en.push(e);
   return e;
@@ -616,7 +623,7 @@ function generarJefe(id) {
   if (MAPA.activo) { const q = MAPA.puntoAparicion(p.x, p.y, R) || [p.x + 40, p.y]; [bx, by] = q; }
   const ronda = (G.t > DURACION + 10 ? 1 + (G.t - DURACION) / 300 : 1) * (G.difM || 1);
   const e = generarEnemigo('kobold', bx, by, {
-    jefe: id, nombre: d.n, look: d.look, esc: d.tam, escS: d.tamS || 1.5, r: d.r, vida: d.vida * ronda, vidaMax: d.vida * ronda, vel: d.vel, dano: d.dano * ronda, xp: 60, pesado: true, pat: d.pat.slice(), patT: 3, final: d.final, invoca: d.invoca, dispara: null, oveja: !!d.oveja, def: d.def || 0,
+    jefe: id, nombre: d.n, look: d.look, esc: d.tam, escS: d.tamS || 1.5, r: d.r, vida: d.vida * ronda, vidaMax: d.vida * ronda, vel: d.vel, dano: d.dano * ronda, xp: 60, pesado: true, pat: d.pat.filter(q => !(d.fijo && q === 'embestida')), patT: 3, final: d.final, invoca: d.invoca, dispara: null, oveja: !!d.oveja, def: d.def || 0, vuela: !!d.vuela, fijo: !!d.fijo, invisible: false,
   });
   G.jefe = e;
   UI.anunciar(d.n, d.final ? '¡Jefe final!' : '¡Un jefe se acerca!');
@@ -628,15 +635,19 @@ function generarJefe(id) {
 }
 function jefeMuerto(e) {
   soltar(e.x, e.y, 'cofre', 1); soltar(e.x + 20, e.y, 'cofre', 1);
-  soltar(e.x - 20, e.y, 'oro', 60 + G.mapaIdx * 40);
+  soltar(e.x - 20, e.y, 'oro', 60 + G.mapa.orden * 40);
   for (let i = 0; i < 10; i++) soltar(e.x + rnd(-40, 40), e.y + rnd(-40, 40), 'xp', 10);
   if (G.jefe === e) G.jefe = null;
   if (!G.en.some(o => o.jefe && o.vida > 0 && o !== e)) AUDIO.musicaJefe(null);
-  if (e.final && G.modo === 'normal' && !G.gano) { G.gano = true; registrarVictoria(); G.victoriaEn = 2.5; UI.anunciar('¡Victoria!', e.nombre + ' ha caído'); AUDIO.sfx('victoria'); }
+  if (e.final) G.finalMuerto = true;
+  if (e.final && G.modo === 'normal' && !G.gano) {
+    if (MISION.finalPermiteVictoria()) { G.gano = true; registrarVictoria(); G.victoriaEn = 2.5; UI.anunciar('¡Victoria!', e.nombre + ' ha caído'); AUDIO.sfx('victoria'); }
+    else UI.anunciar(e.nombre + ' ha caído', 'Falta el objetivo: ' + G.obj.texto);
+  }
   // la Legión: vencer a su señor lo desbloquea como personaje
   for (const [id, d] of Object.entries(PJ)) if (d.vence === e.jefe && !PERFIL.pjs[id]) {
     PERFIL.pjs[id] = true; guardarPerfil();
-    setTimeout(() => { UI.anunciar('¡' + d.n + ' desbloqueado!', 'Ya puedes jugar con él (pestaña Legión Ardiente)'); AUDIO.sfx('secreto'); }, 1800);
+    setTimeout(() => { UI.anunciar('¡' + d.n + ' desbloqueado!', 'Ya puedes jugar con él (pestaña ' + RAZAS[d.raza].n + ')'); AUDIO.sfx('secreto'); }, 1800);
   }
   if (e.oveja) {
     PERFIL.pjs.oveja = true; PERFIL.ovejaVencida = (PERFIL.ovejaVencida || 0) + 1; PERFIL.oro += 3000; guardarPerfil();
@@ -656,9 +667,9 @@ function patronJefe(e, dt) {
   const p = G.p, pat = elegir(e.pat);
   e.patT = rnd(3.5, 5.5);
   if (pat === 'embestida') { e.carga = { t: 0.9, vx: (p.x - e.x), vy: (p.y - e.y), aviso: 0.6 }; const l = Math.hypot(e.carga.vx, e.carga.vy) || 1; e.carga.vx = e.carga.vx / l * e.vel * 5; e.carga.vy = e.carga.vy / l * e.vel * 5; }
-  else if (pat === 'anillo') { const n = 14 + G.mapaIdx * 2; for (let i = 0; i < n; i++) { const a = i / n * 6.283; G.pe.push({ x: e.x, y: e.y - 20, vx: Math.cos(a) * 230, vy: Math.sin(a) * 230, dano: e.dano * 0.5, r: 7, c: '#ff6060', vida: 3 }); } }
-  else if (pat === 'invocar' && e.invoca) { for (let i = 0; i < 6 + G.mapaIdx * 2; i++) generarEnemigo(e.invoca, e.x + rnd(-80, 80), e.y + rnd(-80, 80)); }
-  else if (pat === 'lluvia') { for (let i = 0; i < 6 + G.mapaIdx; i++) G.peligros.push({ x: p.x + rnd(-170, 170), y: p.y + rnd(-120, 120), r: 55, t: 1.1 + i * 0.12, dano: e.dano * 0.7, c: '#ff5030' }); }
+  else if (pat === 'anillo') { const n = 14 + G.mapa.orden * 2; for (let i = 0; i < n; i++) { const a = i / n * 6.283; G.pe.push({ x: e.x, y: e.y - 20, vx: Math.cos(a) * 230, vy: Math.sin(a) * 230, dano: e.dano * 0.5, r: 7, c: '#ff6060', vida: 3 }); } }
+  else if (pat === 'invocar' && e.invoca) { for (let i = 0; i < 6 + G.mapa.orden * 2; i++) generarEnemigo(e.invoca, e.x + rnd(-80, 80), e.y + rnd(-80, 80)); }
+  else if (pat === 'lluvia') { for (let i = 0; i < 6 + G.mapa.orden; i++) G.peligros.push({ x: p.x + rnd(-170, 170), y: p.y + rnd(-120, 120), r: 55, t: 1.1 + i * 0.12, dano: e.dano * 0.7, c: '#ff5030' }); }
   else if (pat === 'balido') { G.peligros.push({ x: e.x, y: e.y, r: 170 + e.r, t: 0.9, dano: e.dano * 0.5, c: '#fff6e0', sigue: e, aturde: 1.2 }); AUDIO.sfx('oveja'); }
   else if (pat === 'explosion') { G.peligros.push({ x: e.x, y: e.y, r: e.furia ? 360 : 260, t: 1.4, dano: e.dano * 1.4, c: '#ffd0a0', sigue: e }); }
   else if (pat === 'pisoton') { G.peligros.push({ x: e.x, y: e.y, r: 150 + e.r, t: 1, dano: e.dano * 0.8, c: '#ffb050', sigue: e }); }
@@ -792,15 +803,17 @@ function actualizar(dt) {
     let v = e.vel;
     if (e.lento && e.lento.t > 0) { e.lento.t -= dt; v *= 1 - e.lento.f; }
     if (e.jefe) patronJefe(e, dt);
-    if (e.carga) {
+    if (e.fijo) { e.ang = Math.PI / 2; }   // estructuras y jefes que no se mueven (cerebrados, la Supermente, emisores)
+    else if (e.carga) {
       e.carga.aviso -= dt;
       if (e.carga.aviso <= 0) { MAPA.mover(e, e.carga.vx * dt, e.carga.vy * dt, 8); e.carga.t -= dt; if (e.carga.t <= 0) e.carga = null; }
     } else {
-      // objetivo: el jugador o un aliado más cercano
-      let ox = p.x, oy = p.y;
+      // objetivo: el jugador (o el objetivo de la misión que defiende el jugador)
+      const meta = G.obj ? MISION.metaPara(e) : null;
+      let ox = meta ? meta.x : p.x, oy = meta ? meta.y : p.y;
       const dx = ox - e.x, dy = oy - e.y, l = Math.hypot(dx, dy) || 1;
       let ux = dx / l, uy = dy / l;
-      if (!e.vuela && MAPA.activo) { const f = MAPA.direccion(e.x, e.y); if (f) { ux = f[0]; uy = f[1]; } }
+      if (!e.vuela && MAPA.activo && !meta) { const f = MAPA.direccion(e.x, e.y); if (f) { ux = f[0]; uy = f[1]; } }
       if (e.dispara && l < e.dispara.dist * 0.8) {   // tiradores: se quedan a distancia
         if (l < e.dispara.dist * 0.5) { if (e.vuela) { e.x -= ux * v * 0.5 * dt; e.y -= uy * v * 0.5 * dt; } else MAPA.mover(e, -dx / l * v * 0.5 * dt, -dy / l * v * 0.5 * dt, 6); }
       } else if (e.vuela) { e.x += ux * v * dt; e.y += uy * v * dt; }
@@ -811,16 +824,16 @@ function actualizar(dt) {
         if (e.cdDisp <= 0 && l < e.dispara.dist) {
           e.cdDisp = e.dispara.cd * rnd(0.8, 1.2); animar(e, 'attack', 0.8);
           const s = e.dispara.vel;
-          G.pe.push({ x: e.x, y: e.y - 14, vx: dx / l * s, vy: dy / l * s, dano: e.dispara.dano * (e.dano / EN[e.tipo].dano), r: 5, c: e.dispara.c, vida: 2.5 });
+          G.pe.push({ x: e.x, y: e.y - 14, vx: dx / l * s, vy: dy / l * s, dano: e.dispara.dano * (e.dano / EN[e.tipo].dano), r: 5, c: e.dispara.c, vida: 2.5, fx: FX_ENEMIGO[e.tipo] });
         }
       }
       // alejarse de un enemigo en lejanía extrema (se recolocan delante del jugador)
-      if (l > Math.hypot(VW, VH) / ZOOM * 0.9 && !e.jefe) { const q = MAPA.puntoAparicion(p.x, p.y, Math.hypot(VW, VH) / ZOOM / 2 + 30); if (q) [e.x, e.y] = q; }
+      if (l > Math.hypot(VW, VH) / ZOOM * 0.9 && !e.jefe && !meta) { const q = MAPA.puntoAparicion(p.x, p.y, Math.hypot(VW, VH) / ZOOM / 2 + 30); if (q) [e.x, e.y] = q; }
     }
     e.fr += dt * v / 30;
     if (e.anim) { e.anim.t += dt; if (e.anim.t >= e.anim.fin) e.anim = null; }
     // separación entre enemigos (empujones suaves)
-    if (!e.vuela) cerca(e.x, e.y, e.r, o => { if (o === e || o.vuela) return; const dx = e.x - o.x, dy = e.y - o.y, d = Math.hypot(dx, dy) || 0.01, s = (e.r + o.r - d); if (s > 0) { const k = o.pesado && !e.pesado ? 0.9 : 0.5; const nx = e.x + dx / d * s * k, ny = e.y + dy / d * s * k; if (!MAPA.activo || !MAPA.bloqueado(nx, ny)) { e.x = nx; e.y = ny; } } });
+    if (!e.vuela && !e.fijo) cerca(e.x, e.y, e.r, o => { if (o === e || o.vuela) return; const dx = e.x - o.x, dy = e.y - o.y, d = Math.hypot(dx, dy) || 0.01, s = (e.r + o.r - d); if (s > 0) { const k = o.pesado && !e.pesado ? 0.9 : 0.5; const nx = e.x + dx / d * s * k, ny = e.y + dy / d * s * k; if (!MAPA.activo || !MAPA.bloqueado(nx, ny)) { e.x = nx; e.y = ny; } } });
     // granjas (Sheep Tag): los lobos chocan con ellas y las rompen
     for (const f of G.granjas) {
       const gx = e.x - f.x, gy = e.y - f.y, gd = Math.hypot(gx, gy) || 0.01, s = e.r + f.r - gd;
@@ -835,6 +848,7 @@ function actualizar(dt) {
     }
   }
   G.en = G.en.filter(e => e.vida > 0);
+  if (G.obj) MISION.actualizar(dt);
   for (const f of G.granjas) { f.golpe = Math.max(0, (f.golpe || 0) - dt); if (f.vida <= 0) { G.fx.push({ tipo: 'muerte', x: f.x, y: f.y, look: 'granja', ang: Math.PI / 2, esc: 0.7, t: 1.2, dur: 1.2 }); AUDIO.sfx('golpe'); } }
   G.granjas = G.granjas.filter(f => f.vida > 0);
   actualizarOvejas(dt);
@@ -899,7 +913,7 @@ function abrirCofre() {
     if (!ops.length) { const o = { tipo: 'oro', id: 'oro', v: 30 }; premios.push(o); aplicarOpcion(o); continue; }
     const o = elegir(ops); premios.push(o); aplicarOpcion(o);
   }
-  const oro = Math.round((10 + G.mapaIdx * 8) * (1 + p.st.oro)); G.oroPartida += oro;
+  const oro = Math.round((10 + G.mapa.orden * 8) * (1 + p.st.oro)); G.oroPartida += oro;
   AUDIO.sfx('cofre');
   UI.mostrarCofre(premios, oro);
 }
@@ -953,14 +967,14 @@ function generar(dt) {
   if (G.jefe && G.jefe.final && G.jefe.vida > 0) dt *= 0.4;   // durante el jefe final, menos relleno
   const ritmo = (1.3 + min * 0.55) * (0.85 + G.mapa.mult * 0.15);
   G.sigSpawn -= dt * ritmo;
-  const max = 300 + G.mapaIdx * 20;
+  const max = 300 + G.mapa.orden * 20;
   while (G.sigSpawn <= 0) { G.sigSpawn += 1; if (G.en.length < max) generarEnemigo(); }
   G.sigElite -= dt;
   if (G.sigElite <= 0) { G.sigElite = 55; generarElite(); }
   G.sigCerco -= dt;
   if (G.sigCerco <= 0) {   // cerco: un anillo de enemigos
     G.sigCerco = 100;
-    const tipo = elegir(oleadaActual()), n = 26 + G.mapaIdx * 4, R = Math.min(VW, VH) / ZOOM / 2 + 40;
+    const tipo = elegir(oleadaActual()), n = 26 + G.mapa.orden * 4, R = Math.min(VW, VH) / ZOOM / 2 + 40;
     for (let i = 0; i < n; i++) { const a = i / n * 6.283, x = G.p.x + Math.cos(a) * R, y = G.p.y + Math.sin(a) * R; if (!MAPA.activo || MAPA.alcanzable(x, y)) generarEnemigo(tipo, x, y); }
     UI.anunciar('¡Os rodean!', '');
   }
@@ -1005,13 +1019,13 @@ function actualizarOvejas(dt) {
 function tocarOveja(o) {
   o.toques++; o.quieta = 0.8; o.ang += Math.PI;
   AUDIO.sfx('oveja');
-  G.fx.push({ tipo: 'texto', x: o.x, y: o.y - 24, s: o.toques < 4 ? 'Bee?' : o.toques < 6 ? '¡Bee!' : '¡¡BEE!!', c: o.toques < 6 ? '#fff' : '#ff8080', t: 0.6, dur: 0.6 });
+  G.fx.push({ tipo: 'texto', x: o.x, y: o.y - 24, s: G.critter ? (o.toques < 4 ? '?' : o.toques < 6 ? '!' : '!!!') : o.toques < 4 ? 'Bee?' : o.toques < 6 ? '¡Bee!' : '¡¡BEE!!', c: o.toques < 6 ? '#fff' : '#ff8080', t: 0.6, dur: 0.6 });
   if (o.toques >= 7) {   // como en Warcraft III: de tanto tocarla, explota
     o.bum = true;
     const dano = 120 * G.mapa.mult * (G.difM || 1);
     cerca(o.x, o.y, 170, e => golpear(e, dano + e.vidaMax * (e.jefe ? 0.02 : 0.25), { crit: false, empuje: 40, ox: o.x, oy: o.y }));
     G.fx.push({ tipo: 'boom', x: o.x, y: o.y, r: 170, c: '#fff4e0', t: 0.5, dur: 0.5 });
-    G.fx.push({ tipo: 'vuela', look: 'oveja_voladora', x: o.x, y: o.y, t: 3, dur: 3 });
+    if (G.critter) fxSpr('fx_zsangre', o.x, o.y, 1.4); else G.fx.push({ tipo: 'vuela', look: 'oveja_voladora', x: o.x, y: o.y, t: 3, dur: 3 });
     G.sacudir = 0.4; soltar(o.x, o.y, 'oro', 8); AUDIO.sfx('oveja');
     PERFIL.ovejasBum = (PERFIL.ovejasBum || 0) + 1; guardarPerfil();
     UI.anunciar('¡BEEE-BUM!', PERFIL.ovejasBum === 1 ? 'Descubriste el secreto de las ovejas' : 'Ovejas explotadas: ' + PERFIL.ovejasBum);
@@ -1030,15 +1044,15 @@ function tocarPantalla(sx, sy) {
 
 function registrarVictoria() {
   if (G.modo !== 'normal') return;
-  PERFIL.ganados[G.mapa.id] = true; if (MAPAS[G.mapaIdx + 1]) PERFIL.mapas[MAPAS[G.mapaIdx + 1].id] = true;
+  PERFIL.ganados[G.mapa.id] = true; const sig = mapaSiguiente(G.mapaIdx); if (sig >= 0) PERFIL.mapas[MAPAS[sig].id] = true;
   guardarPerfil();
 }
 function terminar(gano) {
   if (G.fin) return;
   G.fin = true;
   gano = gano || !!G.gano;
-  const oro = Math.round((G.oroPartida + G.kills / 8 + G.t / 60 * 6 + (gano ? 120 + G.mapaIdx * 120 : 0)) * (DIFICULTADES[G.dif] || DIFICULTADES.normal).oro);
-  PERFIL.oro += oro;
+  const oro = Math.round((G.oroPartida + G.kills / 8 + G.t / 60 * 6 + (gano ? 120 + G.mapa.orden * 120 : 0)) * (DIFICULTADES[G.dif] || DIFICULTADES.normal).oro);
+  sumarMoneda(G.mapa.fq, oro);
   PERFIL.matados += G.kills;
   if (!gano) PERFIL.muertes++;
   if (gano) registrarVictoria();

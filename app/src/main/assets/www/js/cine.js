@@ -372,7 +372,7 @@ const CINE = (() => {
       x.globalAlpha = al;
       const tipo = a.muerto ? 'death' : a.tipo;
       const op = { unaVez: a.muerto || !!a.unaVez, blanco: a.flash > 0.25 };
-      ARTE.sprite(x, a.look, tipo, E.t - a.t0, a.ang, a.x, a.y, a.esc, op);
+      ARTE.sprite(x, a.look, tipo, E.t - a.t0, a.ang, a.x, a.y, a.esc * (ESC_LOOK[a.look] || 1), op);
       x.globalAlpha = 1;
     }
     // pantalla: oscuro, destello y viñeta
@@ -392,12 +392,25 @@ const CINE = (() => {
   function retrato() {
     const W = ret.width, H = ret.height;
     rx.setTransform(1, 0, 0, 1, 0, 0); rx.clearRect(0, 0, W, H);
-    const look = E.lookRet; if (!look || typeof SPRITES_META === 'undefined' || !SPRITES_META[look]) return;
+    const look = E.lookRet;
+    const R = typeof RETRATOS_SC !== 'undefined' && RETRATOS_SC[look];
+    if (R) {   // StarCraft: el retrato animado original; habla mientras suena su voz
+      const im = img('assets/cine/sc/' + look + '.webp'); if (!im) return;
+      const habla = E.paso && E.paso.d && (E.sinVoz ? E.tPaso < E.dur : !E.listo);
+      const k = Math.floor(E.t * 10), f = habla && R.t ? R.f + (k % R.t) : k % R.f;
+      const s = Math.min(W / R.w, H / R.h);
+      rx.imageSmoothingEnabled = false;
+      rx.drawImage(im, f * R.w, 0, R.w, R.h, (W - R.w * s) / 2, (H - R.h * s) / 2, R.w * s, R.h * s);
+      rx.imageSmoothingEnabled = true;
+      rx.strokeStyle = '#2a8ad0'; rx.lineWidth = 3; rx.strokeRect(1.5, 1.5, W - 3, H - 3);
+      return;
+    }
+    if (!look || typeof SPRITES_META === 'undefined' || !SPRITES_META[look]) return;
     const m = SPRITES_META[look].anims, st = m[Object.keys(m).find(n => /^stand/i.test(n)) || Object.keys(m)[0]];
     // la cabeza suele quedar a ~45 % entre el borde de arriba y los pies: se centra ahí, de cerca
     const foco = RET_FOCO[look] ?? 0.45, s = 1.7 * H / st.oy, esc = s / ARTE.ESC_SPR;
     rx.imageSmoothingQuality = 'high';
-    ARTE.sprite(rx, look, 'stand', E.t, ABAJO - 0.5, W / 2 - (st.w / 2 - st.ox) * s, H * 0.4 + st.oy * (1 - foco) * s, esc, {});
+    ARTE.sprite(rx, look, 'stand', E.t, ABAJO - 0.5, W / 2 - (st.w / 2 - st.ox) * s, H * 0.4 + st.oy * (1 - foco) * s, esc, { sinCruce: true });
   }
   function activa() { return !!E; }
   // tocar la pantalla: pasa a la siguiente frase

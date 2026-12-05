@@ -28,8 +28,9 @@
     <div class="menu-cuerpo">
       <div class="menu-pj"><canvas id="menu-retrato" width="200" height="200"></canvas><b id="menu-pj-n"></b><small id="menu-pj-s"></small></div>
       <div class="menu-centro">
-        <h1 class="logo">WARCRAFT<span>SURVIVOR</span></h1>
-        <p class="lema">Los héroes de Azeroth contra hordas sin fin.</p>
+        <div class="fila fq-fila" id="menu-fq"></div>
+        <h1 class="logo" id="menu-logo">WARCRAFT<span>SURVIVOR</span></h1>
+        <p class="lema" id="menu-lema">Los héroes de Azeroth contra hordas sin fin.</p>
         <button class="btn grande" id="btn-jugar">⚔ Jugar</button>
         <div class="rejilla">
           <button class="tile" id="btn-altar"><i>☥</i><span>Altar</span></button>
@@ -49,7 +50,7 @@
         <h3>Mapa</h3><div class="fila" id="prep-mapas"></div>
         <h3>Modo</h3><div class="fila" id="prep-modos"></div>
         <h3>Dificultad</h3><div class="fila" id="prep-difs"></div>
-        <h3>Personaje</h3><div class="pestanas" id="prep-razas"></div><div class="pjs" id="prep-pjs"></div>
+        <h3>Personaje</h3><button class="modo" id="prep-cruce"></button><div class="pestanas" id="prep-razas"></div><div class="pjs" id="prep-pjs"></div>
       </div>
       <div class="prep-der">
         <canvas id="prep-retrato" width="150" height="150"></canvas>
@@ -62,7 +63,7 @@
 
   <!-- Altar de los Ancestros -->
   <div class="pantalla" id="altar">
-    <div class="cab"><button class="btn gris chico" id="altar-volver">← Volver</button><h2>Altar de los Ancestros</h2><span class="chip oro" id="altar-oro"></span></div>
+    <div class="cab"><button class="btn gris chico" id="altar-volver">← Volver</button><h2 id="altar-t">Altar de los Ancestros</h2><span class="chip oro" id="altar-oro"></span></div>
     <p class="nota">Mejoras permanentes para todos tus personajes.</p>
     <div class="altar" id="altar-lista"></div>
   </div>
@@ -128,20 +129,24 @@
   </div>
 
   <script src="js/datos.js"></script>
+  <script src="js/datos-sc.js"></script>
   <script src="js/guardar.js"></script>
   <script src="js/sprites-datos.js"></script>
-  <script src="js/arte.js"></script>
   <script src="js/iconos-datos.js"></script>
-  <script src="js/iconos.js"></script>
   <script src="js/audio-datos.js"></script>
-  <script src="js/audio.js"></script>
   <script src="js/mapas-datos.js"></script>
+  <script src="js/starcraft-datos.js"></script>
+  <script src="js/arte.js"></script>
+  <script src="js/iconos.js"></script>
+  <script src="js/audio.js"></script>
   <script src="js/mapa.js"></script>
   <script src="js/efectos.js"></script>
   <script src="js/motor.js"></script>
+  <script src="js/mision.js"></script>
   <script src="js/render.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/cine.js"></script>
+  <script src="js/cine-sc.js"></script>
   <script src="js/entrada.js"></script>
   <script src="js/principal.js"></script>
 </body>

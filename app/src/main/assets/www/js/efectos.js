@@ -28,3 +28,22 @@ function fxSpr(look, x, y, esc, dur) {
   dur = dur || Math.min(1.6, Math.max(0.6, ARTE.duracion(look, 'stand') || 1));
   G.fx.push({ tipo: 'spr', look, x, y, esc: esc || 1, t: dur, dur, vel: (ARTE.duracion(look, 'stand') || dur) / dur });
 }
+
+// ── StarCraft: proyectiles y efectos originales (sprites scm_* y fx_*) ──
+Object.assign(FX_MISIL, {
+  granada_frag: 'scm_granada', hellfire: 'scm_misil', antimateria: 'scm_hks', disruptor: 'scm_dragon', glave: 'scm_glave', yamato: 'scm_yamato',
+  fotones: 'scm_fotones', canon_neutrones: 'scm_neutron', onda_arconte: 'fx_psaexplo', espinas_aguja: 'scm_espora', rayo_psionico: 'scm_fotones',
+  canon_arclite: 'scm_granada', laseres_ats: 'scm_misil', canones_gemelos: 'scm_gemini',
+});
+Object.assign(FX_AREA, {
+  tormenta_psi: ['fx_tormenta', 125], juicio: ['fx_tormenta', 125], nuclear: ['fx_nuke', 190], bombardeo: ['fx_explo_l', 120], bloqueo: ['fx_emshit', 38],
+  bengala: ['fx_flash', 42], ensnare: ['fx_ensnare', 94], red_disruptora: ['fx_red', 95], campo_estasis: ['fx_emshit', 38], vortice: ['fx_mael', 80],
+});
+Object.assign(FX_NOVA, {
+  onda_psi: ['fx_emshit', 38], golpe_psi: ['fx_psaexplo', 50], explosion_infestada: ['fx_explo_x', 160], sacrificio: ['fx_explo_x', 160],
+  curar_medico: ['fx_curar_sc', 48],
+});
+// Proyectiles de los enemigos de StarCraft
+const FX_ENEMIGO = { z_hidra: 'scm_espora', z_muta: 'scm_glave', z_guardian: 'scm_acido', z_devorador: 'scm_puke', z_corruptor: 'scm_parasito', z_reina: 'scm_parasito',
+  z_merodeador: 'scm_espora', t_buitre: 'scm_granada', t_goliat: 'scm_gemini', t_tanque: 'scm_granada', t_espectro: 'scm_misil', t_valkiria: 'scm_halo', t_crucero: 'scm_misil',
+  p_dragon: 'scm_dragon', p_explorador: 'scm_fotones', p_reaver: 'scm_granada', p_corsario: 'scm_neutron', p_arbitro: 'scm_fotones', p_templario: 'scm_fotones', p_arconte: 'fx_psaexplo' };

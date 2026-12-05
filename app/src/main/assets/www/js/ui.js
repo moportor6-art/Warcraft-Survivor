@@ -5,6 +5,33 @@ const $ = id => document.getElementById(id);
 const UI = (() => {
   let prepMapa = 0, prepModo = PERFIL.modo || 'normal', prepPj = PERFIL.ultimoPj || 'soldado', prepRaza = null, volverOpciones = 'menu';
   let anuncioT = null;
+  const fqAct = () => FRANQ[PERFIL.fq] && !FRANQ[PERFIL.fq].proximamente ? PERFIL.fq : 'warcraft';
+  const mon = fq => FRANQ[fq || fqAct()].icoMoneda + ' ' + moneda(fq || fqAct());
+  const icoM = fq => FRANQ[fq || fqAct()].icoMoneda;
+  function tema(fq) {   // estilo de la interfaz según la franquicia
+    for (const k of Object.keys(FRANQ)) document.body.classList.toggle('fq-' + k, k === (fq || fqAct()));
+  }
+  const LOGO = { warcraft: ['WARCRAFT', 'SURVIVOR', 'Los héroes de Azeroth contra hordas sin fin.'], starcraft: ['STARCRAFT', 'SURVIVOR', 'Terran, Zerg y Protoss contra el Enjambre.'], diablo: ['DIABLO', 'SURVIVOR', 'Próximamente.'] };
+  // Retrato animado de StarCraft (los .smk del juego) en un canvas; si no hay, el sprite
+  const animRet = new Map();
+  function retratoGrande(canvas, look) {
+    clearInterval(animRet.get(canvas)); animRet.delete(canvas);
+    const R = typeof RETRATOS_SC !== 'undefined' && RETRATOS_SC[look];
+    if (!R) return ARTE.retrato(canvas, look);
+    const im = new Image(); im.src = 'assets/cine/sc/' + look + '.webp';
+    let k = 0;
+    const pinta = () => {
+      if (!im.complete || !im.naturalWidth) return;
+      const x = canvas.getContext('2d'), W = canvas.width, H = canvas.height, s = Math.min(W / R.w, H / R.h);
+      x.clearRect(0, 0, W, H); x.imageSmoothingEnabled = false;
+      x.drawImage(im, (k % R.f) * R.w, 0, R.w, R.h, (W - R.w * s) / 2, (H - R.h * s) / 2, R.w * s, R.h * s);
+      x.strokeStyle = '#3a8fc8'; x.lineWidth = 3; x.strokeRect((W - R.w * s) / 2 + 1.5, (H - R.h * s) / 2 + 1.5, R.w * s - 3, R.h * s - 3);
+      k++;
+    };
+    im.onload = pinta;
+    animRet.set(canvas, setInterval(() => { if (canvas.offsetParent) pinta(); }, 100));
+  }
+  function ultimoPj(fq) { const u = (PERFIL.ultimoPjFq || {})[fq]; if (u && PJ[u]) return u; const l = Object.keys(PJ).filter(k => fqDe(k) === fq); return fq === 'warcraft' && PJ[PERFIL.ultimoPj] && fqDe(PERFIL.ultimoPj) === 'warcraft' ? PERFIL.ultimoPj : l[0]; }
 
   function pantalla(id) {
     for (const p of document.querySelectorAll('.pantalla')) p.style.display = 'none';
@@ -25,32 +52,49 @@ const UI = (() => {
   function menu() {
     G = null;
     pantalla('menu');
-    $('menu-oro').textContent = '🪙 ' + PERFIL.oro;
-    const pj = PJ[PERFIL.ultimoPj] ? PERFIL.ultimoPj : 'soldado';
-    ARTE.retrato($('menu-retrato'), PJ[pj].look);
+    tema();
+    const fq = fqAct();
+    $('menu-oro').textContent = mon();
+    const pj = ultimoPj(fq);
+    const lg = LOGO[fq]; $('menu-logo').innerHTML = lg[0] + '<span>' + lg[1] + '</span>'; $('menu-lema').textContent = lg[2];
+    $('btn-altar').querySelector('span').textContent = fq === 'starcraft' ? 'Bahía' : 'Altar';
+    const mf = $('menu-fq'); mf.innerHTML = '';
+    for (const [id, f] of Object.entries(FRANQ)) {
+      const b = document.createElement('button'); b.className = 'fq-btn' + (id === fq ? ' sel' : '') + (f.proximamente ? ' bloq' : '');
+      b.innerHTML = `<b>${f.n}</b><small>${f.proximamente ? 'Próximamente' : f.sub}</small>`;
+      b.onclick = () => { if (f.proximamente) return anunciar(f.n, 'Llega en una próxima versión: pásame los archivos de Diablo (DIABDAT.MPQ)'); AUDIO.init(); AUDIO.sfx('clic'); PERFIL.fq = id; guardarPerfil(); prepRaza = null; menu(); };
+      mf.appendChild(b);
+    }
+    retratoGrande($('menu-retrato'), PJ[pj].look);
     $('menu-pj-n').textContent = PJ[pj].n; $('menu-pj-s').textContent = PJ[pj].sub;
-    $('menu-pie').textContent = `Partidas: ${PERFIL.partidas} · Enemigos derrotados: ${PERFIL.matados} · Mapas ganados: ${Object.keys(PERFIL.ganados).length}/${MAPAS.length}`;
+    const delFq = MAPAS.filter(m => m.fq === fq);
+    $('menu-pie').textContent = `Partidas: ${PERFIL.partidas} · Enemigos derrotados: ${PERFIL.matados} · Mapas ganados (${FRANQ[fq].n}): ${delFq.filter(m => PERFIL.ganados[m.id]).length}/${delFq.length}`;
     $('m-sfx').textContent = AJ.sfx ? '🔊' : '🔇'; $('m-mus').style.opacity = AJ.musica ? 1 : 0.4;
-    AUDIO.musicaInicia('menu');
+    AUDIO.musicaInicia(fq === 'starcraft' ? 'menu_sc' : 'menu');
   }
 
   // ─── Preparar ───
   function preparar() {
     pantalla('preparar');
-    prepMapa = Math.max(0, MAPAS.findIndex(m => m.id === PERFIL.ultimoMapa));
-    if (!mapaDesbloqueado(prepMapa)) prepMapa = 0;
-    if (!prepRaza) prepRaza = PJ[prepPj] ? PJ[prepPj].raza : 'humano';
+    const fq = fqAct();
+    const um = (PERFIL.ultimoMapaFq || {})[fq] || (fq === 'warcraft' ? PERFIL.ultimoMapa : null);
+    prepMapa = MAPAS.findIndex(m => m.id === um && m.fq === fq);
+    if (prepMapa < 0 || !mapaDesbloqueado(prepMapa)) prepMapa = MAPAS.findIndex(m => m.fq === fq);
+    if (!PJ[prepPj] || (fqDe(prepPj) !== fq && !PERFIL.cruce)) prepPj = ultimoPj(fq);
+    if (!prepRaza || !RAZAS[prepRaza] || ((RAZAS[prepRaza].fq || 'warcraft') !== fq && !PERFIL.cruce)) prepRaza = PJ[prepPj].raza;
     pintarPreparar();
   }
   function pintarPreparar() {
-    $('prep-oro').textContent = '🪙 ' + PERFIL.oro;
+    const fq = fqAct();
+    $('prep-oro').textContent = mon();
     const mp = $('prep-mapas'); mp.innerHTML = '';
     MAPAS.forEach((m, i) => {
+      if (m.fq !== fq) return;
       const ok = mapaDesbloqueado(i);
       const b = document.createElement('button');
       b.className = 'mapa' + (i === prepMapa ? ' sel' : '') + (ok ? '' : ' bloq');
-      b.innerHTML = `<b>${ok ? '' : '🔒 '}${m.n}</b><span class="dif" style="color:${['#80ff80', '#ffe070', '#ffa040', '#ff6060', '#ff40c0'][i]}">${m.dif}</span>${PERFIL.ganados[m.id] ? ' ✔' : ''}`;
-      b.onclick = () => { if (!ok) return anunciar('Mapa bloqueado', 'Gana ' + MAPAS[i - 1].n + ' para abrirlo'); prepMapa = i; AUDIO.sfx('clic'); pintarPreparar(); };
+      b.innerHTML = `<b>${ok ? '' : '🔒 '}${m.n}</b><span class="dif" style="color:${['#80ff80', '#c0ff70', '#ffe070', '#ffc050', '#ffa040', '#ff8040', '#ff6060', '#ff4080', '#ff40c0', '#d040ff', '#a040ff'][m.orden] || '#ff40c0'}">${m.dif}</span>${m.obj ? '<span class="obj">◆ ' + m.obj.texto + '</span>' : ''}${PERFIL.ganados[m.id] ? ' ✔' : ''}`;
+      b.onclick = () => { if (!ok) return anunciar('Mapa bloqueado', 'Gana ' + MAPAS[mapaAnterior(i)].n + ' para abrirlo'); prepMapa = i; AUDIO.sfx('clic'); pintarPreparar(); };
       mp.appendChild(b);
     });
     const md = $('prep-modos'); md.innerHTML = '';
@@ -65,8 +109,13 @@ const UI = (() => {
       b.innerHTML = `<b>${x.n}</b> <small>${x.d}</small>`; b.onclick = () => { PERFIL.dif = id; guardarPerfil(); AUDIO.sfx('clic'); pintarPreparar(); };
       df.appendChild(b);
     }
+    // cruce de franquicias: personajes de cualquier franquicia en este mapa
+    const cr = $('prep-cruce'); cr.className = 'modo' + (PERFIL.cruce ? ' sel' : '');
+    cr.innerHTML = `<b>${PERFIL.cruce ? '✔' : '✖'} Cruce de franquicias</b> <small>${PERFIL.cruce ? 'personajes de Warcraft y StarCraft en cualquier mapa' : 'solo personajes de ' + FRANQ[fq].n}</small>`;
+    cr.onclick = () => { PERFIL.cruce = !PERFIL.cruce; guardarPerfil(); AUDIO.sfx('clic'); if (!PERFIL.cruce && fqDe(prepPj) !== fq) { prepPj = ultimoPj(fq); prepRaza = PJ[prepPj].raza; } pintarPreparar(); };
     const rz = $('prep-razas'); rz.innerHTML = '';
     for (const [id, r] of Object.entries(RAZAS)) {
+      if ((r.fq || 'warcraft') !== fq && !PERFIL.cruce) continue;
       const b = document.createElement('button'); b.className = 'pestana' + (prepRaza === id ? ' sel' : '');
       b.style.color = r.c; b.textContent = r.n; b.onclick = () => { prepRaza = id; AUDIO.sfx('clic'); pintarPreparar(); };
       rz.appendChild(b);
@@ -80,7 +129,7 @@ const UI = (() => {
       const c = document.createElement('canvas'); c.width = c.height = 108;
       b.appendChild(c);
       const oculto = d.secreto && !ok;
-      b.insertAdjacentHTML('beforeend', `<span>${oculto ? '???' : d.n}</span><span class="tipo">${d.tipo === 'heroe' ? '★' : ''}</span>${ok || oculto ? '' : d.vence ? '<span class="precio">🔒</span>' : `<span class="precio">🪙${d.precio}</span>`}`);
+      b.insertAdjacentHTML('beforeend', `<span>${oculto ? '???' : d.n}</span><span class="tipo">${d.tipo === 'heroe' ? '★' : ''}</span>${ok || oculto ? '' : d.vence ? '<span class="precio">🔒</span>' : `<span class="precio">${icoM(fqDe(id))}${d.precio}</span>`}`);
       b.onclick = () => { prepPj = id; AUDIO.init(); AUDIO.sfx('clic'); if (ok) { AUDIO.precargar([d.look], []); AUDIO.voz(d.look, 'que') || AUDIO.voz(d.look, 'si'); } pintarPreparar(); };
       pj.appendChild(b);
       if (!oculto) ARTE.retrato(c, d.look);
@@ -100,8 +149,8 @@ const UI = (() => {
       $('prep-jugar').textContent = 'Bloqueado'; $('prep-jugar').disabled = true;
       return;
     }
-    ARTE.retrato($('prep-retrato'), d.look);
-    $('prep-n').textContent = d.n; $('prep-s').textContent = d.sub + ' · ' + RAZAS[d.raza].n;
+    retratoGrande($('prep-retrato'), d.look);
+    $('prep-n').textContent = d.n; $('prep-s').textContent = d.sub + ' · ' + RAZAS[d.raza].n + (fqDe(id) !== fqAct() ? ' · ' + FRANQ[fqDe(id)].n : '');
     let h = `<div class="kit"><div class="nota">${d.d}</div><div class="nota">❤ ${d.vida} · 👢 ${d.vel} · 🛡 ${d.arm}</div>`;
     h += '<div class="sec">Ataque inicial</div>' + lineaHab(d.kit[0]);
     h += '<div class="sec">Habilidades (las eliges al subir de nivel)</div>' + d.kit.slice(1).map(k => lineaHab(k)).join('');
@@ -125,17 +174,19 @@ const UI = (() => {
       $('prep-info').querySelector('.kit').insertAdjacentHTML('afterbegin', `<div class="nota">🔒 Vence a ${JEFES[d.vence].n} ${m ? 'en ' + m.n : ''}${extra ? ' (sigue luchando tras ganar, o en Infinito: llega al minuto ' + m.jefeExtra[0] + ')' : ''} para desbloquearlo.</div>`);
       b.textContent = 'Bloqueado'; b.disabled = true; return;
     }
-    b.textContent = ok ? '¡A la batalla!' : `Desbloquear (🪙 ${d.precio})`;
-    b.disabled = !ok && PERFIL.oro < d.precio;
+    b.textContent = ok ? '¡A la batalla!' : `Desbloquear (${icoM(fqDe(id))} ${d.precio})`;
+    b.disabled = !ok && moneda(fqDe(id)) < d.precio;
   }
   function jugar() {
     if (!pjDesbloqueado(prepPj)) {
       const d = PJ[prepPj];
       if (d.vence || d.secreto) return;
-      if (PERFIL.oro < d.precio) return;
-      PERFIL.oro -= d.precio; PERFIL.pjs[prepPj] = true; guardarPerfil(); AUDIO.sfx('cofre'); anunciar(d.n + ' se une a ti', d.sub); pintarPreparar(); return;
+      if (moneda(fqDe(prepPj)) < d.precio) return;
+      sumarMoneda(fqDe(prepPj), -d.precio); PERFIL.pjs[prepPj] = true; guardarPerfil(); AUDIO.sfx('cofre'); anunciar(d.n + ' se une a ti', d.sub); pintarPreparar(); return;
     }
     AUDIO.init();
+    const fq = fqAct();
+    PERFIL.ultimoPjFq = Object.assign(PERFIL.ultimoPjFq || {}, { [fq]: prepPj }); PERFIL.ultimoMapaFq = Object.assign(PERFIL.ultimoMapaFq || {}, { [fq]: MAPAS[prepMapa].id });
     nuevaPartida(prepPj, prepMapa, prepModo);
     pantalla(null);
     anunciar(MAPAS[prepMapa].n, MAPAS[prepMapa].d);
@@ -144,15 +195,16 @@ const UI = (() => {
   // ─── Altar ───
   function altar() {
     pantalla('altar');
-    $('altar-oro').textContent = '🪙 ' + PERFIL.oro;
+    tema();
+    $('altar-oro').textContent = mon(); $('altar-t').textContent = FRANQ[fqAct()].altar;
     const l = $('altar-lista'); l.innerHTML = '';
     for (const [id, m] of Object.entries(MEJORAS)) {
       const n = PERFIL.mejoras[id] || 0, precio = Math.round(m.precio * (1 + n * 0.6));
       const div = document.createElement('div'); div.className = 'mejora';
       div.innerHTML = `<div class="t"><b>${ICO.html('mej', id, m.ico)} ${m.n}</b><span>${n}/${m.max}</span></div><div>${m.d}</div><div class="pips">${Array.from({ length: m.max }, (_, i) => `<span class="${i < n ? 'on' : ''}"></span>`).join('')}</div>`;
       const b = document.createElement('button'); b.className = 'btn chico';
-      b.textContent = n >= m.max ? 'Completa' : '🪙 ' + precio; b.disabled = n >= m.max || PERFIL.oro < precio;
-      b.onclick = () => { PERFIL.oro -= precio; PERFIL.mejoras[id] = n + 1; guardarPerfil(); AUDIO.sfx('cofre'); altar(); };
+      b.textContent = n >= m.max ? 'Completa' : icoM() + ' ' + precio; b.disabled = n >= m.max || moneda(fqAct()) < precio;
+      b.onclick = () => { sumarMoneda(fqAct(), -precio); PERFIL.mejoras[id] = n + 1; guardarPerfil(); AUDIO.sfx('cofre'); altar(); };
       div.appendChild(b); l.appendChild(div);
     }
   }
@@ -181,7 +233,7 @@ const UI = (() => {
 
   // ─── Subida de nivel ───
   function textoOpcion(o) {
-    if (o.tipo === 'oro') return { ico: ICO.html('otros', 'oro', '🪙'), n: 'Bolsa de oro', d: '+' + o.v + ' de oro', tag: 'Oro' };
+    if (o.tipo === 'oro') { const f = FRANQ[G ? G.mapa.fq : 'warcraft']; return { ico: ICO.html('otros', f.moneda === 'min' ? 'oro_sc' : 'oro', f.icoMoneda), n: f.moneda === 'min' ? 'Cristales de mineral' : 'Bolsa de oro', d: '+' + o.v + ' de ' + f.nMoneda, tag: f.moneda === 'min' ? 'Minerales' : 'Oro' }; }
     if (o.tipo === 'cura') return { ico: ICO.html('otros', 'comida', '🍖'), n: 'Festín', d: 'Recuperas la mitad de tu vida', tag: 'Cura' };
     if (o.tipo === 'obj') { const d = OBJ[o.id]; return { ico: ICO.html('obj', o.id, d.ico), n: d.n, d: d.d, tag: o.lvl ? 'Objeto · nivel ' + (o.lvl + 1) : 'Objeto nuevo' }; }
     const d = H[o.id];
@@ -218,7 +270,7 @@ const UI = (() => {
   function mostrarCofre(premios, oro) {
     const l = $('cofre-lista'); l.innerHTML = '';
     for (const o of premios) { const t = textoOpcion(o); l.insertAdjacentHTML('beforeend', `<div>${t.ico} <b>${t.n}</b> ${o.tipo === 'hab' || o.tipo === 'obj' ? '→ nivel ' + ((o.lvl || 0) + 1) : ''}</div>`); }
-    l.insertAdjacentHTML('beforeend', `<div>🪙 +${oro} de oro</div>`);
+    l.insertAdjacentHTML('beforeend', `<div>${icoM(G.mapa.fq)} +${oro} de ${FRANQ[G.mapa.fq].nMoneda}</div>`);
     modal('cofre');
   }
 
@@ -238,13 +290,13 @@ const UI = (() => {
     modal('pausa');
   }
   function mostrarVictoria() {
-    $('victoria-x').textContent = G.mapa.n + ' superado. ' + (MAPAS[G.mapaIdx + 1] ? 'Nuevo mapa abierto: ' + MAPAS[G.mapaIdx + 1].n + '.' : '¡Has ganado el último mapa!');
+    $('victoria-x').textContent = G.mapa.n + ' superado. ' + (mapaSiguiente(G.mapaIdx) >= 0 ? 'Nuevo mapa abierto: ' + MAPAS[mapaSiguiente(G.mapaIdx)].n + '.' : '¡Has ganado el último mapa!');
     modal('victoria');
   }
   function finPartida(gano, oro) {
     $('fin-t').textContent = gano ? '¡Victoria!' : 'Has caído';
     const t = Math.floor(G.t);
-    $('fin-info').innerHTML = `${G.p.titulo} · ${MAPAS[G.mapaIdx].n}<br>⏱ ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')} · Nivel ${G.p.nivel} · ☠ ${G.kills}<br>Daño total: ${Math.round(G.danoHecho).toLocaleString('es')}<br><b style="color:var(--oro2)">🪙 +${oro} de oro</b>${gano && MAPAS[G.mapaIdx + 1] && G.modo === 'normal' ? '<br>🔓 Nuevo mapa: ' + MAPAS[G.mapaIdx + 1].n : ''}`;
+    $('fin-info').innerHTML = `${G.p.titulo} · ${MAPAS[G.mapaIdx].n}<br>⏱ ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')} · Nivel ${G.p.nivel} · ☠ ${G.kills}<br>Daño total: ${Math.round(G.danoHecho).toLocaleString('es')}<br><b style="color:var(--oro2)">${icoM(G.mapa.fq)} +${oro} de ${FRANQ[G.mapa.fq].nMoneda}</b>${gano && mapaSiguiente(G.mapaIdx) >= 0 && G.modo === 'normal' ? '<br>🔓 Nuevo mapa: ' + MAPAS[mapaSiguiente(G.mapaIdx)].n : ''}`;
     $('btn-ult').style.display = 'none'; $('btn-pausa').style.display = 'none';
     modal('fin');
   }
@@ -257,6 +309,11 @@ const UI = (() => {
       <p>Algunos héroes tienen <b>destino</b>: al nivel 10 eliges su camino (Arthas: la Luz o Frostmourne; Grom: beber o no la sangre de Mannoroth; Illidan: el Cráneo de Gul'dan; Kael'thas: la magia vil; Medivh: el Profeta o Sargeras). Otros evolucionan solos (Kel'Thuzad, Sylvanas). Cada destino llega con su <b>cinemática</b> y los diálogos originales en español (toca la pantalla para pasar de frase; se pueden saltar o apagar en Opciones).</p>
       <p>Al ganar un mapa puedes <b>seguir luchando</b>: los enemigos se vuelven más duros y al minuto 30 llega un jefe secreto…</p>
       <p>Los élites (brillo dorado) y los jefes sueltan cofres. Cada mapa dura 15 minutos y termina con un jefe; ganarlo abre el siguiente, más difícil. El oro sirve para desbloquear héroes y comprar mejoras en el Altar.</p>
+      <h3>Versión 0.7 · StarCraft</h3>
+      <p>Llega <b>StarCraft: Brood War</b>. En el menú eliges la franquicia (Warcraft, StarCraft o Diablo, este próximamente): cada una tiene su interfaz, su moneda (oro o minerales), sus mapas y sus desbloqueos. Con el <b>Cruce de franquicias</b> (en Preparar) puedes llevar a cualquier personaje a cualquier mapa.</p>
+      <p>32 personajes de StarCraft con los sprites, voces en español, íconos y retratos animados originales: 18 unidades (Soldado, Murciélago de Fuego, Médico, Buitre, Fantasma, Goliat, Zergling, Hidralisco, Ultralisco, Mutalisco, Merodeador, Terran Infestado, Fanático, Dragón, Alto Templario, Templario Tétrico, Arconte y Corsario) y héroes: Raynor, Kerrigan, Stukov, Fénix, Tassadar, Zeratul, Aldaris, Artanis y Raszagal. Vence a Duke, Duran, DuGalle, Mengsk, el Cazador Asesino, el Torrasque y Kukulza para jugar con ellos.</p>
+      <p>Destinos con cinemática: Raynor vuelve a su buitre; Kerrigan sigue siendo Fantasma o se convierte en la Reina de Espadas; Fénix renace como Dragón; Tassadar se funde en Arconte o domina la Energía Tétrica; Stukov es infestado y Duran muestra su verdadera cara.</p>
+      <p>9 mapas de misión sacados de la campaña original, con su terreno, edificios y colisiones exactas: Mar Sara, Antiga Prime (destruye los emisores), Tarsonis (llega a la evacuación), Char (protege la crisálida), Aiur, Shakuras (recoge los cristales), Braxis (escolta al científico), Korhal y la Caída de la Supermente. 27 jefes, de El Devorador a la Supermente.</p>
       <h3>Versión 0.6</h3>
       <p>Colisiones de los mapas corregidas: la rejilla ahora tiene en cuenta la altura del terreno (antes, en las zonas altas, árboles y acantilados chocaban en otro sitio y había muros invisibles) y el decorado sin colisión ya no bloquea. Árboles, rocas y edificios se dibujan delante de los personajes que pasan por detrás (y se transparentan si tapan a tu héroe).</p>
       <p>Íconos, proyectiles, efectos y órbitas originales de Warcraft III, interfaz con los marcos y la fuente del juego, y Arthas camina como el Rey Exánime.</p>
@@ -272,7 +329,7 @@ const UI = (() => {
       <p>8 unidades básicas, 23 héroes con sus habilidades de Warcraft III adaptadas, rutas de destino, 14 objetos, 12 mejoras permanentes, 5 mapas (Fácil → Infierno) con 15 jefes, modo Infinito y actualizador dentro de la app.</p>
       <p>Personajes, enemigos y jefes con los modelos y animaciones originales de Warcraft III 1.31 (renderizados en 5 direcciones). Mapas originales de la campaña (Human01, Human06, Orc07, Human09 y NightElf07) con su terreno, árboles y edificios. Música, efectos y voces en español originales del juego.</p>
       <h3>Créditos</h3>
-      <p>Warcraft III y sus personajes son de Blizzard Entertainment. Proyecto de fans para uso personal, sin fines de lucro.</p>`;
+      <p>Warcraft III, StarCraft: Brood War y sus personajes son de Blizzard Entertainment. Proyecto de fans para uso personal, sin fines de lucro.</p>`;
   }
 
   // ─── Eventos ───
@@ -305,5 +362,5 @@ const UI = (() => {
   $('vic-fin').onclick = () => { cerrarModal('victoria'); terminar(true); };
   $('vic-seguir').onclick = () => { cerrarModal('victoria'); G.extra = true; UI.anunciar('Sigue la batalla', 'Los enemigos se hacen más fuertes…'); };
 
-  return { pantalla, anunciar, menu, mostrarSubida, mostrarDestino, mostrarCofre, botonPausa, finPartida, aplicarFps, preparar, mostrarVictoria };
+  return { tema, pantalla, anunciar, menu, mostrarSubida, mostrarDestino, mostrarCofre, botonPausa, finPartida, aplicarFps, preparar, mostrarVictoria };
 })();

@@ -164,3 +164,34 @@ body.en-cine #btn-pausa, body.en-cine #btn-ult, body.en-cine #joy { display: non
 .kit .h i .btn-ico { width: 22px; height: 22px; }
 #btn-ult span img { width: 56px; height: 56px; border-radius: 50%; display: block; }
 #cofre-lista .btn-ico { width: 26px; height: 26px; }
+
+/* ── Franquicias ── */
+.fq-fila { gap: 6px; justify-content: center; flex-wrap: wrap; }
+.fq-btn { min-width: 108px; padding: 5px 12px; border: 2px solid var(--borde); background: rgba(0,0,0,.45); border-radius: 6px; display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.fq-btn b { font-size: 15px; letter-spacing: 1px; }
+.fq-btn small { font-size: 10px; color: #b8a888; }
+.fq-btn.sel { border-color: var(--oro2); box-shadow: 0 0 10px var(--oro2); background: rgba(60,40,10,.7); }
+.fq-btn.bloq { opacity: .45; }
+.mapa .obj { display: block; font-size: 10px; color: #9fe0ff; }
+#prep-cruce { display: block; margin: 4px 0 6px; }
+
+/* ── Tema StarCraft: paneles de metal, bordes azules y fondos del juego ── */
+body.fq-starcraft { --oro: #4ab0e8; --oro2: #8fe0ff; --fondo: #050b12; --caja: #0b1622; --borde: #2a6a9a; --texto: #d8ecff; font-family: 'Arial Narrow', 'Roboto Condensed', Arial, sans-serif; }
+body.fq-starcraft .pantalla:not(.modal) { background: linear-gradient(rgba(0,6,14,.55), rgba(0,6,14,.8)), url('../assets/ui/sc/fondo.webp') center / cover; }
+body.fq-starcraft #preparar.pantalla { background: linear-gradient(rgba(0,6,14,.72), rgba(0,6,14,.88)), url('../assets/ui/sc/terran.webp') center / cover; }
+body.fq-starcraft .caja, body.fq-starcraft .carta { background: linear-gradient(#0e2234, #060f18); border: 2px solid #3a8fc8; border-image: none; box-shadow: 0 0 18px rgba(40,140,220,.45), inset 0 0 20px rgba(40,120,200,.25); border-radius: 4px; }
+body.fq-starcraft .btn { background: linear-gradient(#1d4566, #0a1d2e); border: 2px solid #4ab0e8; border-image: none; border-radius: 3px; color: #c8f0ff; text-transform: uppercase; letter-spacing: 1px; box-shadow: 0 0 8px rgba(60,170,240,.4); }
+body.fq-starcraft .btn:active { border-image-source: none; background: linear-gradient(#0a1d2e, #1d4566); }
+body.fq-starcraft .btn.rojo { background: linear-gradient(#6a1818, #2a0808); border-color: #e05050; }
+body.fq-starcraft .btn.gris { background: linear-gradient(#22303c, #0c141c); border-color: #5a7890; }
+body.fq-starcraft .logo { color: #8fe0ff; text-shadow: 0 3px 0 #0a2a48, 0 0 22px rgba(60,170,255,.6); font-family: 'Arial Black', Arial, sans-serif; letter-spacing: 6px; }
+body.fq-starcraft .logo span { color: #c8e8ff; }
+body.fq-starcraft .tile, body.fq-starcraft .chip, body.fq-starcraft .fq-btn { border-color: #2a6a9a; background: rgba(4,14,24,.8); }
+body.fq-starcraft .fq-btn.sel { border-color: #8fe0ff; box-shadow: 0 0 12px #3aa0f0; background: rgba(10,40,70,.85); }
+body.fq-starcraft h1, body.fq-starcraft h2, body.fq-starcraft h3 { font-family: 'Arial Black', Arial, sans-serif; letter-spacing: 1px; }
+body.fq-starcraft #btn-ult { border-color: #3a8fc8; background: conic-gradient(rgba(80,190,255,.6) var(--c, 0%), rgba(4,14,24,.85) 0); }
+body.fq-starcraft #btn-pausa { border-color: #3a8fc8; background: rgba(4,14,24,.85); }
+body.fq-starcraft .nota { color: #9ac0dc; }
+body.fq-starcraft .mapa, body.fq-starcraft .modo, body.fq-starcraft .pj, body.fq-starcraft .pestana { border-color: #1e4a6a; background: rgba(2,10,18,.7); }
+body.fq-starcraft .mapa.sel, body.fq-starcraft .modo.sel, body.fq-starcraft .pj.sel, body.fq-starcraft .pestana.sel { border-color: #8fe0ff; box-shadow: 0 0 8px rgba(80,190,255,.6); }
+.pj canvas.px, canvas.px { image-rendering: pixelated; }

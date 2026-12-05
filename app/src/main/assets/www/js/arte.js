@@ -534,22 +534,29 @@ const ARTE = (() => {
       return false;
     }
     let dx = Math.cos(ang), dy = Math.sin(ang);
-    const una = META[id].dirs === 1;   // efectos de una sola dirección
+    const M = META[id], nd = M.dirs || 5;
+    const una = nd === 1 || a.d1;   // efectos (o muertes de StarCraft) de una sola dirección
     const espejo = !una && dx < -0.01;
     if (espejo) dx = -dx;
     const deg = Math.atan2(dy, dx) * 180 / Math.PI;
-    const fila = una ? 0 : Math.max(0, Math.min(4, Math.round((90 - deg) / 45)));
+    const fila = una ? 0 : Math.max(0, Math.min(nd - 1, Math.round((90 - deg) / (180 / (nd - 1)))));
     const dur = a.dur / 1000 / ((op && op.vel) || 1);
     let k = Math.floor(t / dur * a.n);
     k = (op && op.unaVez) ? Math.min(a.n - 1, k) : ((k % a.n) + a.n) % a.n;
-    const s = ESC_SPR * (esc || 1);
+    // cruce de franquicias: los modelos de Warcraft se ven algo mayores en los mapas de StarCraft y al revés
+    const cruce = typeof MAPA !== 'undefined' && MAPA.activo && !(op && op.sinCruce) ? (MAPA.sc ? (M.px ? 1 : 1.2) : (M.px ? 0.9 : 1)) : 1;
+    const s = ESC_SPR * (esc || 1) * (M.esc || 1) * cruce;
     const w = a.w * s, h = a.h * s;
+    const pixel = M.px && ctx.imageSmoothingEnabled; if (pixel) ctx.imageSmoothingEnabled = false;   // pixel art de StarCraft: sin suavizar
     if (op && op.blanco) { ctx.save(); ctx.filter = 'brightness(2.2)'; }
     if (espejo) { ctx.save(); ctx.translate(px, 0); ctx.scale(-1, 1); ctx.drawImage(im, k * a.w, fila * a.h, a.w, a.h, -a.ox * s, py - a.oy * s, w, h); ctx.restore(); }
     else ctx.drawImage(im, k * a.w, fila * a.h, a.w, a.h, px - a.ox * s, py - a.oy * s, w, h);
     if (op && op.blanco) ctx.restore();
+    if (pixel) ctx.imageSmoothingEnabled = true;
     return true;
   }
+  // Tamaño en el juego de un sprite (para escalar personajes de otras franquicias)
+  function escalaBase(id) { return META[id] ? (META[id].esc || 1) : 1; }
   // Carga por adelantado las animaciones principales de unos personajes
   function precargar(ids) {
     for (const id of ids) { if (!META[id]) continue; for (const t of ['stand', 'walk', 'attack', 'spell', 'death']) for (const n of resolver(id, t, false).slice(0, 2)) imagen(id, META[id].anims[n]); }
@@ -562,12 +569,15 @@ const ARTE = (() => {
     const pinta = () => {
       const im = imagen(id, a); if (!im) return false;
       const x = canvas.getContext('2d'); x.clearRect(0, 0, canvas.width, canvas.height);
+      const M = META[id], fila = (M.dirs || 5) === 1 || a.d1 ? 0 : M.dirs === 9 ? 2 : 1;
       const s = Math.min(canvas.width / a.w, canvas.height / a.h) * 0.95 * (esc || 1);
-      x.drawImage(im, 0, 1 * a.h, a.w, a.h, canvas.width / 2 - a.w * s / 2, canvas.height - a.h * s, a.w * s, a.h * s);
+      if (M.px) x.imageSmoothingEnabled = false;
+      x.drawImage(im, 0, fila * a.h, a.w, a.h, canvas.width / 2 - a.w * s / 2, canvas.height - a.h * s, a.w * s, a.h * s);
+      x.imageSmoothingEnabled = true;
       return true;
     };
     if (!pinta()) { retratoProc(canvas, id, esc); const im = imgs.get(id + '/' + a.f); if (im) im.addEventListener('load', pinta, { once: true }); }
   }
 
-  return { dibujar, retrato: retratoSpr, deco, suelo, cuadro, oscur, sprite, tieneSprite, duracion, precargar, ESC_SPR };
+  return { dibujar, retrato: retratoSpr, deco, suelo, cuadro, oscur, sprite, tieneSprite, duracion, precargar, escalaBase, ESC_SPR, META };
 })();

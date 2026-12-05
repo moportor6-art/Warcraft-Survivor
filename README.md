@@ -1,6 +1,13 @@
 # Warcraft Survivor
 
-Survivor tipo Vampire Survivors con los héroes de Warcraft III (uso personal). Android (APK) y navegador.
+Survivor tipo Vampire Survivors con los héroes de Warcraft III y de StarCraft: Brood War (uso personal). Android (APK) y navegador.
+
+## Franquicias
+- **Warcraft** (oro) y **StarCraft** (minerales), cada una con su interfaz, mapas y desbloqueos; **Diablo** en camino (necesita `DIABDAT.MPQ`).
+- **Cruce de franquicias** (en Preparar): cualquier personaje en cualquier mapa.
+- **StarCraft**: 18 unidades y 14 héroes (7 se desbloquean venciéndolos) con sprites (9 direcciones), voces en español, íconos y retratos animados
+  originales; destinos con cinemática (Raynor, Kerrigan, Fénix, Tassadar, Stukov, Duran); 9 mapas de misión de la campaña con objetivos
+  (destruir, proteger, escapar, recolectar, escoltar, matar a la Supermente) y 27 jefes.
 
 - **24 unidades básicas (6 por raza), 28 héroes y 3 señores de la Legión** (Mannoroth, Archimonde y Kil'jaeden, que se desbloquean al vencerlos) con sus habilidades de Warcraft III adaptadas a disparo automático, definitivas desde nivel 6,
   rasgos prestados para los que flojean y **rutas de destino** (Arthas: Luz o Frostmourne → Rey Exánime; Grom: sangre de
@@ -24,6 +31,9 @@ Survivor tipo Vampire Survivors con los héroes de Warcraft III (uso personal). 
 - Íconos BTN, proyectiles, efectos, órbitas, marcos de la interfaz y fuente Friz Quadrata originales.
 
 ## Herramientas (`tools/`)
+- `starcraft/`: StarCraft 1.16 (`StarDat.mpq`, `BrooDat.mpq`, `Patch_Rt.mpq`). `volcar.mjs` vuelca los MPQ (lista de nombres de
+  jcfieldsdev/mpq-list-files); `gen_looks.py` (sprites GRP+iscript), `mapas_sc.py` (CHK → losetas, objetos y rejilla de minilosetas),
+  `audio_sc.py`, `iconos_sc.py`, `retratos_sc.py` (SMK) y `gen_js.py` (escribe `js/starcraft-datos.js`).
 - `casc.py`: lee el almacenamiento CASC de Warcraft III 1.31 (`casc.py <juego> sacar <salida> <regex>`).
 - `render/hacer_sprites.cjs`: renderiza los `.mdx` a hojas webp (`assets/sprites/<id>/aN.webp` + `js/sprites-datos.js`).
 - `iconos.py` / `interfaz.py` (+ `blp.cjs`): íconos originales y marcos/fuente de la interfaz.

@@ -63,6 +63,10 @@ function dibujar() {
       const c = g.v >= 10 ? '#ff5050' : g.v >= 3 ? '#50e070' : '#60a0ff', s = g.v >= 10 ? 6 : g.v >= 3 ? 5 : 4;
       x.fillStyle = c; x.beginPath(); x.moveTo(g.x, g.y - s * 1.4); x.lineTo(g.x + s, g.y); x.lineTo(g.x, g.y + s * 1.2); x.lineTo(g.x - s, g.y); x.fill();
       x.fillStyle = 'rgba(255,255,255,.6)'; x.fillRect(g.x - 1, g.y - s, 2, s * 0.8);
+    } else if (G.mapa.fq === 'starcraft' && (g.tipo === 'oro' || g.tipo === 'cofre') && ARTE.tieneSprite(g.tipo === 'oro' ? 'pk_mineral' : 'pk_disco')) {   // minerales y discos de datos de StarCraft
+      const b = g.tipo === 'cofre' ? Math.sin(G.t * 5) * 2 : 0;
+      if (g.tipo === 'cofre') { x.globalAlpha = 0.35 + 0.2 * Math.sin(G.t * 6); x.fillStyle = '#80e0ff'; x.beginPath(); x.ellipse(g.x, g.y + 4, 16, 7, 0, 0, 6.283); x.fill(); x.globalAlpha = 1; }
+      ARTE.sprite(x, g.tipo === 'oro' ? 'pk_mineral' : 'pk_disco', 'stand', G.t, Math.PI / 2, g.x, g.y + b, g.tipo === 'oro' ? 0.8 : 1.1, {});
     } else if (g.tipo !== 'xp' && ICO.img('otros', g.tipo)) {   // oro, comida, imán y cofres con su ícono original
       const im = ICO.img('otros', g.tipo), s = g.tipo === 'cofre' ? 22 : g.tipo === 'oro' ? 13 : 16, b = g.tipo === 'cofre' ? Math.sin(G.t * 5) * 2 : 0;
       x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(g.x, g.y + s * 0.45, s * 0.55, s * 0.22, 0, 0, 6.283); x.fill();
@@ -86,6 +90,7 @@ function dibujar() {
   for (const f of G.granjas || []) if (visible(f, 80)) lista.push(f);
   for (const o of G.ovejas || []) if (visible(o, 80)) lista.push(o);
   MAPA.objetos(x0, y0, ancho, alto, lista);
+  if (G.obj) for (const o of G.obj.cosas) if (o.vida > 0 && !o.tomado && visible(o, 120)) lista.push(o);
   lista.push(p);
   // Inmolación de Illidan: las llamas verdes originales a sus pies
   if (p.habs.some(h => h.id === 'inmolacion')) { x.globalAlpha = 0.85; ARTE.sprite(x, 'fx_inmolacion', 'stand', G.t, Math.PI / 2, p.x, p.y + 6, 1.6, {}); x.globalAlpha = 1; }
@@ -96,20 +101,24 @@ function dibujar() {
       MAPA.dibujarObjeto(x, e, tapa ? 0.45 : 1);
       continue;
     }
+    if (e.objetivo) {   // objetivo de misión (crisálida, emisores, cristales, científico, evacuación)
+      dibujarObjetivo(x, e);
+      continue;
+    }
     if (e.granja) {   // granja del Sheep Tag
       ARTE.sprite(x, 'granja', 'stand', G.t, Math.PI / 2, e.x, e.y + 10, 0.7, { blanco: e.golpe > 0.05 });
       if (e.vida < e.vidaMax) barra(x, e.x, e.y - 40, 30, e.vida / e.vidaMax, '#e0c060');
       continue;
     }
     if (e.critter) {  // oveja suelta
-      ARTE.sprite(x, 'oveja', e.mov ? 'walk' : 'stand', G.t + e.t, e.ang, e.x, e.y, e.toques >= 5 ? 1.15 : 1, { blanco: e.quieta > 0.6 && e.toques > 0 });
+      ARTE.sprite(x, G.critter || 'oveja', e.mov ? 'walk' : 'stand', G.t + e.t, e.ang, e.x, e.y, e.toques >= 5 ? 1.15 : 1, { blanco: e.quieta > 0.6 && e.toques > 0 });
       continue;
     }
     const esc = (e.esc || 1) * (e === p ? p.crece : 1);
     const poli = e !== p && e.poli > 0;
     const lookE = e === p ? (p.lookAct || p.look) : poli ? (e.poliF || 'oveja') : e.look;
     const spr = ARTE.tieneSprite(lookE);
-    const escS = poli ? (e.jefe ? 2 : 1.15) * (e.poliF === 'rana' ? 1.4 : 1) : (e.escS || (e === p || e.def ? 1 : 0.85)) * (e === p ? p.crece : 1);
+    const escS = (poli ? (e.jefe ? 2 : 1.15) * (e.poliF === 'rana' ? 1.4 : 1) : (e.escS || (e === p || e.def ? 1 : 0.85)) * (e === p ? p.crece : 1)) * (!poli && ESC_LOOK[lookE] && (e === p || e.def) ? ESC_LOOK[lookE] : 1);
     if (AJ.sombras && !spr) { x.fillStyle = 'rgba(0,0,0,.28)'; x.beginPath(); x.ellipse(e.x, e.y, e.r * 1.1 * (e === p ? 1 : 1), e.r * 0.45, 0, 0, 6.283); x.fill(); }
     if (e === p) {
       const L = LOOKS[p.look];
@@ -134,10 +143,12 @@ function dibujar() {
       if (e.carga && e.carga.aviso > 0) { x.strokeStyle = 'rgba(255,60,60,.7)'; x.lineWidth = e.r; x.beginPath(); x.moveTo(e.x, e.y); x.lineTo(e.x + e.carga.vx * 0.9, e.y + e.carga.vy * 0.9); x.stroke(); }
       if (e.furia) { x.globalAlpha = 0.4 + 0.2 * Math.sin(G.t * 12); x.fillStyle = '#ff2020'; x.beginPath(); x.ellipse(e.x, e.y, e.r * 1.8, e.r * 0.8, 0, 0, 6.283); x.fill(); x.globalAlpha = 1; }
       if (spr) {
+        if (e.invisible) x.globalAlpha = 0.35 + 0.15 * Math.sin(G.t * 3 + e.x);   // templario tétrico: casi invisible
         if (e.furia) { x.save(); x.filter = 'sepia(1) saturate(6) hue-rotate(-30deg)'; }
         if (!ARTE.sprite(x, lookE, e.anim && !poli ? e.anim.tipo : e.stun > 0 && !poli ? 'stand' : 'walk', e.anim ? e.anim.t : G.t + (e.vidaMax % 3), e.ang ?? Math.PI / 2, e.x, e.y, escS, { vel: e.anim ? e.anim.vel : Math.max(0.6, e.vel / (EN[e.tipo] ? EN[e.tipo].vel : e.vel)), unaVez: !!e.anim, variante: e.anim ? e.anim.variante : 0, blanco: e.flash > 0 }))
           ARTE.dibujar(x, e.look, e.x, e.y, e.fr | 0, e.izq, esc, e.flash > 0);
         if (e.furia) x.restore();
+        x.globalAlpha = 1;
       } else {
         if (e.vuela) x.translate(0, -10);
         ARTE.dibujar(x, e.look, e.x, e.y, e.fr | 0, e.izq, esc, e.flash > 0);
@@ -167,7 +178,7 @@ function dibujar() {
     x.beginPath(); x.arc(b.x, b.y, b.r, 0, 6.283); x.fill();
     x.strokeStyle = b.c; x.lineWidth = b.r * 0.8; x.globalAlpha = 0.5; x.beginPath(); x.moveTo(b.x, b.y); x.lineTo(b.x - b.vx * 0.03, b.y - b.vy * 0.03); x.stroke(); x.globalAlpha = 1;
   }
-  for (const b of G.pe) { x.fillStyle = b.c; x.globalAlpha = 0.4; x.beginPath(); x.arc(b.x, b.y, b.r * 1.8, 0, 6.283); x.fill(); x.globalAlpha = 1; x.beginPath(); x.arc(b.x, b.y, b.r, 0, 6.283); x.fill(); }
+  for (const b of G.pe) { if (b.fx && ARTE.tieneSprite(b.fx) && ARTE.sprite(x, b.fx, 'stand', G.t, Math.atan2(b.vy, b.vx), b.x, b.y + 8, 0.9, {})) continue; x.fillStyle = b.c; x.globalAlpha = 0.4; x.beginPath(); x.arc(b.x, b.y, b.r * 1.8, 0, 6.283); x.fill(); x.globalAlpha = 1; x.beginPath(); x.arc(b.x, b.y, b.r, 0, 6.283); x.fill(); }
   // efectos
   for (const f of G.fx) {
     const q = f.t / f.dur;
@@ -213,6 +224,12 @@ function dibujar() {
   x.globalAlpha = 1;
   // vida del jugador debajo
   barra(x, p.x, p.y + 8, 36, p.vida / p.vidaMax, p.vida / p.vidaMax < 0.3 ? '#ff4040' : '#50d050');
+  // flechas hacia los objetivos de la misión
+  if (G.obj) for (const o of G.obj.cosas) if (o.vida > 0 && !o.tomado && !o.oculto && !visible(o, -20)) {
+    const a = Math.atan2(o.y - camY, o.x - camX);
+    const ex = camX + Math.cos(a) * (ancho / 2 - 30), ey = camY + Math.sin(a) * (alto / 2 - 30);
+    x.save(); x.translate(ex, ey); x.rotate(a); x.fillStyle = o.aliado ? '#60ff80' : '#60d0ff'; x.globalAlpha = 0.6 + 0.3 * Math.sin(G.t * 5); x.beginPath(); x.moveTo(14, 0); x.lineTo(-8, -9); x.lineTo(-8, 9); x.fill(); x.restore();
+  }
   // flechas hacia el jefe si no se ve
   if (G.jefe && G.jefe.vida > 0 && !visible(G.jefe, -20)) {
     const a = Math.atan2(G.jefe.y - camY, G.jefe.x - camX);
@@ -220,6 +237,21 @@ function dibujar() {
     x.save(); x.translate(ex, ey); x.rotate(a); x.fillStyle = '#ff3030'; x.beginPath(); x.moveTo(14, 0); x.lineTo(-8, -9); x.lineTo(-8, 9); x.fill(); x.restore();
   }
   hud();
+}
+
+function dibujarObjetivo(x, o) {
+  const pulso = 0.5 + 0.5 * Math.sin(G.t * 4);
+  if (o.tipo === 'evac') {   // punto de evacuación
+    x.globalAlpha = 0.25 + 0.2 * pulso; x.fillStyle = '#60ff80'; x.beginPath(); x.ellipse(o.x, o.y, o.r, o.r * 0.8, 0, 0, 6.283); x.fill();
+    x.globalAlpha = 0.9; x.strokeStyle = '#60ff80'; x.lineWidth = 3; x.stroke(); x.globalAlpha = 1;
+    ARTE.sprite(x, 'baliza', 'stand', G.t, Math.PI / 2, o.x, o.y, 1.2, {});
+    return;
+  }
+  if (o.aliado) { x.globalAlpha = 0.3; x.strokeStyle = '#60ff80'; x.lineWidth = 2; x.beginPath(); x.ellipse(o.x, o.y, o.r * 1.3, o.r * 0.6, 0, 0, 6.283); x.stroke(); x.globalAlpha = 1; }
+  else if (o.tipo !== 'cristal') { x.globalAlpha = 0.5 + 0.3 * pulso; x.strokeStyle = '#ff5050'; x.lineWidth = 3; x.beginPath(); x.ellipse(o.x, o.y, o.r * 1.3, o.r * 0.6, 0, 0, 6.283); x.stroke(); x.globalAlpha = 1; }
+  else { x.globalAlpha = 0.3 + 0.3 * pulso; x.fillStyle = '#80e0ff'; x.beginPath(); x.ellipse(o.x, o.y + 4, 22, 9, 0, 0, 6.283); x.fill(); x.globalAlpha = 1; }
+  ARTE.sprite(x, o.look, o.mov ? 'walk' : 'stand', G.t + (o.x % 5), o.ang ?? Math.PI / 2, o.x, o.y, o.esc || 1, { blanco: o.golpe > 0.05 });
+  if (o.vidaMax && o.tipo !== 'cristal') barra(x, o.x, o.y - o.r - 18, 46, o.vida / o.vidaMax, o.aliado ? '#60d060' : '#e05050');
 }
 
 function barra(x, px, py, w, f, c) {
@@ -243,11 +275,17 @@ function hud() {
   x.strokeText(tx, VW / 2, 30); x.fillText(tx, VW / 2, 30);
   x.font = 'bold 13px FrizQT, sans-serif'; x.textAlign = 'right';
   const der = VW - 64;
-  const txt = '☠ ' + G.kills + '   🪙 ' + Math.round(G.oroPartida);
+  const txt = '☠ ' + G.kills + '   ' + FRANQ[G.mapa.fq].icoMoneda + ' ' + Math.round(G.oroPartida);
   x.strokeText(txt, der, 26); x.fillText(txt, der, 26);
   // título del personaje
   x.textAlign = 'left'; x.font = '11px FrizQT, sans-serif'; x.fillStyle = '#ffd890';
   x.strokeText(p.titulo, sl, 41); x.fillText(p.titulo, sl, 41);
+  // objetivo de la misión
+  if (G.obj && G.obj.texto) {
+    x.font = 'bold 12px FrizQT, sans-serif'; x.textAlign = 'center'; x.fillStyle = G.obj.hecho ? '#80ff80' : '#9fe0ff';
+    const ty = G.jefe && G.jefe.vida > 0 ? 78 : 50;
+    x.strokeText('◆ ' + G.obj.texto, VW / 2, ty); x.fillText('◆ ' + G.obj.texto, VW / 2, ty);
+  }
   // barra del jefe
   if (G.jefe && G.jefe.vida > 0) {
     const w = Math.min(420, VW * 0.5), bx = VW / 2 - w / 2;
