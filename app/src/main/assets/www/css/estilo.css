@@ -212,3 +212,51 @@ body.fq-starcraft .nota { color: #9ac0dc; }
 body.fq-starcraft .mapa, body.fq-starcraft .modo, body.fq-starcraft .pj, body.fq-starcraft .pestana { border-color: #1e4a6a; background: rgba(2,10,18,.7); }
 body.fq-starcraft .mapa.sel, body.fq-starcraft .modo.sel, body.fq-starcraft .pj.sel, body.fq-starcraft .pestana.sel { border-color: #8fe0ff; box-shadow: 0 0 8px rgba(80,190,255,.6); }
 .pj canvas.px, canvas.px { image-rendering: pixelated; }
+
+/* ═══ Diablo II (0.13): árbol de habilidades y atributos ═══ */
+.d2 .d2caja { background: linear-gradient(#1a1510, #0b0906); border: 2px solid #6a5634; border-image: none; border-radius: 2px; box-shadow: 0 0 24px #000, inset 0 0 30px rgba(0,0,0,.8); font-family: 'Exocet', 'Palatino Linotype', Georgia, serif; color: #c8b890; padding: 8px 12px; }
+.d2 .d2caja h2 { color: #c7a95c; letter-spacing: 1px; margin: 2px 0; font-size: 20px; }
+.d2 .btn { background: linear-gradient(#3a2e20, #1a140c); border: 2px solid #7a6440; border-image: none; color: #e8d8a8; border-radius: 2px; }
+.d2 .btn:disabled { opacity: .4; }
+.d2 .btn.sel { border-color: #ffd060; box-shadow: 0 0 8px rgba(255,200,80,.5); color: #ffe080; }
+.d2 .pestana { background: #1e1810; border: 1px solid #5a4a30; color: #c8b890; }
+.d2 .pestana.sel { border-color: #d0a850; color: #ffe0a0; }
+.d2a-pts { color: #e8d070; font-size: 13px; margin-bottom: 4px; } .d2a-pts b { color: #fff; font-size: 16px; }
+.d2a-cuerpo { display: flex; gap: 10px; align-items: flex-start; margin-top: 6px; }
+.d2a-rejilla { display: flex; flex-direction: column; gap: 5px; padding: 6px; background: rgba(0,0,0,.45); border: 1px solid #3a3020; }
+.d2a-fila { display: flex; gap: 8px; align-items: center; }
+.d2a-fila.cerrada { opacity: .45; }
+.d2a-nv { width: 20px; font-size: 10px; color: #8a7a5a; text-align: right; }
+.d2a-cel { position: relative; width: 50px; height: 50px; padding: 0; background: #000; border: 2px solid #3a3020; cursor: pointer; filter: grayscale(.85) brightness(.55); }
+.d2a-cel.vacia { visibility: hidden; }
+.d2a-cel .btn-ico { width: 46px; height: 46px; display: block; }
+.d2a-cel b { position: absolute; right: 1px; bottom: 0; color: #ffe070; font-size: 13px; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+.d2a-cel i { position: absolute; left: 2px; top: 0; color: #70ff70; font-style: normal; font-size: 11px; text-shadow: 0 0 3px #000; }
+.d2a-cel.aprendida, .d2a-cel.puede { filter: none; }
+.d2a-cel.puede { border-color: #b08a30; }
+.d2a-cel.equipada { border-color: #50a050; }
+.d2a-cel.sinergia { box-shadow: 0 0 10px 2px rgba(255,200,60,.75); }
+.d2a-cel.sel { border-color: #ffe080; outline: 1px solid #fff; }
+.d2a-cel.ult:not(.aprendida) { border-style: dashed; }
+.d2a-lado { flex: 1; text-align: left; min-width: 0; }
+.d2a-det { background: rgba(0,0,0,.45); border: 1px solid #3a3020; padding: 6px 8px; font-size: 12px; min-height: 110px; }
+.d2a-cab { display: flex; gap: 8px; align-items: center; } .d2a-cab .btn-ico { width: 40px; height: 40px; }
+.d2a-cab b { color: #ffe0a0; font-size: 15px; } .d2a-cab small { display: block; color: #9a8a6a; }
+.d2a-cab .ult { color: #ffb040; font-size: 11px; }
+.d2a-det p { margin: 5px 0; color: #d8c8a0; }
+.d2a-val { color: #a0c0ff; margin: 2px 0; } .d2a-val.sig { color: #8a9ac8; }
+.d2a-sin { color: #b0a080; margin-top: 3px; } .d2a-sin span { display: inline-block; margin: 0 4px 0 0; padding: 0 4px; border: 1px solid #3a3020; } .d2a-sin span.si { color: #90ff90; border-color: #3a6a3a; }
+.d2a-match { margin-top: 4px; color: #ffd050; text-shadow: 0 0 6px rgba(255,180,40,.6); }
+.d2a-req { margin-top: 4px; color: #ff7060; }
+.d2a-ranuras { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-top: 6px; }
+.d2a-rfila { display: flex; gap: 3px; align-items: center; } .d2a-rfila small { color: #9a8a6a; margin-right: 4px; font-size: 11px; }
+.d2a-r { position: relative; width: 36px; height: 36px; padding: 0; background: #000; border: 1px solid #5a4a30; }
+.d2a-r.vacia { background: #0d0a06; border-style: dashed; }
+.d2a-r.sel { border-color: #ffe080; }
+.d2a-r .btn-ico { width: 34px; height: 34px; display: block; } .d2a-r b { position: absolute; right: 1px; bottom: 0; color: #ffe070; font-size: 11px; text-shadow: 0 0 3px #000; }
+.d2s-lista { display: flex; flex-direction: column; gap: 6px; margin: 8px auto; max-width: 420px; }
+.d2s-atr { display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,.45); border: 1px solid #3a3020; padding: 5px 8px; text-align: left; }
+.d2s-atr div { flex: 1; } .d2s-atr b { color: #ffe0a0; } .d2s-atr small { display: block; color: #9a8a6a; font-size: 11px; }
+.d2s-atr span { font-size: 20px; color: #fff; min-width: 36px; text-align: right; }
+.d2s-atr .btn { min-width: 40px; padding: 4px 8px; }
+@media (max-height: 520px) { .d2a-cel { width: 40px; height: 40px; } .d2a-cel .btn-ico { width: 36px; height: 36px; } .d2a-det { min-height: 0; font-size: 11px; } .d2a-r, .d2a-r .btn-ico { width: 28px; height: 28px; } .d2 .d2caja h2 { font-size: 16px; } }

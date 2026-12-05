@@ -308,6 +308,34 @@ async function main() {
     return out;
   });
   if (scr.length) fail.push('StarCraft Remastered: ' + scr.join(' · '));
+  // 0.13: Diablo II — las 7 clases: árbol (puntos, requisitos, ranuras 6+6, Auto), maná, cinturón, cadáveres, HUD y ventanas
+  const d2r = await page.evaluate(async () => {
+    const out = [];
+    for (const pj of Object.keys(D2_CLASES)) {
+      if (!SPRITES_META[pj]) out.push('sin sprite ' + pj);
+      nuevaPartida(pj, 0, 'normal'); UI.pantalla(null); G.pausa = false; G.p.inmune = 99;
+      const d = G.p.d2; if (!d) { out.push(pj + ' sin sistema D2'); continue; }
+      for (let i = 0; i < 25; i++) ganarXp(G.p.xpSig);
+      await new Promise(r => setTimeout(r, 120));
+      if (G.modal !== 'd2arbol') out.push(pj + ': no se abre el árbol al subir');
+      if (d.pts !== 25) out.push(pj + ': puntos ' + d.pts);
+      while (d.pts > 0 && D2.autoPunto());
+      if (d.act.length > D2.ranuras(pj).act || d.pas.length > D2.ranuras(pj).pas) out.push(pj + ': ranuras de más');
+      for (const id of Object.keys(H).filter(k => H[k].d2 === pj)) { if (!ICONOS.hab[id]) out.push('sin ícono ' + id); if (H[id].req) for (const r of H[id].req) if (!H[r] || H[r].d2 !== pj) out.push(id + ' requisito malo ' + r); }
+      UI.cerrarModal('d2arbol');
+      for (let i = 0; i < 25; i++) generarEnemigo();
+      for (const e of G.en.slice(-25)) { e.x = G.p.x + rnd(-90, 90); e.y = G.p.y + rnd(-70, 70); }
+      d.mana = 0; G.p.vida = G.p.vidaMax * 0.2;
+      await new Promise(r => setTimeout(r, 1800));
+      if (G.p.vida <= G.p.vidaMax * 0.2 + 1) out.push(pj + ': no bebe la poción de vida');
+      if (!G.kills) out.push(pj + ': no mata nada');
+      D2.abrirStats(); if (G.modal !== 'd2stats') out.push(pj + ': no abre atributos'); UI.cerrarModal('d2stats');
+    }
+    if (!G.cad || !Array.isArray(G.cad)) out.push('sin cadáveres');
+    UI.menu();
+    return out;
+  });
+  if (d2r.length) fail.push('Diablo II: ' + d2r.slice(0, 12).join(' · '));
   await sleep(600);
   await shot('7-jefe');
   // el jefe final termina la partida con victoria
@@ -385,5 +413,5 @@ async function main() {
   await shot('10-horda');
   await b.close(); srv.close();
   if (fail.length) { console.error('FALLÓ:\n' + [...new Set(fail)].join('\n')); process.exit(1); }
-  console.log('OK: menú, preparar, ' + ids.length + ' personajes, destinos (' + dest.length + '), cinemáticas (' + nCines + '), jefes (' + jefes.length + '), victoria, derrota, altar y opciones.');
+  console.log('OK: menú, preparar, ' + ids.length + ' personajes, 7 clases de Diablo II, destinos (' + dest.length + '), cinemáticas (' + nCines + '), jefes (' + jefes.length + '), victoria, derrota, altar y opciones.');
 }

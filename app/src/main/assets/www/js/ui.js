@@ -65,7 +65,7 @@ const UI = (() => {
     for (const [id, f] of Object.entries(FRANQ)) {
       const b = document.createElement('button'); b.className = 'fq-btn' + (id === fq ? ' sel' : '') + (f.proximamente ? ' bloq' : '');
       b.innerHTML = `<b>${f.n}</b><small>${f.proximamente ? 'Próximamente' : f.sub}</small>`;
-      b.onclick = () => { if (f.proximamente) return anunciar(f.n, 'Llega en una próxima versión: pásame los archivos de Diablo (DIABDAT.MPQ)'); AUDIO.init(); AUDIO.sfx('clic'); PERFIL.fq = id; guardarPerfil(); prepRaza = null; menu(); };
+      b.onclick = () => { if (f.proximamente) return anunciar(f.n, f.roster ? 'Los mapas de Santuario llegan en la 0.14: sus 7 clases ya se juegan en Azeroth y Koprulu (Preparar → filtro Diablo)' : 'Llega en una próxima versión'); AUDIO.init(); AUDIO.sfx('clic'); PERFIL.fq = id; guardarPerfil(); prepRaza = null; menu(); };
       mf.appendChild(b);
     }
     retratoGrande($('menu-retrato'), PJ[pj].look);
@@ -84,7 +84,7 @@ const UI = (() => {
     prepMapa = MAPAS.findIndex(m => m.id === um && m.fq === fq);
     if (prepMapa < 0 || !mapaDesbloqueado(prepMapa)) prepMapa = MAPAS.findIndex(m => m.fq === fq);
     if (!PJ[prepPj]) prepPj = ultimoPj(fq);
-    if (!prepFiltro || (prepFiltro !== 'todos' && (!FRANQ[prepFiltro] || FRANQ[prepFiltro].proximamente))) prepFiltro = fq;
+    if (!prepFiltro || (prepFiltro !== 'todos' && (!FRANQ[prepFiltro] || (FRANQ[prepFiltro].proximamente && !FRANQ[prepFiltro].roster)))) prepFiltro = fq;
     if (prepRaza !== 'todas' && (!prepRaza || !RAZAS[prepRaza])) prepRaza = PJ[prepPj].raza;
     if (prepRaza !== 'todas' && prepFiltro !== 'todos' && (RAZAS[prepRaza].fq || 'warcraft') !== prepFiltro) prepRaza = 'todas';
     pintarPreparar();
@@ -123,7 +123,7 @@ const UI = (() => {
     const fqs = $('prep-fqs'); fqs.innerHTML = '';
     pestana(fqs, prepFiltro === 'todos', `Todos<small>${cuantos(() => true)}</small>`, () => { prepFiltro = 'todos'; PERFIL.filtroFq = 'todos'; prepRaza = 'todas'; AUDIO.sfx('clic'); pintarPreparar(); });
     for (const [id, f] of Object.entries(FRANQ)) {
-      if (f.proximamente) { pestana(fqs, false, `${f.n}<small>pronto</small>`, () => anunciar(f.n, 'Llega en una próxima versión'), ' bloq'); continue; }
+      if (f.proximamente && !f.roster) { pestana(fqs, false, `${f.n}<small>pronto</small>`, () => anunciar(f.n, 'Llega en una próxima versión'), ' bloq'); continue; }
       pestana(fqs, prepFiltro === id, `${f.n}<small>${cuantos(k => fqDe(k) === id)}</small>`, () => { prepFiltro = id; PERFIL.filtroFq = id; prepRaza = 'todas'; AUDIO.sfx('clic'); pintarPreparar(); });
     }
     const tp = $('prep-tipos'); tp.innerHTML = '';
@@ -178,6 +178,12 @@ const UI = (() => {
         skins.map(s => `<button class="skin${skinDe(id) === s ? ' sel' : ''}" data-s="${s}">${SKINS[s].n}${skinTiene(id, s) ? '' : ` <small>${icoM(fqDe(id))} ${skinPrecio(id, s)}</small>`}</button>`).join('') + '</div>';
     }
     h += '<div class="sec">Ataque inicial</div>' + lineaHab(d.kit[0]);
+    if (d.d2) {   // (0.13) Diablo II: árbol de habilidades
+      const c = D2_CLASES[id] || {};
+      h += `<div class="sec">Árbol de habilidades · 1 punto por nivel · ${D2_RANURAS.act} activas + ${D2_RANURAS.pas} pasivas</div>`;
+      (c.arboles || []).forEach((n, i) => { const ls = Object.keys(H).filter(k => H[k].d2 === id && H[k].ar === i); h += `<div class="nota"><b>${n}:</b> ${ls.map(k => (H[k].ult ? '★ ' : '') + H[k].n).join(' · ')}</div>`; });
+      h += '<div class="nota">Maná, cinturón de pociones y atributos (auto o manual, en la pausa).</div>';
+    } else
     h += '<div class="sec">Habilidades (las eliges al subir de nivel)</div>' + d.kit.slice(1).map(k => lineaHab(k)).join('');
     if (d.ult) h += `<div class="sec">Definitiva (desde nivel ${NIVEL_ULT})</div>` + lineaHab(d.ult, 'ult');
     if (d.rasgo) h += '<div class="sec">Rasgo prestado</div>' + lineaHab(d.rasgo, 'prest');
@@ -344,6 +350,7 @@ const UI = (() => {
     if (!G || G.fin) return;
     if (G.modal === 'pausa') return cerrarModal('pausa');
     if (G.modal) return;
+    D2.pausa();
     const p = G.p;
     const habs = p.habs.filter(h => h.temporal == null).map(h => `<span>${ICO.html('hab', h.id, H[h.id].ico)} ${H[h.id].n} ${h.lvl}</span>`).join('');
     const objs = Object.entries(p.objs).map(([k, l]) => `<span>${ICO.html('obj', k, OBJ[k].ico)} ${OBJ[k].n} ${l}</span>`).join('');
@@ -374,6 +381,12 @@ const UI = (() => {
       <p>Algunos héroes tienen <b>destino</b>: al nivel 10 eliges su camino (Arthas: la Luz o Frostmourne; Grom: beber o no la sangre de Mannoroth; Illidan: el Cráneo de Gul'dan; Kael'thas: la magia vil; Medivh: el Profeta o Sargeras). Otros evolucionan solos (Kel'Thuzad, Sylvanas). Cada destino llega con su <b>cinemática</b> y los diálogos originales en español (toca la pantalla para pasar de frase; se pueden saltar o apagar en Opciones).</p>
       <p>Al ganar un mapa puedes <b>seguir luchando</b>: los enemigos se vuelven más duros y al minuto 30 llega un jefe secreto…</p>
       <p>Los élites (brillo dorado) y los jefes sueltan cofres. Cada mapa dura 15 minutos y termina con un jefe; ganarlo abre el siguiente, más difícil. El oro sirve para desbloquear héroes y comprar mejoras en el Altar.</p>
+      <h3>Versión 0.13 · Diablo II: las 7 clases</h3>
+      <p><b>Amazona, Hechicera, Nigromante, Paladín, Bárbaro, Druida y Asesina</b>, con sus sprites originales en 8 direcciones, y sus proyectiles, auras, maldiciones y efectos reales de Diablo II. Ya se juegan en cualquier mapa de Warcraft y StarCraft (Preparar → filtro Diablo); los mapas de Santuario llegan en la 0.14.</p>
+      <p><b>Árbol de habilidades de verdad:</b> 3 ramas por clase con la lista que elegiste (la tuya más la mía), 1 punto por nivel, filas que se abren a los niveles 1, 4, 8, 13 y 18, requisitos, hasta nivel 10 por habilidad y <b>sinergias</b>: las que se potencian con lo que llevas equipado brillan. Botón <b>Auto</b> y opción <b>Auto siempre</b>.</p>
+      <p><b>6 ranuras activas + 6 pasivas</b> (equipas y quitas desde el árbol). <b>Atributos</b>: 5 puntos por nivel en Fuerza, Destreza, Vitalidad y Energía; automático por defecto, o a mano desde la pausa.</p>
+      <p><b>Maná real</b> (cada habilidad cuesta; Calidez y Meditación lo recuperan) y <b>cinturón</b> de 4 columnas: pociones de vida, maná y rejuvenecimiento que sueltan los monstruos; se beben solas (vida &lt; 35 %, maná &lt; 20 %) o tocándolas.</p>
+      <p><b>Panel de Diablo II:</b> el ángel y el demonio con los globos de vida y maná, la barra de habilidades, el cinturón y la experiencia. Los cadáveres sirven: Explosión de Cadáver, Revivir y el Centinela de la Muerte.</p>
       <h3>Versión 0.12 · StarCraft: cierre y refinamiento</h3>
       <p><b>16 unidades nuevas de StarCraft:</b> Tanque de Asedio (con Modo Asedio), Espectro, Valquiria, Crucero de Batalla, Nave de Ciencia, Reina, Guardián, Devorador, Profanador, Portanaves (lanza enjambres de Interceptores), Atracador (escarabajos), Explorador, Árbitro y Arconte Oscuro, todas en HD, con retrato animado, voces en español y su skin Cartooned. Las grandes se desbloquean con minerales.</p>
       <p><b>Unidades aéreas de verdad:</b> en Warcraft y en StarCraft, todo lo que vuela (tú, tus invocaciones y los enemigos) cruza acantilados, agua y edificios; solo el borde del mapa las detiene. Los enemigos de tierra te esperan en el último punto pisable.</p>
@@ -449,5 +462,5 @@ const UI = (() => {
   $('vic-fin').onclick = () => { cerrarModal('victoria'); terminar(true); };
   $('vic-seguir').onclick = () => { cerrarModal('victoria'); G.extra = true; UI.anunciar('Sigue la batalla', 'Los enemigos se hacen más fuertes…'); };
 
-  return { botonTienda, abrirTienda, tema, pantalla, anunciar, menu, mostrarSubida, mostrarDestino, mostrarCofre, botonPausa, finPartida, aplicarFps, preparar, mostrarVictoria };
+  return { modal, cerrarModal, botonTienda, abrirTienda, tema, pantalla, anunciar, menu, mostrarSubida, mostrarDestino, mostrarCofre, botonPausa, finPartida, aplicarFps, preparar, mostrarVictoria };
 })();

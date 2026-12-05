@@ -536,10 +536,11 @@ const ARTE = (() => {
     let dx = Math.cos(ang), dy = Math.sin(ang);
     const M = META[id], nd = M.dirs || 5;
     const una = nd === 1 || a.d1;   // efectos (o muertes de StarCraft) de una sola dirección
-    const espejo = !una && dx < -0.01;
+    const vuelta = M.vuelta && !una;   // Diablo II: todas las direcciones en la hoja (S, SE, E, NE, N…), sin espejo
+    const espejo = !una && !vuelta && dx < -0.01;
     if (espejo) dx = -dx;
     const deg = Math.atan2(dy, dx) * 180 / Math.PI;
-    const fila = una ? 0 : Math.max(0, Math.min(nd - 1, Math.round((90 - deg) / (180 / (nd - 1)))));
+    const fila = una ? 0 : vuelta ? ((Math.round((90 - deg) / (360 / nd)) % nd) + nd) % nd : Math.max(0, Math.min(nd - 1, Math.round((90 - deg) / (180 / (nd - 1)))));
     const dur = a.dur / 1000 / ((op && op.vel) || 1);
     let k = Math.floor(t / dur * a.n);
     k = (op && op.unaVez) ? Math.min(a.n - 1, k) : ((k % a.n) + a.n) % a.n;
@@ -548,10 +549,14 @@ const ARTE = (() => {
     const s = ESC_SPR * (esc || 1) * (M.esc || 1) * cruce;
     const w = a.w * s, h = a.h * s;
     const pixel = M.px && ctx.imageSmoothingEnabled; if (pixel) ctx.imageSmoothingEnabled = false;   // pixel art de StarCraft: sin suavizar
+    const luz = M.luz && !(op && op.blanco);   // efectos de Diablo II: mezcla aditiva como el original
+    if (luz) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; if (op && op.alfa != null) ctx.globalAlpha *= op.alfa; }
+    else if (op && (op.filtro || op.alfa != null)) { ctx.save(); if (op.filtro) ctx.filter = op.filtro; if (op.alfa != null) ctx.globalAlpha *= op.alfa; }
     if (op && op.blanco) { ctx.save(); ctx.filter = 'brightness(2.2)'; }
     if (espejo) { ctx.save(); ctx.translate(px, 0); ctx.scale(-1, 1); ctx.drawImage(im, k * a.w, fila * a.h, a.w, a.h, -a.ox * s, py - a.oy * s, w, h); ctx.restore(); }
     else ctx.drawImage(im, k * a.w, fila * a.h, a.w, a.h, px - a.ox * s, py - a.oy * s, w, h);
     if (op && op.blanco) ctx.restore();
+    if (luz || (op && (op.filtro || op.alfa != null))) ctx.restore();
     if (pixel) ctx.imageSmoothingEnabled = true;
     return true;
   }
@@ -569,7 +574,7 @@ const ARTE = (() => {
     const pinta = () => {
       const im = imagen(id, a); if (!im) return false;
       const x = canvas.getContext('2d'); x.clearRect(0, 0, canvas.width, canvas.height);
-      const M = META[id], fila = (M.dirs || 5) === 1 || a.d1 ? 0 : M.dirs === 9 ? 2 : 1;
+      const M = META[id], fila = (M.dirs || 5) === 1 || a.d1 || M.vuelta ? 0 : M.dirs === 9 ? 2 : 1;
       const s = Math.min(canvas.width / a.w, canvas.height / a.h) * 0.95 * (esc || 1);
       if (M.px) x.imageSmoothingEnabled = false;
       x.drawImage(im, 0, fila * a.h, a.w, a.h, canvas.width / 2 - a.w * s / 2, canvas.height - a.h * s, a.w * s, a.h * s);

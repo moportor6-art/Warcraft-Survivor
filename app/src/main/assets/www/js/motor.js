@@ -61,10 +61,12 @@ function recalcular() {
   for (const [k, n] of Object.entries(p.objs)) sumar(st, OBJ[k].st, n);
   for (const h of p.habs) if (H[h.id].t === 'pasiva') sumar(st, H[h.id].st, h.lvl);
   for (const s of p.extraSt) sumar(st, s);
+  if (p.d2) D2.stats(st);   // (0.13) Diablo II: atributos, auras activas, maná
   let crece = 1;
   const creceBase = p.creceBase || 1;
   p.alt = false; p.lookAct = null;
   for (const b of p.buffs) { sumar(st, b.st); if (b.crece) crece = Math.max(crece, b.crece); const hb = H[b.id]; if (hb && hb.alt) p.alt = true; if (hb && hb.look) p.lookAct = hb.look; }
+  if (p.d2) D2.despuesRecalcular();
   const viejaMax = p.vidaMax || 0;
   p.st = st;
   p.vidaMax = Math.max(30, d.vida + st.vida);
@@ -83,6 +85,11 @@ function val(h, k) {   // valor de una habilidad a su nivel
   const d = H[h.id]; let v = d[k];
   if (v == null) return 0;
   if (d.mas && d.mas[k] != null) v += d.mas[k] * (h.lvl - 1);
+  if (d.d2) {   // Diablo II: hasta nivel 10, con sinergias y maestrías
+    if (k === 'dano') v *= D2.multDano(h, d);
+    if (k === 'cd') v *= Math.max(0.6, 1 - 0.03 * (h.lvl - 1));
+    return v;
+  }
   if (k === 'dano') v *= 1 + 0.28 * (h.lvl - 1);
   if (k === 'cd') v *= Math.max(0.5, 1 - 0.06 * (h.lvl - 1));
   return v;
@@ -103,8 +110,10 @@ function nuevaPartida(pjId, mapaIdx, modo) {
   const p = G.p;
   if (MAPA.cargar(mapa.id)) { [p.x, p.y] = MAPA.inicio(); G.cam.x = p.x; G.cam.y = p.y; }
   p.habs.push({ id: d.kit[0], lvl: 1, t: 0.5 });
+  D2.iniciar(p);   // (0.13) clases de Diablo II: árbol, ranuras, maná y cinturón
   if (d.rasgo) p.habs.push({ id: d.rasgo, lvl: 1, t: 0, prestado: true });
   recalcular(); p.vida = p.vidaMax;
+  if (p.d2) p.d2.mana = p.d2.manaMax;
   PERFIL.ultimoPj = pjId; PERFIL.ultimoMapa = mapa.id; PERFIL.partidas++; guardarPerfil();
   const looksMapa = [d.look, lookSkin(d.look, pjId)].concat(...mapa.oleadas.map(o => o[1]).flat().map(t => EN[t].look));
   ARTE.precargar(looksMapa);
@@ -173,7 +182,7 @@ function golpear(e, dano, o) {
   if (e.dormido || e.vuelve) EVENTOS.despertar(e);   // criaturas de un campamento: si les pegas, despiertan
   e.vida -= d; e.flash = 0.08;
   G.danoHecho += d;
-  if (AJ.numeros && G.nums.length < 70) G.nums.push({ x: e.x + rnd(-6, 6), y: e.y - e.r - 8, v: Math.round(d), t: 0.6, crit });
+  if (d > 0 && AJ.numeros && G.nums.length < 70) G.nums.push({ x: e.x + rnd(-6, 6), y: e.y - e.r - 8, v: Math.round(d), t: 0.6, crit });
   if (p.st.robo || o.robo) curar(d * (p.st.robo + (o.robo || 0)) * 0.5);
   if (o.lento) e.lento = { f: Math.max(o.lento, e.lento ? e.lento.f : 0), t: o.dur || 1.5 };
   if (p.st.lentoP && o.proy) e.lento = { f: Math.max(p.st.lentoP, e.lento ? e.lento.f : 0), t: 1.5 };
@@ -182,6 +191,9 @@ function golpear(e, dano, o) {
   if (o.quema || (o.proy && p.st.quemaP)) { const q = (o.quema || 0) + (o.proy ? p.st.quemaP : 0); e.dot = { dps: Math.max(e.dot && e.dot.t > 0 ? e.dot.dps : 0, dano * q), t: 3 }; }
   if (o.veneno) { e.ven = Math.min((e.ven || 0) + dano * o.veneno * 0.3, dano * o.veneno * 2); e.venT = 4; }
   if (o.vulnera) e.vuln = { f: o.vulnera, t: o.dur || 3 };
+  if (o.debil) e.debil = { f: o.debil, t: o.dur || 3 };
+  if (o.refleja) e.refleja = { f: o.refleja, t: o.dur || 3 };
+  if (o.mal) e.mal = { look: o.mal, t: o.dur || 3 };
   // Polimorfia / Maleficio: se vuelve oveja o rana de verdad (deambula, no ataca); a los jefes les dura menos
   if (o.poli && e.vida > 0 && !e.edifMapa) convertir(e, o.poli, (o.dur || 2) * (e.jefe ? 0.3 : 1));
   if (o.melee && p.st.atur && !e.jefe && Math.random() < p.st.atur) { e.stun = Math.max(e.stun || 0, 1); G.fx.push({ tipo: 'texto', x: e.x, y: e.y - 20, s: '✪', c: '#ffd040', t: 0.5, dur: 0.5 }); }
@@ -215,6 +227,7 @@ function matar(e, o) {
   for (const a of G.al) if (a.def.invocaAlMatar && dist2(a, e) < 200 * 200 && G.al.length < 40 && Math.random() < 0.3) { crearAliado(a.def.invocaAlMatar, e.x, e.y, 12, 'venganza'); break; }
   const dm = ARTE.tieneSprite(e.look) ? Math.min(2.2, ARTE.duracion(e.look, 'death') + 0.5) : 0.35;
   EVENTOS.muere(e);   // misiones secundarias, campamentos y edificios
+  D2.alMorir(e);      // cadáveres (Explosión de Cadáver, Revivir) y pociones
   if (!e.edifMapa && (G.fx.length < 160 || e.jefe || e.elite)) G.fx.push({ tipo: 'muerte', x: e.x, y: e.y, look: e.look, izq: e.izq, ang: e.ang ?? Math.PI / 2, esc: e.escS || e.esc, t: dm, dur: dm });
   if (e.jefe) jefeMuerto(e);
   AUDIO.muerte(e.look);
@@ -240,6 +253,7 @@ function danarJugador(d, fuente) {
   }
   if (Math.random() < Math.min(0.6, p.st.eva)) { if (G.nums.length < 70) G.nums.push({ x: p.x, y: p.y - 30, v: 'Esquiva', t: 0.5, c: '#a0e0ff' }); return; }
   if (fuente && fuente.proy && p.st.bloq) d *= 1 - Math.min(0.6, p.st.bloq);
+  d = D2.alRecibir(d, fuente);   // Debilitar, Doncella de Hierro, Escudo de Energía, Armadura Gélida
   const a = p.arm;
   d *= a >= 0 ? 1 - (0.06 * a) / (1 + 0.06 * a) : 2 - Math.pow(0.94, -a);
   if (p.torb) d *= 0.5;
@@ -268,6 +282,8 @@ function crearAliado(tipo, x, y, dur, fuente, nivel) {
   const lv = nivel || 1, m = 1 + 0.25 * (lv - 1);
   const a = { tipo, def: d, x: x + rnd(-14, 14), y: y + rnd(-14, 14), vida: d.vida * m * (1 + G.t / 900), vidaMax: d.vida * m * (1 + G.t / 900), dano: d.dano * m, cd: 0, t: dur || 30, fuente,
     look: d.copia ? G.p.look : d.looks ? d.looks[G.al.filter(x => x.tipo === tipo).length % d.looks.length] : d.look, r: d.r, fr: 0, frT: 0, izq: false, ang: Math.PI / 2 };
+  if (G.p.d2) { const b = D2.bonoInvoc(tipo); a.vida *= b; a.vidaMax *= b; a.dano *= b; if (d.trampa) a.t *= 1 + 0.05 * (b - 1) * 10; }
+  if (d.esc) a.esc = d.esc;
   G.al.push(a);
   return a;
 }
@@ -277,6 +293,7 @@ function usar(h) {
   const d = H[h.id], p = G.p;
   const dano = val(h, 'dano') * p.mDano;
   const efe = { lento: d.lento, dur: d.poli ? val(h, 'dur') : d.dur, aturde: d.aturde, quema: d.quema, veneno: d.veneno, vulnera: d.vulnera, robo: d.robo, poli: d.poli };
+  if (d.d2) { D2.efe(d, efe); if (D2.TIPOS[d.t]) return D2.usar(h, d, dano, efe); }
   switch (d.t) {
     case 'tajo': {
       const r = val(h, 'r') * p.mArea * p.crece;
@@ -382,7 +399,8 @@ function usar(h) {
       const mios = G.al.filter(a => a.fuente === h.id).length;
       const faltan = d.ult ? n : Math.max(0, n - mios);
       if (!faltan) return true;
-      for (let i = 0; i < faltan; i++) crearAliado(d.inv, p.x, p.y, dur, h.id, h.lvl);
+      const inv = d.formas ? d.formas[Math.min(d.formas.length - 1, Math.floor((h.lvl - 1) / 2.5))] : d.inv;   // Gólem: barro, sangre, hierro, fuego
+      for (let i = 0; i < faltan; i++) crearAliado(inv, p.x, p.y, dur, h.id, h.lvl);
       if (d.impacto) { const r = d.impacto * p.mArea; cerca(p.x, p.y, r, e => golpear(e, 80 * p.mDano * h.lvl, { aturde: 1, empuje: 30 })); G.fx.push({ tipo: 'boom', x: p.x, y: p.y, r, c: '#80ff40', t: 0.5, dur: 0.5 }); G.sacudir = 0.3; }
       G.fx.push({ tipo: 'anillo', x: p.x, y: p.y, r: 50, c: '#c0a0ff', t: 0.35, dur: 0.35 });
       AUDIO.sfx('invocar');
@@ -719,6 +737,7 @@ function actualizar(dt) {
   for (const b of p.buffs) { b.t -= dt; if (b.t <= 0) cambio = true; }
   if (cambio) { p.buffs = p.buffs.filter(b => b.t > 0); recalcular(); }
   p.habs = p.habs.filter(h => !(h.temporal != null && (h.temporal -= dt) <= 0));
+  D2.actualizar(dt);
   // habilidades
   for (const h of p.habs) {
     const d = H[h.id];
@@ -730,7 +749,11 @@ function actualizar(dt) {
     }
     if (d.t === 'orbita') continue;
     h.t -= dt;
-    if (h.t <= 0) { const cd = val(h, 'cd') * p.mCd; if (usar(h)) { h.t = cd; animUso(d, cd); AUDIO.hab(h.id); } else h.t = 0.25; }
+    if (h.t <= 0) {
+      if (p.d2 && !D2.puedePagar(h)) { h.t = 0.3; continue; }   // sin maná
+      const cd = val(h, 'cd') * p.mCd, n0 = G.pr.length;
+      if (usar(h)) { h.t = cd; animUso(d, cd); AUDIO.hab(h.id); if (p.d2) { D2.pagar(h); D2.trasUsar(h, d, n0); } } else h.t = 0.25;
+    }
   }
   // definitiva
   if (p.ult) {
@@ -793,7 +816,7 @@ function actualizar(dt) {
       if (b.vida <= 0 || b.hit.has(e)) return;
       b.hit.add(e);
       golpear(e, b.dano, b.efe);
-      if (b.expl) { cerca(e.x, e.y, b.expl, o => { if (o !== e) golpear(o, b.dano * 0.6, Object.assign({}, b.efe, { crit: false })); }); G.fx.push({ tipo: 'boom', x: e.x, y: e.y, r: b.expl, c: b.c, t: 0.3, dur: 0.3 }); }
+      if (b.expl) { cerca(e.x, e.y, b.expl, o => { if (o !== e) golpear(o, b.dano * 0.6, Object.assign({}, b.efe, { crit: false })); }); G.fx.push({ tipo: 'boom', x: e.x, y: e.y, r: b.expl, c: b.c, t: 0.3, dur: 0.3 }); if (b.hid && FX_EXPL_D2[b.hid]) fxSpr(FX_EXPL_D2[b.hid], e.x, e.y, Math.max(0.7, b.expl / 55), 0.7); }
       if (b.reb > 0) {
         b.reb--; const sig = masCercano(e.x, e.y, 220, b.hit);
         if (sig) { const a = Math.atan2(sig.y - e.y, sig.x - e.x); b.x = e.x; b.y = e.y - 10; b.vx = Math.cos(a) * b.vel; b.vy = Math.sin(a) * b.vel; b.vida = 1; return; }
@@ -915,7 +938,8 @@ function actualizar(dt) {
   // subidas pendientes y destino
   if (!G.pausa && !G.modal) {
     if (revisarDestino()) return;
-    if (G.colaSubidas > 0) { G.colaSubidas--; AUDIO.sfx('nivel'); if (Math.random() < 0.35) AUDIO.voz(p.lookAct || p.look, 'si'); UI.mostrarSubida(opcionesSubida()); return; }
+    if (G.colaSubidas > 0 && p.d2) { let abrir = false; while (G.colaSubidas > 0) { G.colaSubidas--; abrir = D2.subirNivel() || abrir; } AUDIO.sfx('nivel'); if (abrir) { D2.abrirArbol(true); return; } }
+    else if (G.colaSubidas > 0) { G.colaSubidas--; AUDIO.sfx('nivel'); if (Math.random() < 0.35) AUDIO.voz(p.lookAct || p.look, 'si'); UI.mostrarSubida(opcionesSubida()); return; }
   }
   if (G.victoriaEn != null) {
     G.victoriaEn -= dt;
@@ -929,6 +953,7 @@ function recoger(g) {
   else if (g.tipo === 'comida') { curar(p.vidaMax * 0.25); G.fx.push({ tipo: 'brillo', x: p.x, y: p.y, c: '#80ff80', t: 0.4, dur: 0.4 }); }
   else if (g.tipo === 'iman') { for (const o of G.gemas) if (o.tipo === 'xp') o.atrae = true; AUDIO.sfx('cofre'); }
   else if (g.tipo === 'cofre') abrirCofre();
+  else if (g.tipo === 'pocion') D2.recoger(g);
 }
 function abrirCofre() {
   const p = G.p;
@@ -1025,18 +1050,18 @@ function actualizarAliados(dt) {
     }
     if (d.fijo && !a.puesto) { a.puesto = true; a.x = p.x + rnd(-60, 60); a.y = p.y + rnd(-50, 50); }
     // atacar
-    if (obj) {
+    if (obj && d.dano) {
       const ox = obj.x - a.x, oy = obj.y - a.y, lo = Math.hypot(ox, oy) || 1;
       const alcance = rango || (a.r + (obj.r || 10) + 8);
       if (lo <= alcance + 4 && a.cd <= 0) {
         a.cd = d.cd * (0.9 + Math.random() * 0.2); a.izq = ox < 0; a.ang = Math.atan2(oy, ox); animar(a, 'attack', d.cd * 0.9);
-        if (rango) G.pr.push({ x: a.x, y: a.y - 12, vx: ox / lo * 420, vy: oy / lo * 420, vel: 420, dano: a.dano * p.mDano, r: 5, perf: 0, reb: 0, hit: new Set(), vida: 1.2, c: d.proyC, efe: { quema: d.quema } });
+        if (rango) G.pr.push({ x: a.x, y: a.y - 12, vx: ox / lo * 420, vy: oy / lo * 420, vel: 420, dano: a.dano * p.mDano, r: d.tam || 5, perf: 0, reb: 0, hit: new Set(), vida: 1.2, c: d.proyC, efe: { quema: d.quema }, fx: d.fx, expl: d.expl || 0 });
         else { golpear(obj, a.dano * p.mDano, { crit: false }); if (d.explota) { a.vida = 0; } }
       } else if (lo <= alcance + 40 && !a.mov) { a.ang = Math.atan2(oy, ox); }
     }
     if (d.quemaAura) cerca(a.x, a.y, 60, e => { e.dot = { dps: d.quemaAura * p.mDano, t: 1 }; });
     // los enemigos que tocan a un aliado lo dañan
-    if (!d.vuela) cerca(a.x, a.y, a.r, e => { if (!e.dormido && !e.edifMapa) a.vida -= e.dano * dt * 0.8; });
+    if (!d.vuela && !d.invulnerable) cerca(a.x, a.y, a.r, e => { if (!e.dormido && !e.edifMapa) a.vida -= e.dano * dt * 0.8; });
   }
   G.al = G.al.filter(a => !a.muerto);
 }
@@ -1122,6 +1147,7 @@ function tocarOveja(o) {
 }
 // Toque en la pantalla (coordenadas de la pantalla): ¿hay una oveja ahí?
 function tocarPantalla(sx, sy) {
+  if (D2.tocar(sx, sy)) return true;   // cinturón y árbol de Diablo II
   if (!G || G.pausa || G.fin || !G.ovejas || !G.ovejas.length) return false;
   const wx = G.cam.x - VW / ZOOM / 2 + sx / ZOOM, wy = G.cam.y - VH / ZOOM / 2 + sy / ZOOM;
   let mejor = null, md = 34 * 34;

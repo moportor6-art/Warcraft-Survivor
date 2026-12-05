@@ -58,6 +58,7 @@ function dibujar() {
   }
   // recogidos
   for (const g of G.gemas) {
+    if (g.tipo === 'pocion') { if (D2.dibujarGema(x, g)) continue; }
     if (g.x < x0 - 20 || g.x > x0 + ancho + 20 || g.y < y0 - 20 || g.y > y0 + alto + 20) continue;
     if (g.tipo === 'xp') {
       const c = g.v >= 10 ? '#ff5050' : g.v >= 3 ? '#50e070' : '#60a0ff', s = g.v >= 10 ? 6 : g.v >= 3 ? 5 : 4;
@@ -95,6 +96,7 @@ function dibujar() {
   lista.push(p);
   // Inmolación de Illidan: las llamas verdes originales a sus pies
   if (p.habs.some(h => h.id === 'inmolacion')) { x.globalAlpha = 0.85; ARTE.sprite(x, 'fx_inmolacion', 'stand', G.t, Math.PI / 2, p.x, p.y + 6, 1.6, {}); x.globalAlpha = 1; }
+  D2.dibujarDebajo(x);   // auras de Diablo II a los pies
   lista.sort((a, b) => a.y - b.y);
   for (const e of lista) {
     if (e.obj) {   // árbol o edificio del mapa: si tapa al héroe, se vuelve medio transparente
@@ -137,7 +139,7 @@ function dibujar() {
     } else if (e.def) {   // aliado
       if (e.tipo === 'imagen') x.globalAlpha = 0.6;
       const aa = e.anim && !e.mov ? e.anim : null;
-      if (!spr || !ARTE.sprite(x, e.look, aa ? aa.tipo : e.mov || e.def.vuela ? 'walk' : 'stand', aa ? aa.t : G.t + (e.x % 7), e.ang ?? Math.PI / 2, e.x, e.y, e.esc || 1, { vel: aa ? aa.vel : ritmoPaso(e.look, e.vel || 150), unaVez: !!aa, variante: aa ? aa.variante : 0 }))
+      if (!spr || !ARTE.sprite(x, e.look, aa ? aa.tipo : e.mov || e.def.vuela ? 'walk' : 'stand', aa ? aa.t : G.t + (e.x % 7), e.ang ?? Math.PI / 2, e.x, e.y, e.esc || 1, { vel: aa ? aa.vel : ritmoPaso(e.look, e.vel || 150), unaVez: !!aa, variante: aa ? aa.variante : 0, filtro: e.def.filtro, alfa: e.def.alfa }))
         ARTE.dibujar(x, e.look || 'esqueleto', e.x, e.y, e.fr, e.izq, e.esc || 1, false);
       x.globalAlpha = 1;
       if (e.vidaMax > 150) barra(x, e.x, e.y - 40 * (e.esc || 1) - (LOOKS[e.look] && LOOKS[e.look].tam || 1) * 10, 24, e.vida / e.vidaMax, '#60d060');
@@ -164,6 +166,7 @@ function dibujar() {
     }
   }
   EVENTOS.dibujarEncima(x);
+  D2.dibujarEncima(x);
   // órbitas
   for (const o of G.orbes) {
     const lk = FX_ORBITA[o.h.id];
@@ -305,6 +308,7 @@ function hud() {
     x.fillStyle = '#c02020'; x.fillRect(bx, 40, w * G.jefe.vida / G.jefe.vidaMax, 8);
     x.font = 'bold 11px FrizQT, sans-serif'; x.textAlign = 'center'; x.fillStyle = '#fff'; x.strokeText(G.jefe.nombre, VW / 2, 62); x.fillText(G.jefe.nombre, VW / 2, 62);
   }
+  if (p.d2 && D2.hud(x)) { document.getElementById('btn-ult').style.display = 'none'; return; }   // (0.13) panel de Diablo II
   // iconos de habilidades y objetos (abajo a la izquierda)
   let ix = sl, iy = VH - 34;
   const pinta = (ico, lvl, max, c, carga, im) => {
