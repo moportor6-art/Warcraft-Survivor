@@ -60,13 +60,44 @@ const TIENDAS = {
   mercenarios: { n: 'Campamento de mercenarios', btn: 'BTNMercenaryCamp', vende: ['merc_ogro', 'merc_troll', 'merc_troll_h', 'merc_furbolg', 'pocion_vida'] },
   taberna:     { n: 'Taberna', btn: 'BTNTavern', vende: ['merc_ogro', 'merc_troll', 'pocion_vida', 'pocion_mana'] },
 };
-const LUGAR_ICO = { mercado: '🛒', ambulante: '🛒', laboratorio: '⚙', boveda: '🔮', mercenarios: '⚔', taberna: '🍺', fuente_vida: '⛲', fuente_mana: '💧', fuente_poder: '💧', mina: '⛏', circulo: '✦', tienda_campana: '⛺', prisioneros: '⛓', jaula: '⛓', reliquia: '★', obelisco: '◈' };
-if (typeof ICONOS !== 'undefined') { ICONOS.item = {}; for (const [k, v] of Object.entries(ITEMS)) ICONOS.item[k] = v.btn; for (const [k, v] of Object.entries(TIENDAS)) ICONOS.item['t_' + k] = v.btn; }
+// ─── StarCraft: la tienda es la Liga Kel-Moriana (mismos efectos, objetos y mercenarios del sector Koprulu) ───
+const _icoSC = k => (typeof ICONOS !== 'undefined' && ICONOS.hab && ICONOS.hab[k]) || 'sc/mineral';
+Object.assign(ITEMS, {
+  sc_botiquin:   { n: 'Botiquín de Campo', btn: _icoSC('curar_medico'), t: 'uso', p: 30, d: 'Recupera el 45 % de la vida.', efecto: 'pocion_vida' },
+  sc_celula:     { n: 'Célula de Energía', btn: _icoSC('restablecer'), t: 'uso', p: 35, d: 'Carga la mitad de la definitiva.', efecto: 'pocion_mana' },
+  sc_estim:      { n: 'Paquete de Estimulantes', btn: _icoSC('estimulantes'), t: 'uso', p: 40, d: '+40 % de velocidad durante 20 s.', buff: { st: { vel: 0.4 }, dur: 20 } },
+  sc_matriz:     { n: 'Matriz Defensiva', btn: _icoSC('matriz'), t: 'uso', p: 75, d: 'Invulnerable durante 7 s.', efecto: 'pocion_invul' },
+  sc_placas:     { n: 'Placas de Neoacero', btn: _icoSC('escudo_combate'), t: 'equipo', p: 100, d: '+3 de armadura.', st: { arm: 3 } },
+  sc_u238:       { n: 'Obuses U-238', btn: _icoSC('obuses_u238'), t: 'equipo', p: 120, d: '+12 % de daño.', st: { dano: 0.12 } },
+  sc_propulsores:{ n: 'Propulsores Iónicos', btn: _icoSC('propulsores'), t: 'equipo', p: 100, d: '+10 % de velocidad.', st: { vel: 0.1 } },
+  sc_quitina:    { n: 'Caparazón Quitinoso', btn: _icoSC('blindaje_quitinoso'), t: 'equipo', p: 110, d: '+80 de vida máxima.', st: { vida: 80 } },
+  sc_khaydarin:  { n: 'Amuleto Khaydarin', btn: _icoSC('amuleto_khaydarin'), t: 'equipo', p: 120, d: '-8 % de recarga de habilidades.', st: { cd: 0.08 } },
+  sc_napalm:     { n: 'Carga de Napalm', btn: _icoSC('napalm'), t: 'equipo', p: 180, d: 'Tus proyectiles queman.', st: { quemaP: 0.25 } },
+  sc_regen:      { n: 'Glándula de Regeneración', btn: _icoSC('regen_zerg'), t: 'equipo', p: 90, d: '+1.5 de vida por segundo.', st: { regen: 1.5 } },
+  sc_ensnare:    { n: 'Glándula de Atrapamiento', btn: _icoSC('ensnare'), t: 'equipo', p: 180, d: 'Tus proyectiles ralentizan.', st: { lentoP: 0.3 } },
+  // especiales (misiones secundarias)
+  sc_escudos:    { n: 'Escudos de Plasma Avanzados', btn: _icoSC('escudos_plasma'), t: 'equipo', p: 220, req: 1, d: '+60 de vida y +2 de armadura.', st: { vida: 60, arm: 2 } },
+  sc_psi:        { n: 'Matriz Psiónica de Khalai', btn: _icoSC('furia_khala'), t: 'equipo', p: 300, req: 2, d: '+80 de vida, +10 % de daño, velocidad y recarga.', st: { vida: 80, dano: 0.1, vel: 0.06, cd: 0.06 } },
+  sc_irradiar:   { n: 'Emisor de Irradiación', btn: _icoSC('hellfire'), t: 'equipo', p: 320, req: 3, d: 'Quemas a los enemigos que te rodean.', llamas: 1 },
+  sc_uraj:       { n: 'Cristal Uraj', btn: _icoSC('energia_tetrica'), t: 'equipo', p: 260, req: 4, d: '+15 % de área y -6 % de recarga.', st: { area: 0.15, cd: 0.06 } },
+  sc_khalis:     { n: 'Cristal Khalis', btn: _icoSC('sacrificio'), t: 'equipo', p: 400, req: 5, d: 'Revives una vez con el 60 % de vida.', st: { revivir: 1 } },
+  sc_xelnaga:    { n: 'Artefacto Xel\'Naga', btn: _icoSC('vortice'), t: 'equipo', p: 480, req: 7, d: '+25 % de daño y tus proyectiles queman.', st: { dano: 0.25, quemaP: 0.2 } },
+  // inventos y mercenarios
+  sc_nuke:       { n: 'Baliza Nuclear', btn: _icoSC('nuclear'), t: 'goblin', p: 80, d: 'Un misil nuclear cae sobre el enemigo más cercano.', efecto: 'zapador' },
+  sc_minas:      { n: 'Minas Araña', btn: _icoSC('minas_arana'), t: 'goblin', p: 50, d: 'Siembra 4 minas que explotan al pisarlas.', efecto: 'minas' },
+  merc_marines:  { n: 'Escuadra de Soldados', btn: _icoSC('gauss'), t: 'merc', p: 90, d: 'Tres soldados te acompañan 2 minutos.' },
+  merc_fanatico: { n: 'Fanático Mercenario', btn: _icoSC('cuchillas_psi'), t: 'merc', p: 90, d: 'Te acompaña 2 minutos. Duro y rápido.' },
+});
+TIENDAS.sc_liga = { n: 'Liga Kel-Moriana', btn: 'sc/mineral', vende: ['sc_botiquin', 'sc_celula', 'sc_estim', 'sc_matriz', 'sc_placas', 'sc_u238', 'sc_propulsores', 'sc_quitina', 'sc_khaydarin', 'sc_regen', 'sc_napalm', 'sc_ensnare', 'sc_nuke', 'sc_minas', 'merc_marines', 'merc_fanatico', 'sc_escudos', 'sc_psi', 'sc_irradiar', 'sc_uraj', 'sc_khalis', 'sc_xelnaga'] };
+const LUGAR_ICO = { sc_liga: '💠', mercado: '🛒', ambulante: '🛒', laboratorio: '⚙', boveda: '🔮', mercenarios: '⚔', taberna: '🍺', fuente_vida: '⛲', fuente_mana: '💧', fuente_poder: '💧', mina: '⛏', circulo: '✦', tienda_campana: '⛺', prisioneros: '⛓', jaula: '⛓', reliquia: '★', obelisco: '◈' };
+if (typeof ICONOS !== 'undefined') { ICONOS.item = ICONOS.item || {}; for (const [k, v] of Object.entries(ITEMS)) ICONOS.item[k] = v.btn; for (const [k, v] of Object.entries(TIENDAS)) ICONOS.item['t_' + k] = v.btn; }
 if (typeof INVOC !== 'undefined') Object.assign(INVOC, {
   merc_ogro:    { n: 'Guerrero Ogro', vida: 360, dano: 28, vel: 160, cd: 1.1, r: 14, look: 'ogro' },
   merc_troll:   { n: 'Troll del Bosque', vida: 150, dano: 17, vel: 170, cd: 1, r: 10, distancia: 260, proyC: '#d8c088', look: 'troll_bosque' },
   merc_troll_h: { n: 'Troll de Hielo', vida: 160, dano: 15, vel: 170, cd: 1, r: 10, distancia: 260, proyC: '#a8e0ff', look: 'troll_hielo' },
   merc_furbolg: { n: 'Furbolg', vida: 330, dano: 22, vel: 165, cd: 1, r: 13, look: 'furbolg' },
+  merc_marines: { n: 'Soldado', vida: 140, dano: 12, vel: 160, cd: 0.6, r: 9, distancia: 240, proyC: '#ffe080', look: 'sc_marine' },
+  merc_fanatico:{ n: 'Fanático', vida: 300, dano: 24, vel: 175, cd: 0.9, r: 11, look: 'sc_fanatico' },
 });
 
 const EVENTOS = (() => {
@@ -74,8 +105,10 @@ const EVENTOS = (() => {
   let E = null;   // estado de la partida (también en G.ev para depurar)
 
   // tropas que sacan los edificios enemigos, por raza (prefijo del id de Warcraft III)
+  const TROPA_SC = { t: [['t_marine', 't_marine'], ['t_murcielago', 't_murcielago'], ['t_goliat', 't_goliat']], z: [['z_zergling', 'z_zergling'], ['z_hidra', 'z_hidra']], p: [['p_fanatico', 'p_fanatico'], ['p_dragon', 'p_dragon']] };
+  const razaSC = id => { const n = +id; return n < 131 ? 't' : n < 154 ? 'z' : 'p'; };
   const TROPA = { h: [['bandido', 'soldado'], ['gnoll_arq', 'fusilero']], u: [['necro_en', 'necrofago'], ['esqueleto', 'esqueleto']], e: [['gnoll_arq', 'arquera'], ['cazador_vil', 'cazadora']], n: [['murgul', 'murgul'], ['naga_mirmidon', 'naga_mirmidon']] };
-  const GRANDE = /^(hcas|hkee|htow|unp2|unpl|etoe|eate|nnad)$/;
+  const GRANDE = /^(hcas|hkee|htow|unp2|unpl|etoe|eate|nnad|106|130|131|132|133|154)$/;   // ayuntamientos, colmenas, nexos…
 
   function iniciar() {
     E = null; if (G) G.ev = null;
@@ -102,8 +135,9 @@ const EVENTOS = (() => {
     // sin tienda en el mapa: un mercader goblin ambulante cerca del inicio
     if (!E.lug.some(l => TIENDAS[l.tipo])) {
       const q = MAPA.puntoAparicion(G.p.x, G.p.y, 230) || [G.p.x + 120, G.p.y];
-      E.lug.push({ tipo: 'ambulante', n: TIENDAS.ambulante.n, x: q[0], y: q[1], usado: 0, cd: 0, oro: 0, npc: 'tinker' });
-      ARTE.precargar(['tinker']);
+      const sc = G.mapa.fq === 'starcraft', tipo = sc ? 'sc_liga' : 'ambulante', npc = sc ? 't_vce' : 'tinker';
+      E.lug.push({ tipo, n: TIENDAS[tipo].n, x: q[0], y: q[1], usado: 0, cd: 0, oro: 0, npc });
+      ARTE.precargar([npc]);
     }
     ARTE.precargar([...new Set(E.camps.flatMap(c => c.u.map(u => u.look)))]);
     crearMisiones(D);
@@ -131,7 +165,7 @@ const EVENTOS = (() => {
     if (rel) ops.push({ id: 'reliquia', texto: `Encuentra: ${rel.n}`, n: 1 });
     const pres = E.lug.filter(l => l.tipo === 'prisioneros' || l.tipo === 'jaula').length;
     if (pres) { const n = Math.min(3, pres); ops.push({ id: 'prisioneros', texto: `Libera ${n} ${n > 1 ? 'prisioneros' : 'prisionero'}`, n }); }
-    if (E.lug.some(l => l.tipo === 'mina')) ops.push({ id: 'mina', texto: 'Extrae 150 de oro de las minas', n: 150 });
+    if (E.lug.some(l => l.tipo === 'mina')) ops.push({ id: 'mina', texto: G.mapa.fq === 'starcraft' ? 'Extrae 150 minerales de los campos' : 'Extrae 150 de oro de las minas', n: 150 });
     const tiendas = E.lug.filter(l => l.tipo === 'tienda_campana').length;
     if (tiendas >= 3) ops.push({ id: 'saqueo', texto: `Saquea ${Math.min(5, tiendas)} tiendas de campaña`, n: Math.min(5, tiendas) });
     ops.push({ id: 'compra', texto: 'Compra un objeto en una tienda', n: 1 });
@@ -154,7 +188,7 @@ const EVENTOS = (() => {
     PERFIL.misSec[clave] = true; guardarPerfil();
     G.oroPartida += m.premio;
     soltar(p.x + 30, p.y, 'cofre', 1);
-    UI.anunciar('¡Misión secundaria completada!', m.texto + ` · +${m.premio} de oro y un cofre`);
+    UI.anunciar('¡Misión secundaria completada!', m.texto + ` · +${m.premio} de ${FRANQ[G.mapa.fq].nMoneda} y un cofre`);
     AUDIO.sfx('mision');
     const total = Object.keys(PERFIL.misSec).length;
     const nuevo = nueva && Object.entries(ITEMS).find(([, it]) => it.req === total);
@@ -196,7 +230,7 @@ const EVENTOS = (() => {
   }
   function muere(e) {   // desde matar(): criaturas de campamento, héroes y edificios
     if (!E) return;
-    if (e.estructura) return caeEdificio(e);
+    if (e.edifMapa) return caeEdificio(e);
     if (e.guardado) return;
     const tipo = e.tipo, grupo = e.grupo;
     progreso('matar', 1, { tipo, grupo });
@@ -220,7 +254,7 @@ const EVENTOS = (() => {
     const torre = b.clase === 1, guarida = b.clase === 2, grande = GRANDE.test(b.id);
     const base = (torre ? 420 : guarida ? 380 : grande ? 1400 : 650) * G.mapa.mult * (G.difM || 1) * (1 + G.t / 600);
     const r = b.obj ? clamp(b.obj.w * 0.28, 16, 64) : 26;
-    const e = { tipo: 'kobold', x: b.x, y: b.y, look: null, estructura: b, nombre: b.n, fijo: true, pesado: true, r, xp: torre ? 25 : grande ? 60 : 30, dano: 0, vel: 0, fr: 0, izq: false, golpeT: 0, esc: 1, cdDisp: 0 };
+    const e = { tipo: 'kobold', x: b.x, y: b.y, look: null, edifMapa: b, nombre: b.n, fijo: true, pesado: true, r, xp: torre ? 25 : grande ? 60 : 30, dano: 0, vel: 0, fr: 0, izq: false, golpeT: 0, esc: 1, cdDisp: 0 };
     G.en.push(e);
     e.vida = e.vidaMax = base; if (b.vida != null) e.vida = Math.min(base, b.vida);
     e.danoTorre = (14 + (G.mapa.orden || 0) * 4) * (G.difM || 1) * (1 + G.t / 900);
@@ -228,7 +262,7 @@ const EVENTOS = (() => {
   }
   function guardarEdif(b) { if (b.e) { b.vida = b.e.vida; b.e.vida = 0; b.e.guardado = true; b.e = null; } }
   function caeEdificio(e) {
-    const b = e.estructura; if (!b || e.guardado) return;
+    const b = e.edifMapa; if (!b || e.guardado) return;
     b.caido = true; b.e = null;
     if (b.obj) MAPA.quitarObjeto(b.obj);
     const R = b.obj ? b.obj.w * 0.4 : 40;
@@ -259,7 +293,7 @@ const EVENTOS = (() => {
       if (b.clase === 2) {
         const u = E.camps.flatMap(c => c.u).find(u => u.grupo === b.grupo && u.en !== 'heroe' && !u.jefe);
         if (u) { tipo = u.en; look = u.look; grupo = u.grupo; }
-      } else { const t = TROPA[b.id[0]]; if (t) [tipo, look] = elegir(t); }
+      } else { const t = /^\d+$/.test(b.id) ? TROPA_SC[razaSC(b.id)] : TROPA[b.id[0]]; if (t) [tipo, look] = elegir(t); if (tipo && EN[tipo]) look = EN[tipo].look; }
       if (tipo && EN[tipo] && G.en.filter(x => x.de === b && x.vida > 0).length < 3) {
         const a = Math.random() * 6.283, R = (b.obj ? b.obj.w * 0.35 : 30) + 20;
         const q = MAPA.puntoAparicion(b.x + Math.cos(a) * R, b.y + Math.sin(a) * R * 0.6, 10);
@@ -287,8 +321,8 @@ const EVENTOS = (() => {
       case 'mina':
         if (d2 < 130 * 130 && l.oro < 250) {
           l.acc = (l.acc || 0) + dt * 6;
-          if (l.acc >= 5) { l.acc -= 5; l.oro += 5; G.oroPartida += 5; progreso('mina', 5); AUDIO.sfx('oro'); G.fx.push({ tipo: 'texto', x: l.x, y: l.y - 40, s: '+5', c: '#ffd040', t: 0.8, dur: 0.8 }); }
-          if (l.oro >= 250) G.fx.push({ tipo: 'texto', x: l.x, y: l.y - 54, s: 'Mina agotada', c: '#c0a060', t: 1.5, dur: 1.5 });
+          if (l.acc >= 5) { l.acc -= 5; l.oro += 5; G.oroPartida += 5; progreso('mina', 5); AUDIO.sfx('oro'); G.fx.push({ tipo: 'texto', x: l.x, y: l.y - 40, s: '+5', c: G.mapa.fq === 'starcraft' ? '#80e0ff' : '#ffd040', t: 0.8, dur: 0.8 }); }
+          if (l.oro >= 250) G.fx.push({ tipo: 'texto', x: l.x, y: l.y - 54, s: G.mapa.fq === 'starcraft' ? 'Minerales agotados' : 'Mina agotada', c: '#c0a060', t: 1.5, dur: 1.5 });
         }
         break;
       case 'circulo':
@@ -402,20 +436,21 @@ const EVENTOS = (() => {
   function precio(id) { const it = ITEMS[id], n = E && E.comprados[id] || 0; return Math.round(it.p * (1 + (G.mapa.orden || 0) * 0.08) * (it.t === 'equipo' ? 1 + n * 0.5 : 1)); }
   function comprar(id) {
     const it = ITEMS[id], p = G.p; if (!it || !E) return false;
+    const ef = it.efecto || id;   // objetos de StarCraft con el efecto de uno de Warcraft
     if (it.req && misionesHechas() < it.req) return false;
     const pr = precio(id);
     if (G.oroPartida < pr) return false;
     G.oroPartida -= pr;
     E.comprados[id] = (E.comprados[id] || 0) + 1;
     if (it.t === 'equipo') { if (it.st) p.extraSt.push(Object.assign({}, it.st)); if (it.llamas) E.llamas += it.llamas; recalcular(); }
-    else if (it.t === 'merc') crearAliado(id, p.x, p.y, 120, 'mercenario', 1 + Math.floor(G.t / 300));
-    else if (id === 'zapador') { (E.zapadores = E.zapadores || []).push({ x: p.x, y: p.y, t: 6, dano: (120 + p.nivel * 12) * p.mDano, obj: null }); }
-    else if (id === 'minas') { E.minas = E.minas || []; for (let i = 0; i < 4; i++) { const a = i / 4 * 6.283; E.minas.push({ x: p.x + Math.cos(a) * 40, y: p.y + Math.sin(a) * 28, t: 1, dano: (90 + p.nivel * 10) * p.mDano }); } }
-    else if (id === 'pocion_vida') curar(p.vidaMax * 0.45);
-    else if (id === 'pocion_mana') { if (p.ult) p.ult.carga = Math.min(1, p.ult.carga + 0.5); }
-    else if (id === 'pocion_rest') { curar(p.vidaMax); if (p.ult) p.ult.carga = 1; }
-    else if (id === 'pocion_invul') p.inmune = Math.max(p.inmune, 7);
-    else if (id === 'tomo') { p.xp += p.xpSig * 0.5; }
+    else if (it.t === 'merc') for (let i = 0; i < (id === 'merc_marines' ? 3 : 1); i++) crearAliado(id, p.x, p.y, 120, 'mercenario', 1 + Math.floor(G.t / 300));
+    else if (ef === 'zapador') { (E.zapadores = E.zapadores || []).push({ x: p.x, y: p.y, t: 6, dano: (120 + p.nivel * 12) * p.mDano, obj: null }); }
+    else if (ef === 'minas') { E.minas = E.minas || []; for (let i = 0; i < 4; i++) { const a = i / 4 * 6.283; E.minas.push({ x: p.x + Math.cos(a) * 40, y: p.y + Math.sin(a) * 28, t: 1, dano: (90 + p.nivel * 10) * p.mDano }); } }
+    else if (ef === 'pocion_vida') curar(p.vidaMax * 0.45);
+    else if (ef === 'pocion_mana') { if (p.ult) p.ult.carga = Math.min(1, p.ult.carga + 0.5); }
+    else if (ef === 'pocion_rest') { curar(p.vidaMax); if (p.ult) p.ult.carga = 1; }
+    else if (ef === 'pocion_invul') p.inmune = Math.max(p.inmune, 7);
+    else if (ef === 'tomo') { p.xp += p.xpSig * 0.5; }
     else if (it.buff) { p.buffs.push({ id: 'item_' + id, st: it.buff.st, t: it.buff.dur }); recalcular(); }
     AUDIO.sfx(it.t === 'merc' ? 'destino' : 'objeto');
     progreso('compra', 1);

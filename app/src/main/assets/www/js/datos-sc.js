@@ -278,6 +278,9 @@ Object.assign(JEFES, {
 
 // ─── Mapas de misión (mapas originales de la campaña) ───
 // obj: objetivo de la misión. Sin obj: sobrevive y vence al jefe final.
+// jefes reforzados para las misiones nuevas (0.11)
+JEFES.schezar_jacobs = Object.assign({}, JEFES.alan_schezar_j, { vida: JEFES.alan_schezar_j.vida * 5, dano: JEFES.alan_schezar_j.dano * 2.2, final: false });
+JEFES.duke_jacobs = Object.assign({}, JEFES.edmund_duke, { n: 'General Edmund Duke (Escuadrón Alfa)', vida: 65000, dano: 82, final: true });
 const MAPAS_SC = [
   { id: 'mar_sara', fq: 'starcraft', n: 'Mar Sara: El Páramo', dif: 'Fácil', mult: 1, c: '#a07050', suelo: ['#6a5040', '#735845', '#5e4838'], deco: ['roca'],
     d: 'Los zerg han llegado a la colonia de Mar Sara. Aguanta hasta que el Comisario Raynor reciba refuerzos.', fuente: 'terran01',
@@ -321,6 +324,16 @@ const MAPAS_SC = [
     obj: { t: 'matar', texto: 'Destruye a la Supermente' },
     oleadas: [[0, ['z_zergling', 'z_hidra']], [2, ['z_hidra', 'z_muta', 'z_plaga']], [4, ['z_ultra', 'z_hidra', 'z_merodeador']], [7, ['z_guardian', 'z_ultra', 'z_devorador']], [10, ['z_ultra', 'z_guardian', 'z_corruptor', 'z_reina']], [13, ['z_ultra', 'z_guardian', 'z_devorador', 'z_merodeador']]],
     jefes: [[5, 'zasz_j'], [10, 'daggoth_final'], [15, 'supermente_j']] },
+  // ── 0.11: más misiones del Remastered ──
+  { id: 'jacobs', fq: 'starcraft', n: 'La Instalación Jacobs', dif: 'Infierno +', mult: 4, c: '#7a8a9a', suelo: ['#4a5058', '#545a62', '#40464e'], deco: ['roca'],
+    d: 'Raynor asalta la instalación confederada de Jacobs. Recupera los discos de datos mientras la seguridad te acorrala.', fuente: 'terran04',
+    obj: { t: 'recolectar', n: 'Discos de datos', cant: 6, cada: 2, texto: 'Recupera los discos de datos' },
+    oleadas: [[0, ['t_marine', 't_murcielago']], [2, ['t_marine', 't_medico', 't_fantasma']], [4, ['t_goliat', 't_buitre', 't_fantasma']], [7, ['t_tanque', 't_goliat', 't_espectro']], [10, ['t_crucero', 't_tanque', 't_valkiria']], [13, ['t_crucero', 't_tanque', 't_fantasma', 't_goliat']]],
+    jefes: [[5, 'schezar_jacobs'], [10, 'norad_j'], [15, 'duke_jacobs']] },
+  { id: 'omega', fq: 'starcraft', n: 'Omega: El Último Asalto', dif: 'Apocalipsis', mult: 4.6, c: '#8a5aa0', suelo: ['#505860', '#5a626a', '#464e56'], deco: ['roca'],
+    d: 'La última batalla de la Guerra del Brood: el Directorio, el Dominio y los Protoss se unen contra la Reina de Espadas.', fuente: 'expzerg10',
+    oleadas: [[0, ['t_marine', 'p_fanatico']], [2, ['t_goliat', 'p_dragon', 't_medico']], [4, ['p_arconte', 't_tanque', 'p_fanatico']], [7, ['t_valkiria', 'p_corsario', 't_goliat', 'p_reaver']], [10, ['t_crucero', 'p_arbitro', 'p_arconte']], [13, ['t_crucero', 'p_reaver', 't_tanque', 'p_arconte', 'p_tetrico']]],
+    jefes: [[5, 'samir_duran'], [10, 'hyperion_j'], [15, 'dugalle_jefe']] },
 ];
 for (const m of MAPAS) if (!m.fq) m.fq = 'warcraft';
 MAPAS.push(...MAPAS_SC);
@@ -328,6 +341,16 @@ MAPAS.push(...MAPAS_SC);
 { const n = {}; for (const m of MAPAS) m.orden = n[m.fq] = (n[m.fq] ?? -1) + 1; }
 
 // Franquicia de un personaje o de un mapa
+// ─── Skins (0.11): la versión Cartooned (Carbot) de StarCraft Remastered, se compra con minerales ───
+const SKINS = {
+  cb: { n: 'Cartooned', sufijo: '_cb', d: 'La versión caricatura de Carbot Animations (StarCraft Remastered).', precio: { unidad: 150, heroe: 350 } },
+};
+function skinPrecio(pjId, s) { const d = PJ[pjId]; return SKINS[s].precio[d && d.tipo === 'unidad' ? 'unidad' : 'heroe']; }
+function skinTiene(pjId, s) { return !!(PERFIL.skins && PERFIL.skins[pjId + ':' + s]); }
+function skinDe(pjId) { const s = (PERFIL.skinAct || {})[pjId]; return s && SKINS[s] && skinTiene(pjId, s) ? s : null; }
+function hayLookSkin(look, s) { return typeof SPRITES_META !== 'undefined' && !!SPRITES_META[look + SKINS[s].sufijo]; }
+// El look con la skin activa del personaje (si esa forma tiene versión con skin)
+function lookSkin(look, pjId) { const s = pjId && skinDe(pjId); return s && hayLookSkin(look, s) ? look + SKINS[s].sufijo : look; }
 function fqDe(pjId) { const p = PJ[pjId]; return (p && RAZAS[p.raza] && RAZAS[p.raza].fq) || 'warcraft'; }
 
 // Siguiente / anterior mapa de la misma franquicia (índices de MAPAS; -1 si no hay)

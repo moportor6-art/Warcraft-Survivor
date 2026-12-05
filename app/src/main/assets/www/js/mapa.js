@@ -163,7 +163,7 @@ const MAPA = (() => {
     const i0 = Math.max(0, Math.floor(x0 / T)), i1 = Math.min(M.nx - 1, Math.floor((x0 + w) / T));
     const j0 = Math.max(0, Math.floor(y0 / T)), j1 = Math.min(M.ny - 1, Math.floor((y0 + h) / T));
     ctx.fillStyle = '#000'; ctx.fillRect(x0 - 2, y0 - 2, w + 4, h + 4);
-    if (SC) ctx.imageSmoothingEnabled = false;
+    if (SC && !M.hd) ctx.imageSmoothingEnabled = false;
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const k = i + '_' + j;
       let im = losetas.get(k);
@@ -171,7 +171,7 @@ const MAPA = (() => {
       im.uso = performance.now();
       if (im.complete && im.naturalWidth) ctx.drawImage(im, i * T, j * T, T + 0.6, T + 0.6);
     }
-    if (SC) ctx.imageSmoothingEnabled = true;
+    if (SC && !M.hd) ctx.imageSmoothingEnabled = true;
     // también precarga el anillo de alrededor y suelta lo que lleva mucho sin verse
     if (losetas.size > 40) {
       const ahora = performance.now();
@@ -192,10 +192,10 @@ const MAPA = (() => {
     let im = imgsObj.get(o.t);
     if (!im) { im = new Image(); im.decoding = 'async'; im.src = 'assets/mapas/' + idMapa + '/o' + o.t + '.webp'; imgsObj.set(o.t, im); }
     if (!im.complete || !im.naturalWidth) return;
-    if (SC) ctx.imageSmoothingEnabled = false;
+    if (SC && !M.hd) ctx.imageSmoothingEnabled = false;
     if (alfa != null && alfa < 1) { ctx.globalAlpha = alfa; ctx.drawImage(im, o.x0, o.y0, o.w, o.h); ctx.globalAlpha = 1; }
     else ctx.drawImage(im, o.x0, o.y0, o.w, o.h);
-    if (SC) ctx.imageSmoothingEnabled = true;
+    if (SC && !M.hd) ctx.imageSmoothingEnabled = true;
   }
   function limites() { return M ? [0, 0, ancho, alto] : null; }
   // El objeto (edificio, árbol…) más cercano a un punto (para enlazar las unidades del mapa con su dibujo)

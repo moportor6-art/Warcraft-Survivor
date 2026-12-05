@@ -3,7 +3,7 @@ sys.path.insert(0,os.path.dirname(__file__))
 import scdat as S, iscript as I
 import sprite_sc as SS
 from sprite_sc import U,F,SP,IM
-SAL='/home/claude/warcraft-survivor/app/src/main/assets/www/assets/sprites'
+SAL=os.environ.get('SC_SAL','/home/claude/warcraft-survivor/app/src/main/assets/www/assets/sprites')
 def img_de(uid): return SP('image',F('sprite',U('flingy',uid)))
 def frames(im,nombre):
     cab=I.cabecera(IM('iscript',im))
@@ -73,5 +73,6 @@ def hacer(id_,spec):
         if bb[2]<=bb[0]: continue
         meta[n]=SS.guardar_hoja(sal,k,n,celdas,bb,M,ticks,ancla,d1)
     out={'dirs':9 if giros else 1,'px':1,'esc':spec.get('esc',3),'anims':meta}
+    if SS.ESC>1: out.pop('px'); out['esc']=spec.get('esc',3)/SS.ESC; out['hd']=1   # Remastered: ×2 del original, suavizado
     if not giros: out['dirs']=1
     return out

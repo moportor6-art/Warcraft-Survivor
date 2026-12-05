@@ -243,8 +243,8 @@ async function main() {
   const ev = await page.evaluate(async () => {
     const out = [];
     document.querySelectorAll('.pantalla.modal').forEach(m => (m.style.display = 'none'));
-    for (const m of MAPAS.filter(m => m.fq === 'warcraft')) {
-      nuevaPartida('arthas', MAPAS.indexOf(m), 'normal'); UI.pantalla(null); G.p.vida = G.p.vidaMax = 999999;
+    for (const m of MAPAS.filter(m => EVENTOS_MAPA[m.id])) {
+      nuevaPartida(m.fq === 'starcraft' ? 'raynor' : 'arthas', MAPAS.indexOf(m), 'normal'); UI.pantalla(null); G.p.vida = G.p.vidaMax = 999999;
       const E = EVENTOS.estado;
       if (!E) { out.push(m.id + ': sin eventos'); continue; }
       if (E.mis.length < 2) out.push(m.id + ': pocas misiones (' + E.mis.length + ')');
@@ -282,6 +282,32 @@ async function main() {
     return out;
   });
   if (ev.length) fail.push('Eventos: ' + ev.slice(0, 14).join(' · '));
+  // 0.9-0.11: StarCraft Remastered (música, voces en español, HD) y skins Cartooned por minerales
+  const scr = await page.evaluate(async () => {
+    const out = [];
+    for (const k of ['menu_sc', 'mar_sara', 'jefe_sc', 'victoria_sc_t', 'derrota_sc_z']) if (!(AUDIO_META.musica[k] || []).length) out.push('sin música ' + k);
+    if (!SPRITES_META.sc_marine.hd || SPRITES_META.sc_marine.px) out.push('sc_marine no es HD');
+    if (!MAPAS_META.mar_sara.hd) out.push('mar_sara no es HD');
+    if (!RETRATOS_SC.raynor || !RETRATOS_SC.raynor.hd) out.push('retrato de Raynor no es HD');
+    if (!SPRITES_META.raynor_cb) out.push('falta la skin Cartooned de Raynor');
+    const antes = PERFIL.min || 0; PERFIL.min = 5000; PERFIL.skins = {}; PERFIL.skinAct = {};
+    PERFIL.fq = 'starcraft'; UI.menu(); UI.preparar();
+    const b = [...document.querySelectorAll('#prep-pjs .pj')][0]; if (b) b.click();
+    const pjSel = Object.keys(PJ).find(k => fqDe(k) === 'starcraft' && SPRITES_META[PJ[k].look + '_cb'] && pjDesbloqueado(k));
+    PERFIL.pjs[pjSel] = true;
+    const sk = () => document.querySelector('#prep-info .skin[data-s="cb"]');
+    // elegir el personaje y comprar su skin
+    const tabSC = [...document.querySelectorAll('#prep-fqs .pestana')].find(x => x.textContent.startsWith('StarCraft')); if (tabSC) tabSC.click();
+    const tarjeta = [...document.querySelectorAll('#prep-pjs .pj')].find(x => x.textContent.includes(PJ[pjSel].n)); if (tarjeta) tarjeta.click();
+    if (!sk()) out.push('no aparece la skin en Preparar (' + pjSel + ')');
+    else { sk().click(); if (!skinTiene(pjSel, 'cb') || PERFIL.min !== 5000 - skinPrecio(pjSel, 'cb')) out.push('la skin no se compra con minerales'); }
+    nuevaPartida(pjSel, MAPAS.findIndex(m => m.id === 'mar_sara'), 'normal'); UI.pantalla(null);
+    if (lookSkin(G.p.look, pjSel) !== G.p.look + '_cb') out.push('la skin no se usa en partida');
+    await new Promise(r => setTimeout(r, 600));
+    PERFIL.skins = {}; PERFIL.skinAct = {}; PERFIL.min = antes; PERFIL.fq = 'warcraft'; UI.menu();
+    return out;
+  });
+  if (scr.length) fail.push('StarCraft Remastered: ' + scr.join(' · '));
   await sleep(600);
   await shot('7-jefe');
   // el jefe final termina la partida con victoria

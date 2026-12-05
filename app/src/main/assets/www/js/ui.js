@@ -25,8 +25,9 @@ const UI = (() => {
     const pinta = () => {
       if (!im.complete || !im.naturalWidth) return;
       const x = canvas.getContext('2d'), W = canvas.width, H = canvas.height, s = Math.min(W / R.w, H / R.h);
-      x.clearRect(0, 0, W, H); x.imageSmoothingEnabled = false;
-      x.drawImage(im, (k % R.f) * R.w, 0, R.w, R.h, (W - R.w * s) / 2, (H - R.h * s) / 2, R.w * s, R.h * s);
+      x.clearRect(0, 0, W, H); x.imageSmoothingEnabled = !!R.hd;
+      const fi = k % R.f, c = R.c || 1e9;   // retratos HD: rejilla de c columnas
+      x.drawImage(im, (fi % c) * R.w, Math.floor(fi / c) * R.h, R.w, R.h, (W - R.w * s) / 2, (H - R.h * s) / 2, R.w * s, R.h * s);
       x.strokeStyle = '#3a8fc8'; x.lineWidth = 3; x.strokeRect((W - R.w * s) / 2 + 1.5, (H - R.h * s) / 2 + 1.5, R.w * s - 3, R.h * s - 3);
       k++;
     };
@@ -166,9 +167,16 @@ const UI = (() => {
       $('prep-jugar').textContent = 'Bloqueado'; $('prep-jugar').disabled = true;
       return;
     }
-    retratoGrande($('prep-retrato'), d.look);
+    const lkS = lookSkin(d.look, id);
+    retratoGrande($('prep-retrato'), typeof RETRATOS_SC !== 'undefined' && RETRATOS_SC[lkS] ? lkS : d.look);
     $('prep-n').textContent = d.n; $('prep-s').textContent = d.sub + ' · ' + RAZAS[d.raza].n + (fqDe(id) !== fqAct() ? ' · ' + FRANQ[fqDe(id)].n : '');
     let h = `<div class="kit"><div class="nota">${d.d}</div><div class="nota">❤ ${d.vida} · 👢 ${d.vel} · 🛡 ${d.arm}</div>`;
+    // skins: Clásico / Cartooned (se compran con la moneda de su franquicia)
+    const skins = Object.keys(SKINS).filter(s => hayLookSkin(d.look, s));
+    if (skins.length) {
+      h += '<div class="sec">Aspecto</div><div class="skins">' + `<button class="skin${skinDe(id) ? '' : ' sel'}" data-s="">Clásico</button>` +
+        skins.map(s => `<button class="skin${skinDe(id) === s ? ' sel' : ''}" data-s="${s}">${SKINS[s].n}${skinTiene(id, s) ? '' : ` <small>${icoM(fqDe(id))} ${skinPrecio(id, s)}</small>`}</button>`).join('') + '</div>';
+    }
     h += '<div class="sec">Ataque inicial</div>' + lineaHab(d.kit[0]);
     h += '<div class="sec">Habilidades (las eliges al subir de nivel)</div>' + d.kit.slice(1).map(k => lineaHab(k)).join('');
     if (d.ult) h += `<div class="sec">Definitiva (desde nivel ${NIVEL_ULT})</div>` + lineaHab(d.ult, 'ult');
@@ -183,6 +191,7 @@ const UI = (() => {
     if (r) h += `<div class="nota">Récord en ${MAPAS[prepMapa].n}: ${Math.floor(r.t / 60)}:${String(r.t % 60).padStart(2, '0')} · ${r.kills} derrotados${r.gano ? ' · ✔ ganado' : ''}</div>`;
     h += '</div>';
     $('prep-info').innerHTML = h;
+    for (const b of $('prep-info').querySelectorAll('.skin')) b.onclick = () => elegirSkin(id, b.dataset.s);
     const ok = pjDesbloqueado(id);
     const b = $('prep-jugar');
     if (!ok && d.vence) {
@@ -193,6 +202,17 @@ const UI = (() => {
     }
     b.textContent = ok ? '¡A la batalla!' : `Desbloquear (${icoM(fqDe(id))} ${d.precio})`;
     b.disabled = !ok && moneda(fqDe(id)) < d.precio;
+  }
+  function elegirSkin(id, s) {
+    PERFIL.skins = PERFIL.skins || {}; PERFIL.skinAct = PERFIL.skinAct || {};
+    if (s && !skinTiene(id, s)) {
+      const fq = fqDe(id), pr = skinPrecio(id, s);
+      if (moneda(fq) < pr) { AUDIO.sfx('aviso'); return anunciar(SKINS[s].n, `Te faltan ${pr - moneda(fq)} ${FRANQ[fq].nMoneda}`); }
+      sumarMoneda(fq, -pr); PERFIL.skins[id + ':' + s] = true; AUDIO.sfx('oro');
+      anunciar('¡Skin desbloqueada!', `${PJ[id].n} · ${SKINS[s].n}`);
+    } else AUDIO.sfx('clic');
+    if (s) PERFIL.skinAct[id] = s; else delete PERFIL.skinAct[id];
+    guardarPerfil(); pintarPreparar();
   }
   function jugar() {
     if (!pjDesbloqueado(prepPj)) {
@@ -354,6 +374,12 @@ const UI = (() => {
       <p>Algunos héroes tienen <b>destino</b>: al nivel 10 eliges su camino (Arthas: la Luz o Frostmourne; Grom: beber o no la sangre de Mannoroth; Illidan: el Cráneo de Gul'dan; Kael'thas: la magia vil; Medivh: el Profeta o Sargeras). Otros evolucionan solos (Kel'Thuzad, Sylvanas). Cada destino llega con su <b>cinemática</b> y los diálogos originales en español (toca la pantalla para pasar de frase; se pueden saltar o apagar en Opciones).</p>
       <p>Al ganar un mapa puedes <b>seguir luchando</b>: los enemigos se vuelven más duros y al minuto 30 llega un jefe secreto…</p>
       <p>Los élites (brillo dorado) y los jefes sueltan cofres. Cada mapa dura 15 minutos y termina con un jefe; ganarlo abre el siguiente, más difícil. El oro sirve para desbloquear héroes y comprar mejoras en el Altar.</p>
+      <h3>Versión 0.11 · StarCraft Remastered</h3>
+      <p><b>Sonido (0.9):</b> los 23 temas originales de StarCraft en el menú, cada mapa, los jefes y las pantallas de victoria y derrota de tu raza. Todas las voces de unidades y héroes en español latino del Remastered, y las cinemáticas de destino con los diálogos reales de la campaña (Mengsk abandonando a Kerrigan en Tarsonis, Aldaris acusando a Tassadar, el Adjutor en Mar Sara…).</p>
+      <p><b>Gráficos HD (0.10):</b> todos los personajes, enemigos, jefes y efectos de StarCraft con los sprites HD del Remastered (el doble de detalle); los 11 mapas con el terreno HD y sus edificios y decorados; retratos HD animados en Preparar y en las cinemáticas.</p>
+      <p><b>StarCraft más vivo (0.11):</b> las tropas y bases enemigas de cada misión ya no son decorado: los grupos duermen hasta que te acercas, los edificios se destruyen y los búnkeres, cañones de fotones, colonias hundidas y torretas disparan. Campos de minerales para extraer, géiseres de vespeno que recargan tu definitiva, balizas que dan poder, misiones secundarias en cada mapa y la tienda de la <b>Liga Kel-Moriana</b> (botiquines, estimulantes, Obuses U-238, Amuleto Khaydarin, minas araña, Baliza Nuclear, mercenarios y objetos especiales como el Cristal Khalis o el Artefacto Xel'Naga).</p>
+      <p>Dos misiones nuevas: <b>La Instalación Jacobs</b> (recupera los discos de datos) y <b>Omega: El Último Asalto</b>, la batalla final de la Guerra del Brood.</p>
+      <p><b>Skins Cartooned:</b> la versión caricatura de Carbot Animations para los 41 personajes y formas de StarCraft. Se compran con minerales en Preparar (Aspecto) y funcionan en cualquier mapa, también cruzando franquicias.</p>
       <h3>Versión 0.8.1 · Roster completo</h3>
       <p>En Preparar están todos los personajes de todas las franquicias a la vez, con filtros (Todos, Warcraft, StarCraft · Unidades, Héroes, Desbloqueados · raza). Cualquiera juega en cualquier mapa: los de Warcraft III en StarCraft y al revés, sin tener que activar nada.</p>
       <h3>Versión 0.8 · El mundo de Warcraft III cobra vida</h3>

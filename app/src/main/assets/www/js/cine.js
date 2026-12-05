@@ -399,8 +399,8 @@ const CINE = (() => {
       const habla = E.paso && E.paso.d && (E.sinVoz ? E.tPaso < E.dur : !E.listo);
       const k = Math.floor(E.t * 10), f = habla && R.t ? R.f + (k % R.t) : k % R.f;
       const s = Math.min(W / R.w, H / R.h);
-      rx.imageSmoothingEnabled = false;
-      rx.drawImage(im, f * R.w, 0, R.w, R.h, (W - R.w * s) / 2, (H - R.h * s) / 2, R.w * s, R.h * s);
+      rx.imageSmoothingEnabled = !!R.hd;
+      rx.drawImage(im, (f % (R.c || 1e9)) * R.w, Math.floor(f / (R.c || 1e9)) * R.h, R.w, R.h, (W - R.w * s) / 2, (H - R.h * s) / 2, R.w * s, R.h * s);
       rx.imageSmoothingEnabled = true;
       rx.strokeStyle = '#2a8ad0'; rx.lineWidth = 3; rx.strokeRect(1.5, 1.5, W - 3, H - 3);
       return;

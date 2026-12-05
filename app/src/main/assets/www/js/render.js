@@ -115,10 +115,10 @@ function dibujar() {
       ARTE.sprite(x, G.critter || 'oveja', e.mov ? 'walk' : 'stand', G.t + e.t, e.ang, e.x, e.y, e.toques >= 5 ? 1.15 : 1, { blanco: e.quieta > 0.6 && e.toques > 0 });
       continue;
     }
-    if (e.estructura) continue;   // edificio enemigo: ya se dibuja como parte del mapa
+    if (e.edifMapa) continue;   // edificio enemigo: ya se dibuja como parte del mapa
     const esc = (e.esc || 1) * (e === p ? p.crece : 1);
     const poli = e !== p && e.poli > 0;
-    const lookE = e === p ? (p.lookAct || p.look) : poli ? (e.poliF || 'oveja') : e.look;
+    const lookE = e === p ? lookSkin(p.lookAct || p.look, p.pj) : poli ? (e.poliF || 'oveja') : e.look;   // skin del jugador (Cartooned)
     const spr = ARTE.tieneSprite(lookE);
     const escS = (poli ? (e.jefe ? 2 : 1.15) * (e.poliF === 'rana' ? 1.4 : 1) : (e.escS || (e === p || e.def ? 1 : 0.85)) * (e === p ? p.crece : 1)) * (!poli && ESC_LOOK[lookE] && (e === p || e.def) ? ESC_LOOK[lookE] : 1);
     if (AJ.sombras && !spr) { x.fillStyle = 'rgba(0,0,0,.28)'; x.beginPath(); x.ellipse(e.x, e.y, e.r * 1.1 * (e === p ? 1 : 1), e.r * 0.45, 0, 0, 6.283); x.fill(); }

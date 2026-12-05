@@ -544,7 +544,7 @@ const ARTE = (() => {
     let k = Math.floor(t / dur * a.n);
     k = (op && op.unaVez) ? Math.min(a.n - 1, k) : ((k % a.n) + a.n) % a.n;
     // cruce de franquicias: los modelos de Warcraft se ven algo mayores en los mapas de StarCraft y al revés
-    const cruce = typeof MAPA !== 'undefined' && MAPA.activo && !(op && op.sinCruce) ? (MAPA.sc ? (M.px ? 1 : 1.2) : (M.px ? 0.9 : 1)) : 1;
+    const cruce = typeof MAPA !== 'undefined' && MAPA.activo && !(op && op.sinCruce) ? (MAPA.sc ? (M.px || M.hd ? 1 : 1.2) : (M.px || M.hd ? 0.9 : 1)) : 1;
     const s = ESC_SPR * (esc || 1) * (M.esc || 1) * cruce;
     const w = a.w * s, h = a.h * s;
     const pixel = M.px && ctx.imageSmoothingEnabled; if (pixel) ctx.imageSmoothingEnabled = false;   // pixel art de StarCraft: sin suavizar

@@ -24,6 +24,8 @@ Survivor tipo Vampire Survivors con los héroes de Warcraft III y de StarCraft: 
   con 34 jefes, dificultad Normal/Heroico/Mítico, élites con cofre, 14 objetos, Altar de mejoras permanentes, modos Normal (15 min), Infinito y **Sheep Tag**.
 - Polimorfia y Maleficio que convierten en oveja o rana, y ovejas sueltas que explotan si las tocas muchas veces.
 - **La Oveja Rancia**: si sigues luchando tras ganar, llega al minuto 30. Vencerla desbloquea a La Oveja (personaje secreto).
+- **StarCraft Remastered (0.9–0.11)**: música original, voces en español latino, diálogos de campaña en las cinemáticas, sprites, mapas y retratos HD
+  (`HD2` del Remastered), campamentos/bases/tienda de la Liga Kel-Moriana y misiones secundarias en sus mapas, 2 misiones nuevas y skins Cartooned (Carbot) por minerales.
 - **Mundo vivo (0.8)**: los campamentos de criaturas de los mapas originales duermen hasta que te acercas y vuelven a casa si huyes;
   los edificios enemigos se destruyen (las torres disparan, los cuarteles y guaridas sacan tropas); tiendas con los objetos reales de
   Warcraft III (Mercado Goblin, Laboratorio Goblin, Cámara Arcana, mercenarios), fuentes, minas de oro, Círculos de Poder, prisioneros
@@ -37,6 +39,8 @@ Survivor tipo Vampire Survivors con los héroes de Warcraft III y de StarCraft: 
 - Íconos BTN, proyectiles, efectos, órbitas, marcos de la interfaz y fuente Friz Quadrata originales.
 
 ## Herramientas (`tools/`)
+- `starcraft/` con el Remastered: `SC_HD=<datos>` hace que `gen_looks.py`/`mapas_sc.py` usen los `.anim`/`.dds.vr4` HD (y `SC_SKIN=Carbot`, `gen_carbot.py`, las skins);
+  `audio_scr.py` (música y voces es-MX), `retratos_scr.py` (retratos webm HD), `eventos_sc.py` (campamentos y bases), `transcribir_campana.py` (diálogos de campaña).
 - `starcraft/`: StarCraft 1.16 (`StarDat.mpq`, `BrooDat.mpq`, `Patch_Rt.mpq`). `volcar.mjs` vuelca los MPQ (lista de nombres de
   jcfieldsdev/mpq-list-files); `gen_looks.py` (sprites GRP+iscript), `mapas_sc.py` (CHK → losetas, objetos y rejilla de minilosetas),
   `audio_sc.py`, `iconos_sc.py`, `retratos_sc.py` (SMK) y `gen_js.py` (escribe `js/starcraft-datos.js`).

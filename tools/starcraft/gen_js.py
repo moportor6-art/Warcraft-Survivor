@@ -4,8 +4,14 @@ sys.path.insert(0,os.path.dirname(__file__))
 import scdat as S
 WWW='/home/claude/warcraft-survivor/app/src/main/assets/www'
 B='/home/claude/sctools/'
-spr=json.load(open(B+'sprites_sc.json')); mapas=json.load(open(B+'mapas_sc.json')); ico=json.load(open(B+'iconos_sc.json'))
-aud=json.load(open(B+'audio_sc.json')); ret=json.load(open(B+'retratos_sc.json'))
+# Remastered (0.10): sprites, mapas y retratos HD; skins Cartooned (Carbot)
+def j(n, alt=None):
+    for f in (n, alt):
+        if f and os.path.exists(B + f): return json.load(open(B + f))
+    return {}
+spr=j('sprites_sc_hd.json','sprites_sc.json'); spr.update(j('sprites_carbot.json'))
+mapas=j('mapas_sc_hd.json','mapas_sc.json'); ico=json.load(open(B+'iconos_sc.json'))
+aud=json.load(open(B+'audio_sc.json')); ret=json.load(open(B+'retratos_sc.json')); ret.update(j('retratos_sc_cb.json'))
 sf=S.sfx(); T=S.tbl(S.leer('arr/sfxdata.tbl'))
 def ogg(i):
     a=sf('arch',i); n=T[a-1] if a else None
@@ -29,10 +35,8 @@ sfx={};hab={}
 for h,ids in SFX_HAB.items():
     l=[x for x in (ogg(i) for i in ids) if x]
     if l: sfx['sc_'+h]=l; hab[h]='sc_'+h
-MUS={'menu_sc':['musica/Tension.ogg'],'mar_sara':['musica/Tension.ogg','musica/DarkAgents.ogg'],'antiga':['musica/PursuitTheme.ogg','musica/Tension.ogg'],
- 'tarsonis':['musica/Doom.ogg','musica/Tension.ogg'],'char':['musica/DarkAgents.ogg','musica/Undead2.ogg'],'aiur':['musica/SadMystery.ogg','musica/NightElf2.ogg'],
- 'shakuras':['musica/SadMystery.ogg','musica/NagaTheme.ogg'],'braxis':['musica/UndeadX1.ogg','musica/Tension.ogg'],'korhal':['musica/PursuitTheme.ogg','musica/Doom.ogg'],
- 'supermente':['musica/Doom.ogg','musica/TragicConfrontation.ogg']}
+# música original del Remastered (tools/starcraft/audio_scr.py la copia a assets/audio/musica/sc)
+MUS={"menu_sc": ["musica/sc/title.ogg"], "mar_sara": ["musica/sc/terran1.ogg", "musica/sc/terran2.ogg"], "antiga": ["musica/sc/terran2.ogg", "musica/sc/terran3.ogg"], "tarsonis": ["musica/sc/terran3.ogg", "musica/sc/terran4.ogg"], "char": ["musica/sc/zerg1.ogg", "musica/sc/zerg2.ogg"], "aiur": ["musica/sc/protoss1.ogg", "musica/sc/protoss2.ogg"], "shakuras": ["musica/sc/protoss3.ogg", "musica/sc/protoss2.ogg"], "braxis": ["musica/sc/zerg3.ogg", "musica/sc/terran4.ogg"], "korhal": ["musica/sc/terran4.ogg", "musica/sc/radiofreezerg.ogg"], "supermente": ["musica/sc/zerg4.ogg", "musica/sc/protoss4.ogg"], "jefe_sc": ["musica/sc/protoss4.ogg", "musica/sc/zerg4.ogg", "musica/sc/zerg3.ogg"], "victoria_sc_t": ["musica/sc/tvict.ogg"], "victoria_sc_z": ["musica/sc/zvict.ogg"], "victoria_sc_p": ["musica/sc/pvict.ogg"], "derrota_sc_t": ["musica/sc/tdefeat.ogg"], "derrota_sc_z": ["musica/sc/zdefeat.ogg"], "derrota_sc_p": ["musica/sc/pdefeat.ogg"]}
 for k,v in list(spr.items()): v.pop('dirs1',None)
 # mapas sin la vista previa
 salida='// Generado por tools/starcraft/gen_js.py: sprites, mapas, íconos, voces y retratos originales de StarCraft: Brood War\n'

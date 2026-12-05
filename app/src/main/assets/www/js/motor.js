@@ -42,7 +42,7 @@ function cerca(x, y, r, fn) {
 }
 function masCercano(x, y, rmax, excluir) {
   let mejor = null, md = rmax * rmax;
-  for (const e of G.en) { if (e.vida <= 0 || (excluir && excluir.has(e))) continue; const d = ((e.x - x) ** 2 + (e.y - y) ** 2) * (e.estructura ? 4 : 1); if (d < md) { md = d; mejor = e; } }   // los edificios, solo si no hay nadie más cerca
+  for (const e of G.en) { if (e.vida <= 0 || (excluir && excluir.has(e))) continue; const d = ((e.x - x) ** 2 + (e.y - y) ** 2) * (e.edifMapa ? 4 : 1); if (d < md) { md = d; mejor = e; } }   // los edificios, solo si no hay nadie más cerca
   return mejor;
 }
 function cercanos(x, y, rmax, n) {
@@ -106,7 +106,7 @@ function nuevaPartida(pjId, mapaIdx, modo) {
   if (d.rasgo) p.habs.push({ id: d.rasgo, lvl: 1, t: 0, prestado: true });
   recalcular(); p.vida = p.vidaMax;
   PERFIL.ultimoPj = pjId; PERFIL.ultimoMapa = mapa.id; PERFIL.partidas++; guardarPerfil();
-  const looksMapa = [d.look].concat(...mapa.oleadas.map(o => o[1]).flat().map(t => EN[t].look));
+  const looksMapa = [d.look, lookSkin(d.look, pjId)].concat(...mapa.oleadas.map(o => o[1]).flat().map(t => EN[t].look));
   ARTE.precargar(looksMapa);
   AUDIO.precargar(looksMapa, d.kit.concat(d.ult || [], d.rasgo || []));
   setTimeout(() => { if (G && G.p.pj === pjId) AUDIO.voz(d.look, 'listo') || AUDIO.voz(d.look, 'si'); }, 700);
@@ -183,7 +183,7 @@ function golpear(e, dano, o) {
   if (o.veneno) { e.ven = Math.min((e.ven || 0) + dano * o.veneno * 0.3, dano * o.veneno * 2); e.venT = 4; }
   if (o.vulnera) e.vuln = { f: o.vulnera, t: o.dur || 3 };
   // Polimorfia / Maleficio: se vuelve oveja o rana de verdad (deambula, no ataca); a los jefes les dura menos
-  if (o.poli && e.vida > 0 && !e.estructura) convertir(e, o.poli, (o.dur || 2) * (e.jefe ? 0.3 : 1));
+  if (o.poli && e.vida > 0 && !e.edifMapa) convertir(e, o.poli, (o.dur || 2) * (e.jefe ? 0.3 : 1));
   if (o.melee && p.st.atur && !e.jefe && Math.random() < p.st.atur) { e.stun = Math.max(e.stun || 0, 1); G.fx.push({ tipo: 'texto', x: e.x, y: e.y - 20, s: '✪', c: '#ffd040', t: 0.5, dur: 0.5 }); }
   if (o.empuje && !e.jefe && !e.pesado) { const a = Math.atan2(e.y - (o.oy ?? p.y), e.x - (o.ox ?? p.x)); e.x += Math.cos(a) * o.empuje; e.y += Math.sin(a) * o.empuje; }
   if (e.vida <= 0) matar(e, o);
@@ -215,7 +215,7 @@ function matar(e, o) {
   for (const a of G.al) if (a.def.invocaAlMatar && dist2(a, e) < 200 * 200 && G.al.length < 40 && Math.random() < 0.3) { crearAliado(a.def.invocaAlMatar, e.x, e.y, 12, 'venganza'); break; }
   const dm = ARTE.tieneSprite(e.look) ? Math.min(2.2, ARTE.duracion(e.look, 'death') + 0.5) : 0.35;
   EVENTOS.muere(e);   // misiones secundarias, campamentos y edificios
-  if (!e.estructura && (G.fx.length < 160 || e.jefe || e.elite)) G.fx.push({ tipo: 'muerte', x: e.x, y: e.y, look: e.look, izq: e.izq, ang: e.ang ?? Math.PI / 2, esc: e.escS || e.esc, t: dm, dur: dm });
+  if (!e.edifMapa && (G.fx.length < 160 || e.jefe || e.elite)) G.fx.push({ tipo: 'muerte', x: e.x, y: e.y, look: e.look, izq: e.izq, ang: e.ang ?? Math.PI / 2, esc: e.escS || e.esc, t: dm, dur: dm });
   if (e.jefe) jefeMuerto(e);
   AUDIO.muerte(e.look);
 }
@@ -415,10 +415,10 @@ function usar(h) {
       return true;
     case 'encanto': {
       let mejor = null;
-      for (const e of G.en) if (!e.jefe && !e.estructura && e.vida > 0 && dist2(e, p) < 520 * 520 && (!mejor || e.vidaMax > mejor.vidaMax)) mejor = e;
+      for (const e of G.en) if (!e.jefe && !e.edifMapa && e.vida > 0 && dist2(e, p) < 520 * 520 && (!mejor || e.vidaMax > mejor.vidaMax)) mejor = e;
       if (!mejor) return false;
       for (let i = 0; i < 1 + h.lvl - 1; i++) {
-        const e = i === 0 ? mejor : G.en.filter(x => !x.jefe && !x.estructura && x.vida > 0 && dist2(x, p) < 400 * 400).sort((a, b) => b.vidaMax - a.vidaMax)[0];
+        const e = i === 0 ? mejor : G.en.filter(x => !x.jefe && !x.edifMapa && x.vida > 0 && dist2(x, p) < 400 * 400).sort((a, b) => b.vidaMax - a.vidaMax)[0];
         if (!e) break;
         const a = crearAliado('encantado', e.x, e.y, 40, h.id);
         Object.assign(a, { look: e.look, vida: e.vidaMax * 2, vidaMax: e.vidaMax * 2, dano: e.dano * 2.5 * p.mDano, r: e.r, esc: e.esc, x: e.x, y: e.y });
@@ -643,7 +643,7 @@ function generarJefe(id) {
   G.jefe = e;
   UI.anunciar(d.n, d.final ? '¡Jefe final!' : '¡Un jefe se acerca!');
   AUDIO.sfx('jefe');
-  AUDIO.musicaJefe(d.oveja ? 'oveja' : 'jefe');
+  AUDIO.musicaJefe(d.oveja ? 'oveja' : G.mapa.fq === 'starcraft' ? 'jefe_sc' : 'jefe');
   AUDIO.precargar([d.look], []);
   setTimeout(() => AUDIO.voz(d.look, 'grito') || AUDIO.voz(d.look, 'que'), 600);
   return e;
@@ -853,7 +853,7 @@ function actualizar(dt) {
     }
     e.fr += dt * v / 30;
     if (e.anim) { e.anim.t += dt; if (e.anim.t >= e.anim.fin) e.anim = null; }
-    if (e.estructura) continue;   // edificios: ni se empujan ni golpean al tocar
+    if (e.edifMapa) continue;   // edificios: ni se empujan ni golpean al tocar
     // separación entre enemigos (empujones suaves)
     if (!e.vuela && !e.fijo) cerca(e.x, e.y, e.r, o => { if (o === e || o.vuela) return; const dx = e.x - o.x, dy = e.y - o.y, d = Math.hypot(dx, dy) || 0.01, s = (e.r + o.r - d); if (s > 0) { const k = o.pesado && !e.pesado ? 0.9 : 0.5; const nx = e.x + dx / d * s * k, ny = e.y + dy / d * s * k; if (!MAPA.activo || !MAPA.bloqueado(nx, ny)) { e.x = nx; e.y = ny; } } });
     // granjas (Sheep Tag): los lobos chocan con ellas y las rompen
@@ -1087,7 +1087,7 @@ function terminar(gano) {
   PERFIL.records[k] = r;
   guardarPerfil();
   AUDIO.musicaJefe(null);
-  AUDIO.musicaInicia(gano ? 'victoria' : 'derrota');
+  AUDIO.musicaInicia((gano ? 'victoria' : 'derrota') + (G.mapa.fq === 'starcraft' ? '_sc_' + ({ zerg: 'z', protoss: 'p' }[PJ[G.p.pj].raza] || 't') : ''));   // StarCraft: tema de victoria/derrota de tu raza
   if (!gano) AUDIO.muerte(G.p.look);
   UI.finPartida(gano, oro);
 }

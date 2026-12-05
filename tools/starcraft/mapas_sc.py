@@ -24,20 +24,38 @@ def megaimg(m,vx4,vr4,pal,cache):
             for x in range(8):
                 c=vr4[o+y*8+(7-x if fl else x)];px[bx+x,by+y]=pal[c]
     cache[m]=im;return im
+E=SS.ESC   # 2 con el Remastered (losetas y objetos HD)
+_hdts={}
+def megahd(ts,m):
+    """loseta HD del Remastered (HD2/TileSet/<ts>.dds.vr4: una imagen de 64×64 por megaloseta)"""
+    if ts not in _hdts:
+        import io
+        nombre={'ashworld':'AshWorld','jungle':'Jungle','desert':'Desert','ice':'Ice','twilight':'Twilight'}.get(ts,ts)
+        d=open(os.path.join(SS.HD,'HD2/TileSet',nombre+'.dds.vr4'),'rb').read()
+        n=struct.unpack_from('<H',d,4)[0];p=8;fr=[]
+        for i in range(n):
+            _,w,h,sz=struct.unpack_from('<IHHI',d,p);fr.append((p+12,sz));p+=12+sz
+        _hdts[ts]=(d,fr,{},io)
+    d,fr,cache,io=_hdts[ts]
+    if m not in cache:
+        if m>=len(fr): return None
+        o,sz=fr[m]; cache[m]=Image.open(io.BytesIO(d[o:o+sz])).convert('RGB').resize((32*E,32*E),Image.LANCZOS)
+    return cache[m]
 def hornear(id_,ruta,nombre,salida_objs=True):
     s,STR=cargar(ruta)
     W,H=struct.unpack('<HH',s['DIM '][:4]);ts=TS[struct.unpack('<H',s['ERA '][:2])[0]&7]
     cv5,vx4,vr4,vf4,pal=tileset(ts)
     SS.PAL[:]=pal; SS._cache.clear()   # unidades con la paleta del tileset (como en el juego)
     mt=s['MTXM'];tiles=struct.unpack('<%dH'%(len(mt)//2),mt)[:W*H]
-    suelo=Image.new('RGB',(W*32,H*32));cache={}
+    suelo=Image.new('RGB',(W*32*E,H*32*E));cache={}
     gw,gh=W*4,H*4;rej=bytearray(gw*gh)
     for ty in range(H):
         for tx in range(W):
             v=tiles[ty*W+tx];g=v>>4;i=v&15
             o=g*52+20+i*2
             m=struct.unpack_from('<H',cv5,o)[0] if o+2<=len(cv5) else 0
-            suelo.paste(megaimg(m,vx4,vr4,pal,cache),(tx*32,ty*32))
+            mh=megahd(ts,m) if E>1 else None
+            suelo.paste(mh if mh is not None else (megaimg(m,vx4,vr4,pal,cache).resize((32*E,32*E),Image.NEAREST) if E>1 else megaimg(m,vx4,vr4,pal,cache)),(tx*32*E,ty*32*E))
             for k in range(16):
                 f=struct.unpack_from('<H',vf4,m*32+k*2)[0]
                 if not (f&1): rej[(ty*4+k//4)*gw+tx*4+k%4]=1
@@ -128,34 +146,34 @@ def hornear(id_,ruta,nombre,salida_objs=True):
     # salida
     d=os.path.join(WWW,'assets/mapas',id_);os.makedirs(d,exist_ok=True)
     for f in os.listdir(d): os.remove(os.path.join(d,f))
-    nx=math.ceil(W*32/T);ny=math.ceil(H*32/T)
+    nx=math.ceil(W*32*E/T);ny=math.ceil(H*32*E/T)
     for j in range(ny):
         for i in range(nx):
-            suelo.crop((i*T,j*T,min(W*32,(i+1)*T),min(H*32,(j+1)*T))).save(os.path.join(d,f'{i}_{j}.webp'),quality=88,method=6)
+            suelo.crop((i*T,j*T,min(W*32*E,(i+1)*T),min(H*32*E,(j+1)*T))).save(os.path.join(d,f'{i}_{j}.webp'),quality=88,method=6)
     tl=[]
     for k,(c,ax,ay) in enumerate(imgs):
         c.save(os.path.join(d,f'o{k}.webp'),lossless=True,method=6)
         tl.append([c.width,c.height,ax,ay])
     pos=[]
-    for k,x,y in objs: pos+= [k,x,y,1]
+    for k,x,y in objs: pos+= [k,x,y,1/E]
     bits=bytearray((gw*gh+7)//8)
     for i,v in enumerate(rej):
         if v: bits[i>>3]|=1<<(i&7)
-    meta={'sc':1,'g':G,'fuente':ruta.split('campaign/')[1],'tileset':ts,'k':1,'T':T,'nx':nx,'ny':ny,'W':W*32,'H':H*32,'ancho':W*32,'alto':H*32,'gw':gw,'gh':gh,'cel':8,'inicio':list(inicio),'proyectada':1,
+    meta={'sc':1,'g':G,'fuente':ruta.split('campaign/')[1],'tileset':ts,'k':E,'hd':1 if E>1 else 0,'T':T,'nx':nx,'ny':ny,'W':W*32,'H':H*32,'ancho':W*32,'alto':H*32,'gw':gw,'gh':gh,'cel':8,'inicio':list(inicio),'proyectada':1,
           'rejilla':base64.b64encode(bytes(bits)).decode(),'objetos':{'tipos':tl,'pos':pos},'nombreOriginal':nombre}
     # vista previa
     pv=suelo.copy()
     for k,x,y in objs:
-        c,ax,ay=imgs[k];pv.paste(c,(int(x-ax),int(y-ay)),c)
+        c,ax,ay=imgs[k];pv.paste(c,(int(x*E-ax),int(y*E-ay)),c)
     pv.thumbnail((1024,1024));pv.save(f'/tmp/prev_{id_}.png')
     return meta
 MISIONES=[
  ('mar_sara','terran/terran01'),('antiga','terran/terran05'),('tarsonis','terran/terran11'),('char','zerg/zerg04'),
- ('aiur','zerg/zerg09'),('shakuras','expprotoss/protoss02'),('braxis','expterran/terran01'),('korhal','expterran/terran04'),('supermente','protoss/protoss10')]
+ ('aiur','zerg/zerg09'),('shakuras','expprotoss/protoss02'),('braxis','expterran/terran01'),('korhal','expterran/terran04'),('supermente','protoss/protoss10'),('jacobs','terran/terran04'),('omega','expzerg/zerg10')]
 if __name__=='__main__':
     sel=sys.argv[1:]
     out={}
-    fp='/home/claude/sctools/mapas_sc.json'
+    fp=os.environ.get('SC_JSON_MAPAS','/home/claude/sctools/mapas_sc.json')
     if os.path.exists(fp): out=json.load(open(fp))
     for id_,r in MISIONES:
         if sel and id_ not in sel: continue

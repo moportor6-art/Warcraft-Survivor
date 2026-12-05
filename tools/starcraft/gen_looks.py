@@ -1,7 +1,7 @@
 import sys,json,os,time
 sys.path.insert(0,os.path.dirname(__file__))
 import hacer_sc as H, looks_sc as L
-fp='/home/claude/sctools/sprites_sc.json'
+fp=os.environ.get('SC_JSON','/home/claude/sctools/sprites_sc.json')
 out=json.load(open(fp)) if os.path.exists(fp) else {}
 sel=sys.argv[1:]
 for k,spec in L.LOOKS.items():

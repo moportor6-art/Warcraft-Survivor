@@ -48,10 +48,11 @@ const AUDIO = (() => {
     sonar(M.sfx[k], n === 'dano' ? 0.35 : n === 'clic' ? 0.6 : 0.9, null, n === 'dano' ? 250 : n === 'oro' ? 90 : 60);
   }
   function hab(id) { const k = M.hab[id]; if (k) sonar(M.sfx[k], 0.75, null, 70, 'h:' + k); }
-  function muerte(look) { const l = M.muertes[look]; if (l) sonar(l, 0.55, null, 140, 'muerte'); }
+  function muerte(look) { look = String(look).replace(/_cb$/, ''); const l = M.muertes[look]; if (l) sonar(l, 0.55, null, 140, 'muerte'); }
   // Voces en español: listo · si · que · ataque · grito · enfado
   const VOZ_DE = { arthas_rey: 'arthas_dk', medivh_vil: 'medivh', rey_exanime: 'arthas_dk' };   // formas que hablan como su base
   function voz(look, cat) {
+    look = String(look).replace(/_cb$/, '');   // las skins hablan con la voz de su personaje
     const v = M.voces[look] || M.voces[VOZ_DE[look]]; if (!v) return false;
     const l = v[cat] || (cat === 'grito' ? v.ataque : cat === 'ataque' ? v.grito : null);
     if (!l) return false;
@@ -76,10 +77,10 @@ const AUDIO = (() => {
   function tocar() {
     if (!musEl) {
       musEl = new Audio();
-      musEl.addEventListener('ended', () => { if (musCual === 'victoria' || musCual === 'derrota') return; musI = (musI + 1) % musLista.length; tocar(); });
+      musEl.addEventListener('ended', () => { if (/^(victoria|derrota)/.test(musCual)) return; musI = (musI + 1) % musLista.length; tocar(); });
     }
     musEl.src = 'assets/audio/' + musLista[musI];
-    musEl.loop = musLista.length === 1 && musCual !== 'victoria' && musCual !== 'derrota';
+    musEl.loop = musLista.length === 1 && !/^(victoria|derrota)/.test(musCual);
     volumen();
     if (AJ.musica && !suspendido) musEl.play().catch(() => {});
   }
