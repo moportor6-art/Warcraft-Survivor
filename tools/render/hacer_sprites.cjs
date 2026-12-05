@@ -5,6 +5,7 @@ const fs = require('fs'), path = require('path');
 const srv = require('./servidor.cjs');
 const WWW = process.argv[2];
 const SOLO = process.argv.slice(3);
+const S = +process.env.S || 1;   // (0.13.1) S=2: el doble de resolución (con W3HD=carpeta del mod 9thRelease, Warcraft HD)
 // color de equipo: 0 rojo · 1 azul · 2 turquesa · 3 morado · 4 amarillo · 5 naranja · 6 verde · 8 gris · 11 marrón
 const H = 1, O = 0, U = 3, E = 2, T = 5, EN = 8, DE = 6;
 const LISTA = {
@@ -116,6 +117,47 @@ const LISTA = {
   m_cripta: ['Abilities/Weapons/CryptFiendMissile/CryptFiendMissile.mdx', EN, '^stand$', { n: 4 }], m_talon: ['Abilities/Weapons/DruidoftheTalonMissile/DruidoftheTalonMissile.mdx', EN, '^stand$', { n: 4 }],
   m_martillo_tormenta: ['Abilities/Spells/Human/StormBolt/StormBoltMissile.mdx', EN, '^birth$', { n: 6 }], m_vil: ['Abilities/Weapons/IllidanMissile/IllidanMissile.mdx', EN, '^stand$', { n: 4 }],
   o_buho: ['Units/NightElf/Owl/Owl.mdx', E], o_halcon: ['Units/Creeps/WarEagle/WarEagle.mdx', EN], o_langosta: ['Units/Undead/Locust/locust.mdx', U],
+  // (0.13.1) efectos que faltaban: novas, áreas, curas, ondas, auras, rayos y proyectiles de enemigos
+  fx_disipar: ['Abilities/Spells/Human/DispelMagic/DispelMagicTarget.mdx', EN, '^birth$', { n: 10, dirs: [-90] }],
+  fx_teleporte: ['Abilities/Spells/Human/MassTeleport/MassTeleportCaster.mdx', EN, '^stand$', { n: 12, dirs: [-90] }],
+  fx_aullido: ['Abilities/Spells/Other/HowlOfTerror/HowlCaster.mdx', EN, '^birth$', { n: 10, dirs: [-90] }],
+  fx_abanico: ['Abilities/Spells/NightElf/FanOfKnives/FanOfKnivesCaster.mdx', EN, '^birth - 1$', { n: 10, dirs: [-90] }],
+  fx_maldicion: ['Abilities/Spells/Undead/Curse/CurseTarget.mdx', EN, '^stand$', { n: 8, dirs: [-90] }],
+  fx_destierro: ['Abilities/Spells/Human/Banish/BanishTarget.mdx', EN, '^stand$', { n: 8, dirs: [-90] }],
+  fx_polimorfia: ['Abilities/Spells/Human/Polymorph/PolyMorphTarget.mdx', EN, '^birth$', { n: 12, dirs: [-90] }],
+  fx_sueno: ['Abilities/Spells/Undead/Sleep/SleepTarget.mdx', EN, '^stand$', { n: 8, dirs: [-90] }],
+  fx_silencio: ['Abilities/Spells/Other/Silence/SilenceAreaBirth.mdx', EN, '^birth$', { n: 8, dirs: [-90] }],
+  fx_estrellas: ['Abilities/Spells/NightElf/Starfall/StarfallTarget.mdx', EN, '^birth$', { n: 12, dirs: [-90] }],
+  fx_ebrio: ['Abilities/Spells/Other/StrongDrink/BrewmasterTarget.mdx', EN, '^stand$', { n: 8, dirs: [-90] }],
+  fx_estampida: ['Abilities/Spells/Other/Stampede/StampedeMissile.mdx', EN, '^stand$', { n: 6, dirs: [-90] }],
+  fx_cohete: ['Abilities/Spells/Other/TinkerRocket/TinkerRocketMissile.mdx', EN, '^death$', { n: 10, dirs: [-90] }],
+  fx_ralentizar: ['Abilities/Spells/Human/Slow/SlowTarget.mdx', EN, '^stand$', { n: 8, dirs: [-90] }],
+  fx_feerico: ['Abilities/Spells/NightElf/FaerieFire/FaerieFireTarget.mdx', EN, '^stand$', { n: 8, dirs: [-90] }],
+  fx_mortero: ['Abilities/Weapons/Mortar/MortarMissile.mdx', EN, '^death$', { n: 10, dirs: [-90] }],
+  fx_rifle: ['Abilities/Weapons/Rifle/RifleImpact.mdx', EN, '^birth$', { n: 6, dirs: [-90] }],
+  fx_ola_curativa: ['Abilities/Spells/Orc/HealingWave/HealingWaveTarget.mdx', EN, '^birth$', { n: 10, dirs: [-90] }],
+  fx_rejuvenecer: ['Abilities/Spells/NightElf/Rejuvenation/RejuvenationTarget.mdx', EN, '^stand$', { n: 8, dirs: [-90] }],
+  fx_tranquilidad: ['Abilities/Spells/NightElf/Tranquility/TranquilityTarget.mdx', EN, '^stand$', { n: 10, dirs: [-90] }],
+  fx_ritual: ['Abilities/Spells/Undead/DarkRitual/DarkRitualTarget.mdx', EN, '^birth$', { n: 10, dirs: [-90] }],
+  fx_niebla: ['Abilities/Spells/Other/HealingSpray/HealBottleMissile.mdx', EN, '^death$', { n: 8, dirs: [-90] }],
+  fx_empalar: ['Abilities/Spells/Undead/Impale/ImpaleHitTarget.mdx', EN, '^birth$', { n: 10, dirs: [-90] }],
+  fx_tornado: ['Abilities/Spells/Other/Tornado/Tornado.mdx', EN, '^stand$', { n: 12, dirs: [-90] }],
+  fx_escudo_rayo: ['Abilities/Spells/Orc/LightningShield/LightningShieldTarget.mdx', EN, '^stand$', { n: 8, dirs: [-90] }],
+  fx_terremoto: ['Abilities/Spells/Orc/EarthQuake/EarthQuakeTarget.mdx', EN, '^birth$', { n: 8, dirs: [-90] }],
+  fx_muerte_desc: ['Abilities/Spells/Undead/DeathandDecay/DeathandDecayTarget.mdx', EN, '^stand$', { n: 10, dirs: [-90] }],
+  fx_nube_enf: ['Units/Undead/PlagueCloud/PlagueCloudTarget.mdx', EN, '', { n: 8, dirs: [-90] }],
+  fx_aura_profana: ['Abilities/Spells/Undead/UnholyAura/UnholyAura.mdx', EN, '', { n: 8, dirs: [-90] }],
+  fx_quemadura: ['Abilities/Spells/NightElf/ManaBurn/ManaBurnTarget.mdx', EN, '^birth$', { n: 8, dirs: [-90] }],
+  fx_quemar_alma: ['Abilities/Spells/Other/SoulBurn/SoulBurnbuff.mdx', EN, '^stand$', { n: 8, dirs: [-90] }],
+  fx_rayo_golpe: ['Abilities/Weapons/Bolt/BoltImpact.mdx', EN, '^stand$', { n: 8, dirs: [-90] }],
+  m_onda: ['Abilities/Spells/Orc/Shockwave/ShockwaveMissile.mdx', EN, '^stand$', { n: 4 }],
+  m_enjambre: ['Abilities/Spells/Undead/CarrionSwarm/CarrionSwarmMissile.mdx', EN, '^stand$', { n: 4 }],
+  m_aliento: ['Abilities/Spells/Other/BreathOfFire/BreathOfFireMissile.mdx', EN, '^birth$', { n: 4 }],
+  m_negro: ['Abilities/Weapons/BlackKeeperMissile/BlackKeeperMissile.mdx', EN, '^stand$', { n: 4 }],
+  m_wyrm: ['Abilities/Weapons/FrostWyrmMissile/FrostWyrmMissile.mdx', EN, '^birth$', { n: 4 }],
+  m_snap: ['Abilities/Weapons/snapMissile/snapMissile.mdx', EN, '^stand$', { n: 4 }],
+  m_mar: ['Abilities/Weapons/SeaElementalMissile/SeaElementalMissile.mdx', EN, '^birth$', { n: 4 }],
+  m_dragon_verde: ['Abilities/Weapons/GreenDragonMissile/GreenDragonMissile.mdx', EN, '^birth$', { n: 4 }],
   // cinemáticas de destino (personajes y objetos de escena; el 3.er dato filtra las animaciones)
   medico_brujo: ['Units/Orc/WitchDoctor/WitchDoctor.mdx', O],
   frostmourne: ['Buildings/Other/Frostmourne/Frostmourne.mdx', EN, '^stand third$|^death$'],
@@ -128,9 +170,9 @@ srv(8766, async () => {
   let META = {};
   try { META = JSON.parse(fs.readFileSync(metaF, 'utf8').replace(/^[^{]*/, '').replace(/;\s*$/, '')); } catch (e) { /* nuevo */ }
   const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader'] });
-  const p = await b.newPage({ viewport: { width: 512, height: 512 } });
+  const p = await b.newPage({ viewport: { width: 512 * S, height: 512 * S } });
   p.on('pageerror', e => console.log('[err]', e.message));
-  await p.goto('http://127.0.0.1:8766/'); await p.waitForFunction(() => window.listo);
+  await p.goto('http://127.0.0.1:8766/?s=' + S); await p.waitForFunction(() => window.listo);
   const ids = SOLO.length ? SOLO : Object.keys(LISTA);
   for (const id of ids) {
     const [ruta, color, filtro, opc] = LISTA[id];
@@ -141,6 +183,7 @@ srv(8766, async () => {
     const anims = {}; let kb = 0;
     r.anims.forEach((a, i) => { const f = 'a' + i + '.webp'; const buf = Buffer.from(a.webp.split(',')[1], 'base64'); if (buf.length < 100) throw new Error(id + ' ' + a.n + ' webp vacío'); fs.writeFileSync(path.join(dir, f), buf); kb += buf.length / 1024; anims[a.n] = Object.assign({ f }, a.meta); });
     META[id] = { dirs: opc && opc.dirs ? opc.dirs.length : 5, anims };
+    if (S > 1) META[id].esc = +(1 / S).toFixed(4);   // misma talla en el juego, más detalle
     fs.writeFileSync(metaF, '// Generado por tools/hacer_sprites.cjs: hojas de sprites renderizadas de los modelos de Warcraft III\nconst SPRITES_META = ' + JSON.stringify(META) + ';\n');
     console.log('✓', id, r.anims.length, 'animaciones', Math.round(kb) + ' KB', ((Date.now() - t0) / 1000).toFixed(1) + ' s', r.errores.length ? 'avisos:' + r.errores.length : '');
   }

@@ -40,6 +40,8 @@ function dibujar() {
     const f = Math.min(1, a.t / 0.4);
     x.globalAlpha = 0.22 * f; x.fillStyle = a.c; x.beginPath(); x.ellipse(a.x, a.y, a.r, a.r * 0.8, 0, 0, 6.283); x.fill();
     x.globalAlpha = 0.6 * f; x.strokeStyle = a.c; x.lineWidth = 2; x.stroke();
+    if (a.tornado && ARTE.tieneSprite('fx_tornado')) { x.globalAlpha = f; ARTE.sprite(x, 'fx_tornado', 'stand', G.t, Math.PI / 2, a.x, a.y, Math.max(0.6, a.r / 60), {}); x.globalAlpha = 1; continue; }
+    if (a.id && FX_AURA[a.id] && ARTE.tieneSprite(FX_AURA[a.id])) { x.globalAlpha = f; ARTE.sprite(x, FX_AURA[a.id], 'stand', G.t, Math.PI / 2, a.x, a.y, Math.max(0.8, a.r / 70), {}); x.globalAlpha = 1; continue; }
     if (a.tornado) { for (let i = 0; i < 5; i++) { x.globalAlpha = 0.5 * f; x.beginPath(); x.ellipse(a.x, a.y - 20 - i * 18, a.r * (0.3 + i * 0.12), a.r * 0.12, G.t * 4 + i, 0, 6.283); x.stroke(); } }
     x.globalAlpha = 1;
   }
@@ -97,6 +99,7 @@ function dibujar() {
   // Inmolación de Illidan: las llamas verdes originales a sus pies
   if (p.habs.some(h => h.id === 'inmolacion')) { x.globalAlpha = 0.85; ARTE.sprite(x, 'fx_inmolacion', 'stand', G.t, Math.PI / 2, p.x, p.y + 6, 1.6, {}); x.globalAlpha = 1; }
   D2.dibujarDebajo(x);   // auras de Diablo II a los pies
+  for (const h of p.habs) { const lk = FX_AURA[h.id]; if (lk && !H[h.id].ult) ARTE.sprite(x, lk, 'stand', G.t, Math.PI / 2, p.x, p.y + 4, 1, { alfa: 0.85 }); }
   lista.sort((a, b) => a.y - b.y);
   for (const e of lista) {
     if (e.obj) {   // árbol o edificio del mapa: si tapa al héroe, se vuelve medio transparente
@@ -131,8 +134,10 @@ function dibujar() {
       if (p.torb) { x.save(); x.translate(p.x, p.y - 14); x.rotate(G.t * 20); x.strokeStyle = p.torb.c; x.lineWidth = 3; x.globalAlpha = 0.6; for (let i = 0; i < 3; i++) { x.beginPath(); x.arc(0, 0, p.torb.r * (0.4 + i * 0.25), i * 2, i * 2 + 1.6); x.stroke(); } x.restore(); }
       // al moverse no se corta el paso: el ataque solo se ve quieto (el torbellino sí gira caminando)
       // el ataque se ve también caminando (más rápido); el paso va al ritmo de lo que de verdad avanza
-      const an = p.anim && (!p.mov || p.anim.tipo === 'channel' || p.anim.alPaso) ? p.anim : null;
+      let an = p.anim && (!p.mov || p.anim.tipo === 'channel' || p.anim.alPaso) ? p.anim : null;
+      if (p.torb && ARTE.META[lookE] && Object.keys(ARTE.META[lookE].anims).some(n => /spin/i.test(n))) an = { tipo: 'spin', t: G.t, vel: 1 };   // Torbellino: la animación de giro del modelo
       const anda = p.mov && (p.velReal || 0) > 15;
+      if (p.invis) x.globalAlpha = 0.3 + 0.08 * Math.sin(G.t * 7);   // invisible: casi transparente, como el camuflaje original
       if (!spr || !ARTE.sprite(x, lookE, an ? an.tipo : anda ? 'walk' : 'stand', an ? an.t : G.t, p.ang, p.x, p.y, escS, { alt: p.alt, vel: an ? an.vel : anda ? ritmoPaso(lookE, p.velReal) : 1, unaVez: !!an && an.tipo !== 'channel', variante: an ? an.variante : 0, blanco: p.golpeado > 0.1 }))
         ARTE.dibujar(x, p.look, p.x, p.y, p.fr, p.izq, esc, p.golpeado > 0.1);
       x.globalAlpha = 1;
@@ -176,6 +181,12 @@ function dibujar() {
   }
   // ondas
   for (const o of G.ondas) {
+    const fo = FX_ONDA[o.id];
+    if (fo && ARTE.tieneSprite(fo[0])) {
+      if (fo[2]) { if ((o.marca = (o.marca || 0) + 1) % 3 === 0) fxSpr(fo[0], o.x, o.y, fo[1], 0.5); }   // deja su rastro (Empalar, Lanzallamas, Púas)
+      else ARTE.sprite(x, fo[0], 'stand', G.t, o.ang, o.x, o.y + 6, fo[1], {});
+      continue;
+    }
     x.save(); x.translate(o.x, o.y - 6); x.rotate(o.ang); x.globalAlpha = 0.55 * (1 - o.rec / o.largo); x.fillStyle = o.c;
     x.beginPath(); x.ellipse(0, 0, 22, o.ancho / 2, 0, 0, 6.283); x.fill(); x.globalAlpha = 1; x.restore();
   }
@@ -194,6 +205,14 @@ function dibujar() {
       // con el modelo original ya se ve el golpe: el arco es solo una estela fina
       x.strokeStyle = f.c; x.lineWidth = f.fino ? 2.6 * q + 0.6 : 7 * q + 1; x.globalAlpha = f.fino ? q * 0.55 : q; x.lineCap = 'round';
       x.beginPath(); x.arc(f.x, f.y, f.r * (0.7 + 0.3 * (1 - q)), f.ang - f.ancho / 2 + (1 - q) * 0.4, f.ang + f.ancho / 2 * (1 - q * 0.3)); x.stroke(); x.globalAlpha = 1;
+    } else if (f.tipo === 'rayo' && f.tex && texRayo(f.tex)) {   // (0.13.1) rayo con su textura original (LightningData)
+      const im = texRayo(f.tex), dx = f.x2 - f.x, dy = f.y2 - f.y, l = Math.hypot(dx, dy) || 1;
+      x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = Math.min(1, q * 1.6); x.translate(f.x, f.y); x.rotate(Math.atan2(dy, dx));
+      const hh = 24;
+      for (let k = 0; k < 2; k++) x.drawImage(im, 0, 0, im.width, im.height, 0, -hh / 2 + (k ? rnd(-3, 3) : rnd(-1, 1)), l, hh);
+      x.restore();
+    } else if (f.tipo === 'cae') {   // flechas que caen del cielo (Lluvia de Flechas)
+      ARTE.sprite(x, f.look, 'stand', G.t, Math.PI / 2, f.x, f.y - 150 * q, 1, {});
     } else if (f.tipo === 'rayo') {
       x.strokeStyle = f.c; x.lineWidth = 3 * q + 1; x.globalAlpha = q; x.beginPath(); x.moveTo(f.x, f.y);
       const n = 6; for (let i = 1; i < n; i++) x.lineTo(f.x + (f.x2 - f.x) * i / n + rnd(-8, 8), f.y + (f.y2 - f.y) * i / n + rnd(-8, 8));
@@ -273,6 +292,8 @@ function barra(x, px, py, w, f, c) {
   x.fillStyle = c; x.fillRect(px - w / 2, py, w * clamp(f, 0, 1), 3);
 }
 
+const _texRayo = new Map();
+function texRayo(n) { let im = _texRayo.get(n); if (!im) { im = new Image(); im.src = 'assets/ui/rayos/' + n + '.webp'; _texRayo.set(n, im); } return im.complete && im.naturalWidth ? im : null; }
 function hud() {
   const x = cx, p = G.p;
   x.setTransform(DPR, 0, 0, DPR, 0, 0);

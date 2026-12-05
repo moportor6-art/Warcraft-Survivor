@@ -494,6 +494,7 @@ const ARTE = (() => {
     death: [/^death(?!.*(alternate|swim))/i, /^death/i],
     victory: [/victory/i, /^stand ready/i],
     morph: [/^morph(?!.*alternate)/i],
+    spin: [/spin/i],
   };
   function resolver(id, tipo, alt) {
     const k = id + '|' + tipo + '|' + (alt ? 1 : 0);

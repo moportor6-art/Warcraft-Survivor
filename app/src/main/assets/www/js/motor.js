@@ -317,6 +317,18 @@ function usar(h) {
       if (!objs.length) return false;
       const base = Math.atan2(objs[0].y - p.y, objs[0].x - p.x);
       p.izq = Math.cos(base) < 0; p.ang = base;
+      const ya = IMPACTO_YA[h.id];
+      if (ya) {   // (0.13.1) armas sin proyectil en el original: el impacto aparece sobre el blanco
+        for (let i = 0; i < n; i++) {
+          const o = objs[i % objs.length]; if (o.vida <= 0) continue;
+          golpear(o, dano * (1 + p.st.dproy), Object.assign({ proy: true }, efe));
+          if (d.expl) cerca(o.x, o.y, d.expl * p.mArea, o2 => { if (o2 !== o) golpear(o2, dano * 0.6, Object.assign({}, efe, { crit: false })); });
+          fxSpr(ya[0], o.x + rnd(-4, 4), o.y - 10 + rnd(-4, 4), ya[1]);
+          if (ya[2]) G.fx.push({ tipo: 'rayo', x: p.x, y: p.y - 18, x2: o.x, y2: o.y - 10, c: d.c, t: 0.25, dur: 0.25, tex: ya[2] });
+        }
+        AUDIO.sfx(/fusil|gauss|c10/.test(h.id) ? 'disparo' : 'rayo');
+        return true;
+      }
       for (let i = 0; i < n; i++) {
         let ang;
         if (d.abanico) ang = base + (i - (n - 1) / 2) * d.abanico / Math.max(1, (n - 1) / 2) * 0.5;
@@ -324,7 +336,7 @@ function usar(h) {
         const vel = d.vel || 500;
         G.pr.push({ x: p.x, y: p.y - 14, vx: Math.cos(ang) * vel, vy: Math.sin(ang) * vel, vel, dano: dano * (1 + p.st.dproy), r: (d.tam || 5) * Math.sqrt(p.mArea),
           perf: (d.perf || 0) + entero(p.st.perf), reb: entero(val(h, 'reb')), hit: new Set(), vida: 1.6, c: d.c, busca: d.busca ? objs[i % objs.length] : null,
-          expl: d.expl ? d.expl * p.mArea : 0, efe: Object.assign({ proy: true }, efe), fx: FX_MISIL[h.id] });
+          expl: d.expl ? d.expl * p.mArea : 0, efe: Object.assign({ proy: true }, efe), fx: FX_MISIL[h.id], imp: IMPACTO_PROY[h.id] });
       }
       AUDIO.sfx(/flecha|arco|lanza/.test(h.id) ? 'flecha' : /fuego|lava|llamas/.test(h.id) ? 'fuego' : /escarcha/.test(h.id) ? 'hielo' : 'disparo');
       return true;
@@ -337,8 +349,9 @@ function usar(h) {
       let px = p.x, py = p.y - 14, saltos = entero(val(h, 'saltos'));
       for (let i = 0; i <= saltos && e; i++) {
         vistos.add(e);
-        G.fx.push({ tipo: 'rayo', x: px, y: py, x2: e.x, y2: e.y - 10, c: d.c, t: 0.22, dur: 0.22 });
+        if (RAYO_TEX[h.id] !== null) G.fx.push({ tipo: 'rayo', x: px, y: py, x2: e.x, y2: e.y - 10, c: d.c, t: 0.3, dur: 0.3, tex: RAYO_TEX[h.id] });
         golpear(e, dano * Math.pow(0.85, i), efe);
+        if (FX_CADENA[h.id]) fxSpr(FX_CADENA[h.id], e.x, e.y - 6, 0.9, 0.6);
         px = e.x; py = e.y - 10;
         e = masCercano(e.x, e.y, 190, vistos);
       }
@@ -420,7 +433,7 @@ function usar(h) {
       AUDIO.sfx('tajo');
       return true;
     case 'aura':   // solo las definitivas (Terremoto, Muerte y Descomposición): las normales son continuas
-      G.auras.push({ x: p.x, y: p.y, sigue: true, r: val(h, 'r') * p.mArea, dano, pct: d.pct, lento: d.lento, t: d.dur, dur: d.dur, c: d.c, tick: 0 });
+      G.auras.push({ x: p.x, y: p.y, sigue: true, r: val(h, 'r') * p.mArea, dano, pct: d.pct, lento: d.lento, t: d.dur, dur: d.dur, c: d.c, tick: 0, id: h.id });
       G.sacudir = 0.25; AUDIO.sfx('nova');
       return true;
     case 'tornado':
@@ -497,7 +510,8 @@ function procesarAreas(dt) {
       a.hecha = true;
       for (const q of a.puestas) {
         cerca(q.x, q.y, a.r, e => golpear(e, a.dano, a.efe));
-        G.fx.push({ tipo: 'boom', x: q.x, y: q.y, r: a.r, c: a.c, t: 0.4, dur: 0.4, id: a.id });
+        if (a.id === 'lluvia_flechas') for (let k = 0; k < 4; k++) G.fx.push({ tipo: 'cae', look: 'm_flecha', x: q.x + rnd(-a.r, a.r) * 0.7, y: q.y + rnd(-a.r, a.r) * 0.5, t: 0.35, dur: 0.35 });
+        else if (!FX_AREA[a.id] || !ARTE.tieneSprite(FX_AREA[a.id][0])) G.fx.push({ tipo: 'boom', x: q.x, y: q.y, r: a.r, c: a.c, t: 0.4, dur: 0.4, id: a.id });
         if (FX_AREA[a.id]) fxSpr(FX_AREA[a.id][0], q.x, q.y, Math.max(0.5, Math.min(2.2, a.r / FX_AREA[a.id][1])));
         if (a.efe.quema && !/estrellas/.test(a.id)) G.auras.push({ x: q.x, y: q.y, r: a.r * 0.8, dano: a.dano * a.efe.quema * 0.5, t: 2, dur: 2, c: a.c, tick: 0, suelo: true });
       }
@@ -738,9 +752,13 @@ function actualizar(dt) {
   if (cambio) { p.buffs = p.buffs.filter(b => b.t > 0); recalcular(); }
   p.habs = p.habs.filter(h => !(h.temporal != null && (h.temporal -= dt) <= 0));
   D2.actualizar(dt);
+  // (0.13.1) invisibilidad: se activa al dejar de atacar; al atacar reapareces
+  p.atkT = (p.atkT || 0) + dt;
+  if (p.invis && p.invisT != null && (p.invisT -= dt) <= 0) revelar();
   // habilidades
   for (const h of p.habs) {
     const d = H[h.id];
+    if (d.invis) { invisHab(h, d, dt); continue; }
     if (d.t === 'pasiva') continue;
     if (d.t === 'aura') {   // aura continua
       h.t -= dt;
@@ -752,7 +770,7 @@ function actualizar(dt) {
     if (h.t <= 0) {
       if (p.d2 && !D2.puedePagar(h)) { h.t = 0.3; continue; }   // sin maná
       const cd = val(h, 'cd') * p.mCd, n0 = G.pr.length;
-      if (usar(h)) { h.t = cd; animUso(d, cd); AUDIO.hab(h.id); if (p.d2) { D2.pagar(h); D2.trasUsar(h, d, n0); } } else h.t = 0.25;
+      if (usar(h)) { h.t = cd; animUso(d, cd); AUDIO.hab(h.id); atacado(); if (p.d2) { D2.pagar(h); D2.trasUsar(h, d, n0); } } else h.t = 0.25;
     }
   }
   // definitiva
@@ -816,6 +834,7 @@ function actualizar(dt) {
       if (b.vida <= 0 || b.hit.has(e)) return;
       b.hit.add(e);
       golpear(e, b.dano, b.efe);
+      if (b.imp) fxSpr(b.imp, e.x, e.y - 8, 1, 0.6);
       if (b.expl) { cerca(e.x, e.y, b.expl, o => { if (o !== e) golpear(o, b.dano * 0.6, Object.assign({}, b.efe, { crit: false })); }); G.fx.push({ tipo: 'boom', x: e.x, y: e.y, r: b.expl, c: b.c, t: 0.3, dur: 0.3 }); if (b.hid && FX_EXPL_D2[b.hid]) fxSpr(FX_EXPL_D2[b.hid], e.x, e.y, Math.max(0.7, b.expl / 55), 0.7); }
       if (b.reb > 0) {
         b.reb--; const sig = masCercano(e.x, e.y, 220, b.hit);
@@ -860,15 +879,20 @@ function actualizar(dt) {
       // objetivo: el jugador (o el objetivo de la misión que defiende el jugador)
       const meta = e.vuelve ? e.casa : G.obj ? MISION.metaPara(e) : null;   // las criaturas que huyeron vuelven a su campamento
       let ox = meta ? meta.x : p.x, oy = meta ? meta.y : p.y;
+      const oculto = !!p.invis && !meta;   // invisible: te buscan por donde te vieron por última vez
+      if (oculto) {
+        if (!e.pista || e.pista.t < G.t) e.pista = { x: (G.invisX ?? p.x) + rnd(-160, 160), y: (G.invisY ?? p.y) + rnd(-120, 120), t: G.t + rnd(1.2, 2.6) };
+        ox = e.pista.x; oy = e.pista.y; v *= 0.55;
+      } else e.pista = null;
       const dx = ox - e.x, dy = oy - e.y, l = Math.hypot(dx, dy) || 1;
       let ux = dx / l, uy = dy / l;
-      if (!e.vuela && MAPA.activo && !meta) { const f = MAPA.direccion(e.x, e.y); if (f) { ux = f[0]; uy = f[1]; } }
+      if (!e.vuela && MAPA.activo && !meta && !oculto) { const f = MAPA.direccion(e.x, e.y); if (f) { ux = f[0]; uy = f[1]; } }
       if (e.dispara && !e.vuelve && l < e.dispara.dist * 0.8) {   // tiradores: se quedan a distancia
         if (l < e.dispara.dist * 0.5) { if (e.vuela) { e.x -= ux * v * 0.5 * dt; e.y -= uy * v * 0.5 * dt; } else MAPA.mover(e, -dx / l * v * 0.5 * dt, -dy / l * v * 0.5 * dt, 6); }
       } else if (e.vuela) { e.x += ux * v * dt; e.y += uy * v * dt; }
       else MAPA.mover(e, ux * v * dt, uy * v * dt, 6);
       e.izq = ux < 0; girar(e, Math.atan2(uy, ux), dt, 9);
-      if (e.dispara && !e.vuelve) {
+      if (e.dispara && !e.vuelve && !oculto) {
         e.cdDisp -= dt;
         if (e.cdDisp <= 0 && l < e.dispara.dist) {
           e.cdDisp = e.dispara.cd * rnd(0.8, 1.2); animar(e, 'attack', 0.8);
@@ -891,7 +915,7 @@ function actualizar(dt) {
     }
     // contacto con el jugador
     const dj = (e.x - p.x) ** 2 + (e.y - p.y) ** 2;
-    if (dj < (e.r + p.r) ** 2) {
+    if (dj < (e.r + p.r) ** 2 && !p.invis) {   // invisible: no te ven
       e.golpeT -= dt;
       if (EN[e.tipo] && EN[e.tipo].explota && !e.jefe && !(e.poli > 0)) { e.vida = 0; danarJugador(e.dano * 2, {}); G.fx.push({ tipo: 'boom', x: e.x, y: e.y, r: EN[e.tipo].explota, c: '#fff0d0', t: 0.4, dur: 0.4 }); AUDIO.sfx('oveja'); continue; }
       if (e.golpeT <= 0 && !(e.poli > 0)) { e.golpeT = 0.6; danarJugador(e.dano, { e }); animar(e, 'attack', 0.6); }
@@ -970,6 +994,19 @@ function abrirCofre() {
   AUDIO.sfx('cofre');
   UI.mostrarCofre(premios, oro);
 }
+// ─── Invisibilidad (Fusión Sombría, Viento Veloz, Camuflaje, Templarios Tétricos…) ───
+function invisHab(h, d, dt) {
+  const p = G.p, I = d.invis;
+  h.t = Math.max(0, (h.t || 0) - dt);
+  if (p.invis || p.atkT < I.espera || (I.dur && h.t > 0) || G.modo === 'sheeptag') return;
+  const dur = I.dur ? val(h, 'dur') : null;
+  p.invis = h.id; p.invisT = dur; G.invisX = p.x; G.invisY = p.y;
+  if (I.dur) { h.t = val(h, 'cd') * p.mCd; if (d.st) { p.buffs.push({ id: h.id, st: d.st, t: dur + 0.6 }); recalcular(); } }
+  G.fx.push({ tipo: 'brillo', x: p.x, y: p.y - 10, c: d.c || '#a0c0ff', t: 0.5, dur: 0.5 });
+  AUDIO.sfx('luz');
+}
+function revelar() { const p = G.p; if (!p.invis) return; p.invis = null; p.invisT = null; G.fx.push({ tipo: 'brillo', x: p.x, y: p.y - 10, c: '#ffffff', t: 0.3, dur: 0.3 }); }
+function atacado() { const p = G.p; p.atkT = 0; if (p.invis) revelar(); }
 function lanzarUlt() {
   const p = G.p;
   if (!G || !p.ult || p.ult.carga < 1 || G.pausa) return;
@@ -977,7 +1014,7 @@ function lanzarUlt() {
   if (d.t === 'reencarnar') return;
   const h = { id: p.ult.id, lvl: p.ult.lvl };
   if (d.t === 'granja') { if (usar(h)) p.ult.carga = 0; return; }
-  if (usar(h)) { p.ult.carga = 0; UI.anunciar(d.n, ''); animUso(d, 1.2); AUDIO.hab(h.id); AUDIO.voz(p.lookAct || p.look, 'grito'); }
+  if (usar(h)) { atacado(); p.ult.carga = 0; UI.anunciar(d.n, ''); animUso(d, 1.2); AUDIO.hab(h.id); AUDIO.voz(p.lookAct || p.look, 'grito'); }
 }
 function actualizarAliados(dt) {
   // (0.12) IA de las invocaciones: cada una tiene su sitio alrededor del héroe, reparten los objetivos (no todos al mismo),

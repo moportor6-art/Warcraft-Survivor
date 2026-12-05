@@ -70,6 +70,8 @@ FX={
  'fx_tormenta':525,'fx_enjambre':337,'fx_red':951,'fx_ensnare':383,'fx_mael':998,'fx_curar_sc':970,'fx_flash':977,'fx_llama':421,
  'fx_psaexplo':444,'fx_emshit':547,'fx_recall':391,'fx_zsangre':10,'fx_zaire':58,'fx_hkexplo':427,'fx_explo2':425,'fx_dblexp':426,
  'fx_yamato':543,'fx_hongo':533,'fx_consume':517,'fx_sporehit':512,'fx_ebbcloud':387,'fx_esfhit':364,'fx_eldfire':362,
+ # (0.13.1) auditoría: láseres del Crucero y del Espectro, rayo del Arconte, púas del Merodeador, Irradiar, Retroalimentación, Vorágine
+ 'scm_laser':534,'scm_laser_w':535,'fx_emsbeam':549,'scm_espina':961,'fx_irradiar':380,'fx_retro':980,'fx_maelhit':998,'fx_emp':555,'fx_zdvhit':963,
 }
 for k,im in FX.items(): LOOKS[k]={'im':im,'fx':True,'color':None,'ancla':0}
 LOOKS['fx_tormenta']['isc']='SpecialState2'

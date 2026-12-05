@@ -4,7 +4,10 @@
 <script>
 const MV = ModelViewer.default || ModelViewer;
 const cvs = document.getElementById('gl');
-const solver = p => '/w3/' + p;
+let HDT = new Set();   // (0.13.1) el mod HD trae el terreno en .tga: se pide con su extensión real
+const HDlisto = fetch('/hdtga').then(r => r.json()).then(l => { HDT = new Set(l); }).catch(() => {});
+const conHD = p => { if (typeof p !== 'string') return p; const k = p.replace(/\\/g, '/').toLowerCase(); return /\.blp$/.test(k) && HDT.has(k.slice(0, -4)) ? p.replace(/\.blp$/i, '.tga') : p; };
+const solver = p => '/w3/' + conHD(p);
 const errores = [];
 let V = null;
 window.abrir = async (url) => {
@@ -219,5 +222,5 @@ async function recortar(url, ang, sc, color, unidad) {
   const rc = document.createElement('canvas'); rc.width = w; rc.height = h; rc.getContext('2d').drawImage(pz, x0, y0, w, h, 0, 0, w, h);
   return { w, h, ox: LADO / 2 - x0, oy: LADO / 2 - y0, webp: rc.toDataURL('image/webp', 0.82) };
 }
-window.listo = true;
+HDlisto.then(() => { window.listo = true; });
 </script></body></html>

@@ -35,14 +35,14 @@ Object.assign(H, {
   minas_arana:   { n: 'Minas Araña', ico: '🕷', t: 'invocar', cd: 8, cant: 2, mas: { cant: 0.6 }, inv: 'mina_arana', dur: 40, d: 'Siembra minas que saltan sobre los enemigos y explotan.' },
   propulsores:   { n: 'Empuje de Iones', ico: '»', t: 'pasiva', st: { vel: 0.12 }, d: 'Más velocidad.' },
   c10:           { n: 'Rifle C-10', ico: '◎', t: 'disparo', c: '#80e0ff', dano: 19, cd: 1.0, vel: 900, cant: 1, tam: 4, perf: 1, d: 'Disparos de francotirador que atraviesan.' },
-  camuflaje:     { n: 'Camuflaje Personal', ico: '◐', t: 'escudo', c: '#a0d0ff', cd: 15, dur: 2, mas: { dur: 0.4 }, d: 'Te vuelves invisible: nada te toca un momento.' },
+  camuflaje:     { n: 'Camuflaje Personal', ico: '◐', t: 'buff', c: '#a0d0ff', cd: 15, dur: 5, invis: { espera: 2, dur: true }, mas: { dur: 1 }, d: 'Si dejas de atacar 2 segundos te camuflas: invisible hasta que vuelvas a disparar o se acabe la energía.' },
   bloqueo:       { n: 'Bloqueo', ico: '⛓', t: 'area', c: '#80c0ff', dano: 12, cd: 7, r: 70, cant: 1, retraso: 0.3, aturde: 2.4, mas: { cant: 0.4 }, d: 'Inutiliza a los enemigos de una zona.' },
   nuclear:       { n: 'Ataque Nuclear', ico: '☢', t: 'area', ult: true, c: '#fff0a0', dano: 320, cd: 60, r: 220, cant: 1, retraso: 2.2, d: 'DEFINITIVA: marcas un punto con el láser… y cae la bomba.' },
   canones_gemelos:{ n: 'Doble Cañón Automático', ico: '⁑', t: 'disparo', c: '#ffe080', dano: 10, cd: 0.6, vel: 700, cant: 2, tam: 3, abanico: 0.25, d: 'Dos cañones a la vez.' },
   hellfire:      { n: 'Misiles Hellfire', ico: '➶', t: 'disparo', c: '#ffa040', dano: 16, cd: 2.4, vel: 420, cant: 2, tam: 6, busca: true, expl: 26, mas: { cant: 0.5 }, d: 'Misiles que persiguen a su objetivo.' },
   blindaje_vehiculo:{ n: 'Chapado de Vehículos', ico: '⛨', t: 'pasiva', st: { arm: 2, vida: 15 }, d: 'Blindaje pesado.' },
   canon_arclite: { n: 'Cañón Arclite', ico: '💥', t: 'disparo', c: '#ffc060', dano: 26, cd: 1.3, vel: 600, cant: 1, tam: 7, expl: 34, d: 'Proyectiles explosivos del tanque de asedio.' },
-  modo_asedio:   { n: 'Modo Asedio', ico: '⛬', t: 'buff', ult: true, c: '#ffc060', cd: 40, dur: 12, st: { dano: 0.9, area: 0.5, vel: -0.75, arm: 3 }, alt: true, look: 'duke_asedio', d: 'DEFINITIVA: despliegas el tanque: casi no te mueves pero arrasas todo.' },
+  modo_asedio:   { n: 'Modo Asedio', ico: '⛬', t: 'buff', ult: true, c: '#ffc060', cd: 40, dur: 12, st: { dano: 0.9, area: 0.5, arm: 3 }, crece: 1.25, d: 'DEFINITIVA: el tanque se refuerza: un 25 % más grande, blindado y arrasa todo (sin perder velocidad).' },
   // Terran · naves
   laseres_ats:   { n: 'Baterías Láser ATS/ATA', ico: '≡', t: 'disparo', c: '#ff6060', dano: 9, cd: 0.35, vel: 800, cant: 1, tam: 3, d: 'Fuego constante de las baterías láser.' },
   matriz:        { n: 'Matriz Defensiva', ico: '⬡', t: 'escudo', c: '#80e0ff', cd: 16, dur: 2.5, mas: { dur: 0.4 }, d: 'Un campo de fuerza absorbe todo el daño un momento.' },
@@ -92,7 +92,7 @@ Object.assign(H, {
   retroalimentacion:{ n: 'Retroalimentación', ico: '⇆', t: 'cadena', c: '#80a0ff', dano: 26, cd: 3.5, saltos: 1, r: 260, mas: { saltos: 0.5 }, d: 'La energía del enemigo le revienta por dentro.' },
   amuleto_khaydarin:{ n: 'Amuleto Khaydarin', ico: '◇', t: 'pasiva', st: { cd: 0.07 }, d: 'Las habilidades se recargan antes.' },
   cuchillas_warp:{ n: 'Cuchillas Warp', ico: '⚚', t: 'tajo', c: '#b080ff', dano: 30, cd: 1.05, r: 76, d: 'Un tajo de energía tétrica.' },
-  camuflaje_tetrico:{ n: 'Camuflaje Permanente', ico: '◐', t: 'pasiva', st: { eva: 0.1 }, d: 'Invisible: esquivas muchos golpes.' },
+  camuflaje_tetrico:{ n: 'Camuflaje Permanente', ico: '◐', t: 'pasiva', st: { eva: 0.05 }, invis: { espera: 1.5 }, d: 'Siempre camuflado: al atacar apareces y, en cuanto dejas de atacar, vuelves a ser invisible.' },
   sombra_tetrica:{ n: 'Paso Sombrío', ico: '✧', t: 'buff', c: '#b080ff', cd: 9, dur: 0.6, salto: 140, inmune: 0.6, st: { vel: 0.5 }, d: 'Te desvaneces y reapareces lejos.' },
   onda_arconte:  { n: 'Onda de Choque Psiónica', ico: '◉', t: 'disparo', c: '#a0d0ff', dano: 26, cd: 1.0, vel: 520, cant: 1, tam: 8, expl: 44, d: 'Descargas de energía pura que estallan.' },
   escudos_arconte:{ n: 'Escudos del Arconte', ico: '⬡', t: 'pasiva', st: { vida: 40, regen: 0.8 }, d: 'Un escudo de energía enorme.' },
@@ -158,7 +158,7 @@ Object.assign(PJ, {
       opciones: [
         { id: 'plagado', n: 'Duran Plagado', sub: 'Siervo de los Xel\'Naga oscuros', d: 'Energía Tétrica y Regeneración Zerg; tus disparos atraviesan más.', look: 'duran_plagado', cine: 'sc_duran_plagado', agrega: ['energia_tetrica', 'regen_zerg'], stats: { dproy: 0.15, vida: 40 }, titulo: 'Duran Plagado' },
       ] } },
-  duke: { n: 'Edmund Duke', sub: 'General de la Guardia Alfa', raza: 'terran', tipo: 'heroe', vence: 'edmund_duke', vida: 260, vel: 115, arm: 4, esc: 0.8,
+  duke: { n: 'Edmund Duke', sub: 'General de la Guardia Alfa', raza: 'terran', tipo: 'heroe', vence: 'edmund_duke', vida: 260, vel: 150, arm: 4, esc: 0.8,
     kit: ['canon_arclite', 'blindaje_vehiculo', 'hellfire', 'chapado_naves'], ult: 'modo_asedio', look: 'duke', d: 'Un tanque de asedio con un general dentro. Despliégate y nada sobrevive.' },
   mengsk: { n: 'Arcturus Mengsk', sub: 'Emperador del Dominio', raza: 'terran', tipo: 'heroe', vuela: true, vence: 'mengsk_jefe', vida: 300, vel: 105, arm: 4, esc: 0.55,
     kit: ['laseres_ats', 'matriz', 'yamato', 'chapado_naves'], ult: 'flota', look: 'mengsk', d: 'El crucero Leviatán: láseres, Arma Yamato y una flota a sus órdenes.' },
@@ -184,7 +184,7 @@ Object.assign(PJ, {
   sc_tetrico:    { n: 'Templario Tétrico', sub: 'Asesino del Vacío', raza: 'protoss', tipo: 'unidad', vida: 110, vel: 160, arm: 0, kit: ['cuchillas_warp', 'camuflaje_tetrico', 'sombra_tetrica'], look: 'sc_tetrico', d: 'Invisible y letal.' },
   sc_arconte:    { n: 'Arconte', sub: 'Energía psiónica pura', raza: 'protoss', tipo: 'unidad', vida: 230, vel: 140, arm: 2, kit: ['onda_arconte', 'escudos_arconte', 'escudos_plasma'], look: 'sc_arconte', d: 'Descargas enormes que estallan.', esc: 0.8 },
   // ── 0.12: más unidades ──
-  sc_tanque:     { n: 'Tanque de Asedio', sub: 'Blindado Arclite', raza: 'terran', tipo: 'unidad', vida: 240, vel: 115, arm: 3, kit: ['canon_arclite', 'asedio_tanque', 'blindaje_vehiculo'], look: 'sc_tanque', d: 'Cañón explosivo y modo asedio.', esc: 0.85 },
+  sc_tanque:     { n: 'Tanque de Asedio', sub: 'Blindado Arclite', raza: 'terran', tipo: 'unidad', vida: 240, vel: 150, arm: 3, kit: ['canon_arclite', 'asedio_tanque', 'blindaje_vehiculo'], look: 'sc_tanque', d: 'Cañón explosivo y modo asedio.', esc: 0.85 },
   sc_espectro:   { n: 'Espectro', sub: 'Caza de superioridad', raza: 'terran', tipo: 'unidad', vuela: true, vida: 150, vel: 185, arm: 1, kit: ['laser_rafaga', 'misiles_gemini', 'camuflaje', 'propulsores'], look: 'sc_espectro', d: 'Vuela sobre todo: láser rápido, misiles y camuflaje.', esc: 0.85 },
   sc_valkiria:   { n: 'Valquiria', sub: 'Fragata', raza: 'terran', tipo: 'unidad', vuela: true, vida: 200, vel: 170, arm: 2, kit: ['cohetes_halo', 'chapado_naves', 'propulsores'], look: 'sc_valkiria', d: 'Salvas de cohetes que barren enjambres.', esc: 0.85 },
   sc_crucero:    { n: 'Crucero de Batalla', sub: 'Nave capital', raza: 'terran', tipo: 'unidad', precio: 400, vuela: true, vida: 330, vel: 120, arm: 4, kit: ['laseres_ats', 'yamato', 'chapado_naves', 'matriz'], ult: 'bombardeo', look: 'sc_crucero', d: 'Una fortaleza voladora con el Arma Yamato.', esc: 0.75 },
@@ -194,7 +194,7 @@ Object.assign(PJ, {
   sc_reina:      { n: 'Reina', sub: 'Reina del nido', raza: 'zerg', tipo: 'unidad', precio: 250, vuela: true, vida: 160, vel: 170, arm: 1, kit: ['crias_reina', 'ensnare', 'parasito', 'regen_zerg'], ult: 'enjambre_reina', look: 'sc_reina', d: 'Engendra crías, atrapa y marca a los enemigos.', esc: 0.85 },
   sc_profanador: { n: 'Profanador', sub: 'Lanzador de plagas', raza: 'zerg', tipo: 'unidad', precio: 250, vida: 170, vel: 140, arm: 1, kit: ['plaga', 'enjambre_tetrico', 'consumir', 'madriguera'], ult: 'enjambre_reina', look: 'sc_profanador', d: 'Plaga, Enjambre Tétrico y Consumir.', esc: 0.85 },
   sc_portanaves: { n: 'Portanaves', sub: 'Nave nodriza', raza: 'protoss', tipo: 'unidad', precio: 450, vuela: true, vida: 340, vel: 110, arm: 4, kit: ['interceptores', 'escudos_plasma', 'vuelo_protoss'], ult: 'flota_protoss', look: 'sc_portanaves', d: 'Una bestia: lanza enjambres de Interceptores que hacen el trabajo por ti.', esc: 0.7 },
-  sc_atracador:  { n: 'Atracador', sub: 'Máquina de asedio', raza: 'protoss', tipo: 'unidad', precio: 250, vida: 260, vel: 90, arm: 3, kit: ['escarabajo', 'escudos_plasma', 'capacidad_esc'], ult: 'juicio', look: 'sc_atracador', d: 'Lento, pero sus escarabajos lo arrasan todo.', esc: 0.85 },
+  sc_atracador:  { n: 'Atracador', sub: 'Máquina de asedio', raza: 'protoss', tipo: 'unidad', precio: 250, vida: 260, vel: 125, arm: 3, kit: ['escarabajo', 'escudos_plasma', 'capacidad_esc'], ult: 'juicio', look: 'sc_atracador', d: 'Lento, pero sus escarabajos lo arrasan todo.', esc: 0.85 },
   sc_explorador: { n: 'Explorador', sub: 'Caza protoss', raza: 'protoss', tipo: 'unidad', vuela: true, vida: 170, vel: 175, arm: 2, kit: ['fotones', 'antimateria', 'vuelo_protoss'], look: 'sc_explorador', d: 'Fotones y misiles antimateria desde el aire.', esc: 0.85 },
   sc_arbitro:    { n: 'Árbitro', sub: 'Nave de los Judicadores', raza: 'protoss', tipo: 'unidad', precio: 300, vuela: true, vida: 220, vel: 140, arm: 2, kit: ['rayo_arbitro', 'campo_camuflaje', 'vortice', 'escudos_plasma'], ult: 'campo_estasis', look: 'sc_arbitro', d: 'Camufla, paraliza y congela el tiempo.', esc: 0.8 },
   sc_arconte_oscuro:{ n: 'Arconte Oscuro', sub: 'Fusión de templarios tétricos', raza: 'protoss', tipo: 'unidad', precio: 300, vida: 230, vel: 140, arm: 2, kit: ['retroalimentacion', 'maelstrom', 'escudos_arconte'], ult: 'control_mental', look: 'sc_arconte_oscuro', d: 'Vorágine, Retroalimentación y Control Mental.', esc: 0.9 },
@@ -358,7 +358,7 @@ MAPAS.push(...MAPAS_SC);
 // Franquicia de un personaje o de un mapa
 // ─── 0.12: habilidades de las unidades nuevas ───
 Object.assign(H, {
-  asedio_tanque: { n: 'Modo Asedio', ico: '⛬', t: 'buff', c: '#ffc060', cd: 18, dur: 6, st: { dano: 0.7, area: 0.4, vel: -0.7, arm: 2 }, alt: true, look: 'sc_tanque_asedio', mas: { dur: 0.6 }, d: 'Despliegas el tanque unos segundos: casi inmóvil pero devastador.' },
+  asedio_tanque: { n: 'Modo Asedio', ico: '⛬', t: 'buff', c: '#ffc060', cd: 18, dur: 6, st: { dano: 0.7, area: 0.4, arm: 2 }, crece: 1.25, mas: { dur: 0.6 }, d: 'Unos segundos de potencia de asedio: el tanque crece un 25 % y su cañón arrasa (sin frenarse).' },
   laser_rafaga:  { n: 'Láser de Ráfaga', ico: '≡', t: 'disparo', c: '#ff5050', dano: 12, cd: 0.45, vel: 820, cant: 1, tam: 3, d: 'El láser del Espectro contra objetivos de tierra.' },
   misiles_gemini:{ n: 'Misiles Gemini', ico: '➶', t: 'disparo', c: '#ffd080', dano: 14, cd: 1.6, vel: 520, cant: 2, tam: 5, busca: true, expl: 18, mas: { cant: 0.5 }, d: 'Pares de misiles que persiguen a su blanco.' },
   cohetes_halo:  { n: 'Cohetes Halo', ico: '✺', t: 'disparo', c: '#ffb060', dano: 9, cd: 1.4, vel: 560, cant: 4, tam: 5, abanico: 0.5, expl: 34, mas: { cant: 1 }, d: 'Salvas de cohetes que estallan en área.' },
@@ -373,7 +373,7 @@ Object.assign(H, {
   escarabajo:    { n: 'Escarabajo', ico: '◍', t: 'disparo', c: '#ffe060', dano: 70, cd: 2.4, vel: 220, cant: 1, tam: 9, busca: true, expl: 70, mas: { expl: 6 }, d: 'Escarabajos lentos que arrasan todo al llegar.' },
   capacidad_esc: { n: 'Capacidad de Escarabajos', ico: '◍', t: 'pasiva', st: { dproy: 0.1, area: 0.08 }, d: 'Más y mejores escarabajos.' },
   rayo_arbitro:  { n: 'Cañón de Fase', ico: '⁑', t: 'disparo', c: '#80d0ff', dano: 14, cd: 0.8, vel: 700, cant: 1, tam: 5, d: 'El arma del Árbitro.' },
-  campo_camuflaje:{ n: 'Campo de Camuflaje', ico: '◐', t: 'escudo', c: '#a0c0ff', cd: 14, dur: 2.2, mas: { dur: 0.4 }, d: 'Tu campo de distorsión te vuelve invisible un momento.' },
+  campo_camuflaje:{ n: 'Campo de Camuflaje', ico: '◐', t: 'buff', c: '#a0c0ff', cd: 14, dur: 5, invis: { espera: 2, dur: true }, mas: { dur: 1 }, d: 'Si dejas de atacar 2 segundos tu campo de distorsión te camufla hasta que vuelvas a atacar.' },
   maelstrom:     { n: 'Vorágine', ico: '🌀', t: 'area', c: '#c080ff', dano: 12, cd: 7, r: 110, cant: 1, retraso: 0, aturde: 2.2, mas: { r: 10 }, d: 'Una tormenta psiónica que paraliza a los seres vivos.' },
 });
 Object.assign(INVOC, {
