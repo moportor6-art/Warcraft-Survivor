@@ -12,6 +12,7 @@
   <div id="joy"><div id="joy-pomo"></div></div>
   <button id="btn-pausa" aria-label="Pausa">II</button>
   <button id="btn-ult" aria-label="Definitiva"><span>★</span></button>
+  <button id="btn-tienda" aria-label="Tienda"><img alt=""><span></span></button>
   <div id="anuncio"><b></b><small></small></div>
   <!-- Cinemática de destino: barras negras, lugar, retrato de quien habla y subtítulos -->
   <div id="cine">
@@ -114,6 +115,7 @@
   <!-- En partida -->
   <div class="pantalla modal" id="subida"><div class="caja ancha"><h2 id="subida-t">¡Subes de nivel!</h2><div class="cartas" id="cartas"></div></div></div>
   <div class="pantalla modal" id="destino"><div class="caja ancha destino"><h2 id="destino-t"></h2><p id="destino-x"></p><div class="cartas" id="destino-ops"></div></div></div>
+  <div class="pantalla modal" id="tienda"><div class="caja ancha"><h2 id="tienda-t"></h2><p class="nota" id="tienda-oro"></p><div class="tienda-lista" id="tienda-lista"></div><button class="btn" id="tienda-ok">Salir de la tienda</button></div></div>
   <div class="pantalla modal" id="cofre"><div class="caja"><h2>🎁 Cofre</h2><div id="cofre-lista"></div><button class="btn" id="cofre-ok">Seguir</button></div></div>
   <div class="pantalla modal" id="pausa">
     <div class="caja ancha"><h2>Pausa</h2><div id="pausa-info"></div>
@@ -130,6 +132,7 @@
 
   <script src="js/datos.js"></script>
   <script src="js/datos-sc.js"></script>
+  <script src="js/balance-datos.js"></script>
   <script src="js/guardar.js"></script>
   <script src="js/sprites-datos.js"></script>
   <script src="js/iconos-datos.js"></script>
@@ -143,6 +146,8 @@
   <script src="js/efectos.js"></script>
   <script src="js/motor.js"></script>
   <script src="js/mision.js"></script>
+  <script src="js/eventos-datos.js"></script>
+  <script src="js/eventos.js"></script>
   <script src="js/render.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/cine.js"></script>

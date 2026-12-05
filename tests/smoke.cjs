@@ -239,12 +239,55 @@ async function main() {
   });
   if (sc.length) fail.push('StarCraft: ' + sc.slice(0, 14).join(' · '));
   await shot('7c-starcraft');
+  // 0.8: campamentos que duermen, edificios enemigos, lugares, tiendas con objetos de Warcraft III y misiones secundarias
+  const ev = await page.evaluate(async () => {
+    const out = [];
+    document.querySelectorAll('.pantalla.modal').forEach(m => (m.style.display = 'none'));
+    for (const m of MAPAS.filter(m => m.fq === 'warcraft')) {
+      nuevaPartida('arthas', MAPAS.indexOf(m), 'normal'); UI.pantalla(null); G.p.vida = G.p.vidaMax = 999999;
+      const E = EVENTOS.estado;
+      if (!E) { out.push(m.id + ': sin eventos'); continue; }
+      if (E.mis.length < 2) out.push(m.id + ': pocas misiones (' + E.mis.length + ')');
+      if (!E.lug.some(l => TIENDAS[l.tipo])) out.push(m.id + ': sin tienda');
+      const c = E.camps[0];
+      if (c) {
+        G.p.x = c.x + 700; G.p.y = c.y; for (let i = 0; i < 12; i++) actualizar(0.05);
+        if (!c.activo) out.push(m.id + ': el campamento no aparece');
+        else {
+          if (!c.u.every(u => !u.e || u.e.dormido)) out.push(m.id + ': el campamento no duerme');
+          const u0 = c.u.find(u => u.e); if (u0) { golpear(u0.e, 1, { crit: false }); if (!c.despierto) out.push(m.id + ': no despierta al pegarle'); }
+          for (const u of c.u) if (u.e) matar(u.e, {});
+          if (!c.limpio) out.push(m.id + ': el campamento no queda limpio');
+        }
+      }
+      const b = E.edif[0];
+      if (b) { G.p.x = b.x + 220; G.p.y = b.y; for (let i = 0; i < 12; i++) actualizar(0.05); if (!b.e) out.push(m.id + ': el edificio no aparece'); else { matar(b.e, {}); if (!b.caido) out.push(m.id + ': el edificio no cae'); } }
+      const t = E.lug.find(l => TIENDAS[l.tipo]);
+      G.p.x = t.x; G.p.y = t.y + 30; for (let i = 0; i < 12; i++) actualizar(0.05);
+      if (document.getElementById('btn-tienda').style.display !== 'flex') out.push(m.id + ': no sale el botón de la tienda');
+      G.oroPartida = 2000; UI.abrirTienda();
+      if (G.modal !== 'tienda' || !document.querySelectorAll('#tienda-lista .item').length) out.push(m.id + ': la tienda no abre');
+      const item = EVENTOS.articulos(t.tipo).find(a => !a.bloq);
+      if (!EVENTOS.comprar(item.id)) out.push(m.id + ': no se puede comprar ' + item.id);
+      document.getElementById('tienda-ok').click();
+      for (let i = 0; i < 20; i++) actualizar(0.05);
+      // completar una misión secundaria
+      const mi = E.mis.find(x => !x.hecho);
+      if (mi) { EVENTOS.progreso(mi.id, mi.n, mi.id === 'matar' ? { grupo: mi.grupo } : mi.id === 'heroe' ? { nombre: mi.heroe } : null); if (!mi.hecho) out.push(m.id + ': la misión ' + mi.id + ' no se completa'); }
+    }
+    // los objetos especiales se desbloquean con misiones
+    const antes = PERFIL.misSec; PERFIL.misSec = {}; nuevaPartida('arthas', 5, 'normal');
+    if (!EVENTOS.articulos('mercado').find(a => a.id === 'ankh').bloq) out.push('el Ankh no está bloqueado sin misiones');
+    PERFIL.misSec = antes; UI.menu();
+    return out;
+  });
+  if (ev.length) fail.push('Eventos: ' + ev.slice(0, 14).join(' · '));
   await sleep(600);
   await shot('7-jefe');
   // el jefe final termina la partida con victoria
   const vic = await page.evaluate(async () => {
     document.querySelectorAll('.pantalla.modal').forEach(m => (m.style.display = 'none'));
-    nuevaPartida('soldado', 0, 'normal'); UI.pantalla(null); G.p.vida = G.p.vidaMax = 99999;
+    nuevaPartida('soldado', 0, 'normal'); UI.pantalla(null); G.p.vida = G.p.vidaMax = 99999; G.p.xpSig = 1e9;
     const e = generarJefe('hogger'); e.vida = 1; golpear(e, 10, { crit: false });
     G.modal = null; G.pausa = false;
     await new Promise(r => setTimeout(r, 3200));

@@ -37,6 +37,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
 /**
  * Actualizador del juego.
@@ -218,12 +226,14 @@ final class Updater {
                 }
                 if (!manual && prefs.getInt("skip", 0) == remote) return;
                 String manUrl = null, apkUrl = null;
+                final Map<String, String> urls = new HashMap<>();   // paquetes .zip de la versión
                 JSONArray assets = rel.getJSONArray("assets");
                 for (int i = 0; i < assets.length(); i++) {
                     JSONObject a = assets.getJSONObject(i);
                     String n = a.optString("name");
                     if (n.equals("contenido.json")) manUrl = a.optString("browser_download_url");
                     else if (n.endsWith(".apk")) apkUrl = a.optString("browser_download_url");
+                    else if (n.endsWith(".zip")) urls.put(n, a.optString("browser_download_url"));
                 }
                 if (manUrl == null) throw new Exception("la versión no trae su manifiesto");
                 JSONObject man = new JSONObject(get(manUrl));
@@ -237,12 +247,15 @@ final class Updater {
                             + ") y Android te pide confirmar la instalación. Tus partidas se conservan.", () -> installApk(url, sha, size)));
                 } else {
                     final Plan plan = plan(man);
+                    plan.paquetes(man.optJSONArray("packs"), urls);
                     if (plan.download.isEmpty() && plan.reuse.isEmpty() && plan.removed.isEmpty()) {
                         if (manual) toast("Ya tienes la última versión.");
                         return;
                     }
-                    ui(() -> offer(remote, notes, "Se descargan solo " + plan.download.size() + " archivo"
-                            + (plan.download.size() == 1 ? "" : "s") + " (" + mb(plan.bytes) + "). No hace falta reinstalar.", () -> applyContent(plan)));
+                    int n = plan.download.size(); for (Set<String> s2 : plan.porPack.values()) n += s2.size();
+                    final int nArch = n;
+                    ui(() -> offer(remote, notes, "Se descargan solo " + nArch + " archivo" + (nArch == 1 ? "" : "s") + " (" + mb(plan.bytes) + ")"
+                            + (plan.packs.isEmpty() ? "" : ", en " + plan.packs.size() + " paquete" + (plan.packs.size() == 1 ? "" : "s")) + ". No hace falta reinstalar.", () -> applyContent(plan)));
                 }
             } catch (Exception e) {
                 if (manual) toast("No se pudo buscar actualizaciones (¿sin internet?).");
@@ -276,6 +289,30 @@ final class Updater {
         final List<String> download = new ArrayList<>();        // los que hay que bajar
         final List<String> reuse = new ArrayList<>();           // los que ya están en la capa actual
         final List<String> removed = new ArrayList<>();         // los de la APK que la versión nueva ya no tiene
+        // Paquetes: si hacen falta muchos archivos de un mismo .zip, se baja el .zip entero (una sola descarga grande)
+        final List<String[]> packs = new ArrayList<>();         // [url, nombre]
+        final Map<String, Set<String>> porPack = new HashMap<>(); // nombre del paquete → archivos que se sacan de él
+        void paquetes(JSONArray ps, Map<String, String> urls) {
+            if (ps == null) return;
+            Set<String> faltan = new HashSet<>(download);
+            for (int i = 0; i < ps.length(); i++) {
+                JSONObject pk = ps.optJSONObject(i); if (pk == null) continue;
+                String nombre = pk.optString("name"), url = urls.get(nombre);
+                if (url == null) continue;
+                JSONArray fs = pk.optJSONArray("files"); if (fs == null) continue;
+                Set<String> aqui = new HashSet<>(); long necesita = 0;
+                for (int k = 0; k < fs.length(); k++) { String f = fs.optString(k); if (faltan.contains(f)) aqui.add(f); }
+                if (aqui.isEmpty()) continue;
+                // conviene el paquete si se usa al menos un cuarto de él, o si son muchos archivos sueltos
+                long tam = pk.optLong("size");
+                for (String f : aqui) necesita += sizes.containsKey(f) ? sizes.get(f) : 0;
+                if (aqui.size() >= 25 || necesita * 4 >= tam) {
+                    packs.add(new String[]{url, nombre}); porPack.put(nombre, aqui); faltan.removeAll(aqui);
+                }
+            }
+            download.retainAll(faltan);
+        }
+        final Map<String, Long> sizes = new HashMap<>();
     }
 
     private Plan plan(JSONObject man) throws Exception {
@@ -296,27 +333,63 @@ final class Updater {
             if (b != null && sha.equals(b.optString("s"))) continue;   // igual al de la APK: no hace falta capa
             p.files.put(path, sha);
             if (sha.equals(overlay.get(path)) && overlayFile(path) != null) p.reuse.add(path);
-            else { p.download.add(path); p.bytes += f.optLong("n"); }
+            else { p.download.add(path); p.bytes += f.optLong("n"); p.sizes.put(path, f.optLong("n")); }
         }
         for (Iterator<String> it = bfs.keys(); it.hasNext(); ) { String path = it.next(); if (!fs.has(path)) p.removed.add(path); }
         return p;
     }
 
     private void applyContent(final Plan p) {
-        final Progress pr = new Progress("Actualizando a build " + p.build, p.download.size());
+        int totalArchivos = p.download.size();
+        for (Set<String> s : p.porPack.values()) totalArchivos += s.size();
+        final int total = totalArchivos;
+        final Progress pr = new Progress("Actualizando a build " + p.build, total);
         new Thread(() -> {
             String name = "build-" + p.build;
             File tmp = new File(root, name + ".tmp"), dir = new File(root, name);
+            ExecutorService pool = Executors.newFixedThreadPool(6);   // varias descargas a la vez
             try {
                 deleteTree(tmp);
-                int done = 0;
+                final AtomicInteger done = new AtomicInteger();
                 for (String path : p.reuse) copy(new File(overlayDir, path), new File(tmp, path));
-                for (String path : p.download) {
+                List<Future<?>> tareas = new ArrayList<>();
+                // paquetes .zip (los archivos se sacan al vuelo, sin guardar el .zip)
+                for (String[] pk : p.packs) tareas.add(pool.submit(() -> {
+                    Set<String> quiero = p.porPack.get(pk[1]);
+                    Set<String> sacados = new HashSet<>();
+                    HttpURLConnection c = open(pk[0]);
+                    try (ZipInputStream z = new ZipInputStream(c.getInputStream())) {
+                        byte[] b = new byte[1 << 16];
+                        for (ZipEntry e; (e = z.getNextEntry()) != null; ) {
+                            if (e.isDirectory() || !quiero.contains(e.getName())) continue;
+                            File f = new File(tmp, e.getName());
+                            File par = f.getParentFile(); if (par != null && !par.isDirectory()) par.mkdirs();
+                            try (OutputStream o = new FileOutputStream(f)) { for (int n; (n = z.read(b)) > 0; ) o.write(b, 0, n); }
+                            if (!p.files.get(e.getName()).equals(sha256(f))) throw new Exception("el archivo " + e.getName() + " llegó dañado");
+                            sacados.add(e.getName());
+                            pr.set(done.incrementAndGet(), e.getName());
+                        }
+                    } finally { c.disconnect(); }
+                    if (sacados.size() != quiero.size()) throw new Exception("el paquete " + pk[1] + " llegó incompleto");
+                    return null;
+                }));
+                // archivos sueltos
+                for (String path : p.download) tareas.add(pool.submit(() -> {
                     File f = new File(tmp, path);
-                    download(String.format(Locale.ROOT, RAW, p.commit, encodePath(path)), f, null);
+                    Exception ult = null;
+                    for (int intento = 0; intento < 3; intento++) {   // reintenta si la red falla un momento
+                        try { download(String.format(Locale.ROOT, RAW, p.commit, encodePath(path)), f, null); ult = null; break; }
+                        catch (Exception e) { ult = e; Thread.sleep(800); }
+                    }
+                    if (ult != null) throw ult;
                     if (!p.files.get(path).equals(sha256(f))) throw new Exception("el archivo " + path + " llegó dañado");
-                    pr.set(++done, path);
+                    pr.set(done.incrementAndGet(), path);
+                    return null;
+                }));
+                for (Future<?> t : tareas) {
+                    try { t.get(); } catch (java.util.concurrent.ExecutionException ee) { Throwable c = ee.getCause(); throw c instanceof Exception ? (Exception) c : new Exception(String.valueOf(c)); }
                 }
+                pool.shutdown();
                 JSONObject m = new JSONObject(), fs = new JSONObject();
                 for (Map.Entry<String, String> e : p.files.entrySet()) fs.put(e.getKey(), e.getValue());
                 m.put("build", p.build);
@@ -331,6 +404,7 @@ final class Updater {
                 cleanup(name, prev);
                 ui(() -> { pr.close(); Toast.makeText(act, "Actualizado a build " + p.build, Toast.LENGTH_LONG).show(); web.reload(); });
             } catch (Exception e) {
+                pool.shutdownNow();
                 deleteTree(tmp);
                 final String m = e.getMessage();
                 ui(() -> { pr.close(); dialog("No se pudo actualizar", "No se cambió nada. " + (m == null ? "" : "(" + m + ")")); });

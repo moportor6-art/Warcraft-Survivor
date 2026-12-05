@@ -37,8 +37,25 @@ window.cargar = async (ruta) => {
     const mx = new MV.parsers.mdlx.Model(); mx.load(bytes);
     const brillo = new Set(); mx.textures.forEach((t, i) => { if (t.replaceableId === 2) brillo.add(i); });
     const malas = new Set(); mx.materials.forEach((m, i) => { if (m.layers.some(l => brillo.has(l.textureId))) malas.add(i); });
-    if (malas.size) {
-      const quitar = new Set(); mx.geosets.forEach((g, i) => { if (malas.has(g.materialId)) quitar.add(i); });
+    // geometrías que nunca se ven en las animaciones que usamos (vísceras de la muerte/descomposición, armas de otras formas…):
+    // el visor a veces las dibuja igual, así que se quitan si su transparencia es 0 en todas las secuencias útiles
+    const invisibles = new Set();
+    const utiles = mx.sequences.filter(s => !/decay|dissipate|portrait|cinematic/i.test(s.name));
+    mx.geosetAnimations.forEach(ga => {
+      const tr = (ga.animations || []).find(x => x.name === 'KGAO'); if (!tr) { if (ga.alpha === 0) invisibles.add(ga.geosetId); return; }
+      const fr = Array.from(tr.frames), va = Array.from(tr.values).map(v => v[0] ?? v);
+      const valor = t => { let v = ga.alpha; for (let k = 0; k < fr.length; k++) if (fr[k] <= t) v = va[k]; return v; };
+      let ve = false;
+      for (const s of utiles) {
+        const [a, b] = s.interval;
+        if (valor(a) > 0.01) { ve = true; break; }
+        for (let k = 0; k < fr.length; k++) if (fr[k] >= a && fr[k] <= b && va[k] > 0.01) { ve = true; break; }
+        if (ve) break;
+      }
+      if (!ve) invisibles.add(ga.geosetId);
+    });
+    if (malas.size || invisibles.size) {
+      const quitar = new Set(invisibles); mx.geosets.forEach((g, i) => { if (malas.has(g.materialId)) quitar.add(i); });
       mx.geosetAnimations = mx.geosetAnimations.filter(a => !quitar.has(a.geosetId)).map(a => { a.geosetId -= [...quitar].filter(q => q < a.geosetId).length; return a; });
       mx.geosets = mx.geosets.filter((g, i) => !quitar.has(i));
       fuente = mx.saveMdx();

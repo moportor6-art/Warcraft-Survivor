@@ -24,7 +24,13 @@ Survivor tipo Vampire Survivors con los héroes de Warcraft III y de StarCraft: 
   con 34 jefes, dificultad Normal/Heroico/Mítico, élites con cofre, 14 objetos, Altar de mejoras permanentes, modos Normal (15 min), Infinito y **Sheep Tag**.
 - Polimorfia y Maleficio que convierten en oveja o rana, y ovejas sueltas que explotan si las tocas muchas veces.
 - **La Oveja Rancia**: si sigues luchando tras ganar, llega al minuto 30. Vencerla desbloquea a La Oveja (personaje secreto).
+- **Mundo vivo (0.8)**: los campamentos de criaturas de los mapas originales duermen hasta que te acercas y vuelven a casa si huyes;
+  los edificios enemigos se destruyen (las torres disparan, los cuarteles y guaridas sacan tropas); tiendas con los objetos reales de
+  Warcraft III (Mercado Goblin, Laboratorio Goblin, Cámara Arcana, mercenarios), fuentes, minas de oro, Círculos de Poder, prisioneros
+  y reliquias; misiones secundarias por mapa que desbloquean objetos especiales.
+- **Balance** (Fase 4): multiplicador de daño por personaje medido con `tools/balance.cjs` (`js/balance-datos.js`).
 - Actualizador dentro de la app (como Brechas): cada push a `main` compila la APK, pasa la prueba automática y publica la versión.
+  El contenido cambiado se baja en paquetes zip de ~40 MB y en paralelo (6 descargas a la vez).
 
 - **Física de los mapas**: la rejilla de paso se proyecta con la altura del terreno (igual que las losetas) y solo cuenta el decorado sólido;
   árboles, rocas y edificios se recortan como sprites y se dibujan ordenados con los personajes.
@@ -38,6 +44,8 @@ Survivor tipo Vampire Survivors con los héroes de Warcraft III y de StarCraft: 
 - `render/hacer_sprites.cjs`: renderiza los `.mdx` a hojas webp (`assets/sprites/<id>/aN.webp` + `js/sprites-datos.js`).
 - `iconos.py` / `interfaz.py` (+ `blp.cjs`): íconos originales y marcos/fuente de la interfaz.
 - `render/hacer_mapas.cjs <www> [mapas] [--rejilla]`: hornea losetas, objetos y rejilla (con `--rejilla`, solo la rejilla).
+- `eventos_mapa.py <War3.w3mod> <www>`: campamentos, edificios y lugares de cada mapa (`js/eventos-datos.js`) a partir de las unidades que exporta `hacer_mapas.cjs`.
+- `balance.cjs` + `balance_aplicar.py`: simulador de daño por personaje y factores de balance.
 - `cinematicas.py`: saca los diálogos en español y los trozos de las películas para las cinemáticas (`assets/audio/cine/`).
 - `render/hacer_mapas.cjs`: hornea los mapas (`assets/mapas/<id>/i_j.webp` + `js/mapas-datos.js`).
 

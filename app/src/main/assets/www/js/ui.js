@@ -38,7 +38,7 @@ const UI = (() => {
     if (id) $(id).style.display = 'flex';
     const enJuego = G && !G.fin && !id;
     $('btn-pausa').style.display = enJuego ? 'block' : 'none';
-    if (!enJuego) $('btn-ult').style.display = 'none';
+    if (!enJuego) { $('btn-ult').style.display = 'none'; $('btn-tienda').style.display = 'none'; }
   }
   function modal(id) { $(id).style.display = 'flex'; if (G) { G.pausa = true; G.modal = id; } ENTRADA.soltar(); }
   function cerrarModal(id) { $(id).style.display = 'none'; if (G) { G.pausa = false; G.modal = null; } }
@@ -267,6 +267,34 @@ const UI = (() => {
     AUDIO.sfx('destino');
     modal('destino');
   }
+  // ─── Tiendas del mapa (Mercado Goblin, Laboratorio, mercenarios…) ───
+  let tiendaAct = null;
+  function botonTienda(t) {
+    tiendaAct = t;
+    const b = $('btn-tienda');
+    if (!t) { b.style.display = 'none'; return; }
+    b.querySelector('img').src = 'assets/iconos/' + t.btn + '.webp'; b.querySelector('span').textContent = t.n;
+    b.style.display = 'flex';
+  }
+  function abrirTienda() {
+    if (!G || G.fin || !tiendaAct || G.modal) return;
+    pintarTienda(); modal('tienda'); AUDIO.sfx('clic');
+  }
+  function pintarTienda() {
+    const t = tiendaAct, l = $('tienda-lista'), ico = icoM(G.mapa.fq), hechas = EVENTOS.misionesHechas();
+    $('tienda-t').innerHTML = `<img class="btn-ico" src="assets/iconos/${t.btn}.webp" alt=""> ${t.n}`;
+    $('tienda-oro').innerHTML = `Tienes ${ico} <b>${Math.floor(G.oroPartida)}</b> de oro de esta partida · Misiones secundarias completadas: ${hechas}<br>Lo que gastes aquí no se suma al oro del Altar al terminar.`;
+    l.innerHTML = '';
+    const tipo = Object.keys(TIENDAS).find(k => TIENDAS[k] === t);
+    for (const a of EVENTOS.articulos(tipo)) {
+      const pr = EVENTOS.precio(a.id), caro = G.oroPartida < pr;
+      const n = EVENTOS.estado && EVENTOS.estado.comprados[a.id] || 0;
+      const d = document.createElement('div'); d.className = 'item' + (a.bloq ? ' bloq' : caro ? ' caro' : '');
+      d.innerHTML = `<img src="assets/iconos/${a.it.btn}.webp" alt=""><div><b>${a.it.n}${n && a.it.t === 'equipo' ? ' ×' + n : ''}</b>${a.bloq ? '🔒 Completa ' + a.it.req + ' misiones secundarias' : a.it.d}</div><div class="pr">${a.bloq ? '' : ico + ' ' + pr}</div>`;
+      d.onclick = () => { if (a.bloq) return; if (EVENTOS.comprar(a.id)) pintarTienda(); else AUDIO.sfx('aviso'); };
+      l.appendChild(d);
+    }
+  }
   function mostrarCofre(premios, oro) {
     const l = $('cofre-lista'); l.innerHTML = '';
     for (const o of premios) { const t = textoOpcion(o); l.insertAdjacentHTML('beforeend', `<div>${t.ico} <b>${t.n}</b> ${o.tipo === 'hab' || o.tipo === 'obj' ? '→ nivel ' + ((o.lvl || 0) + 1) : ''}</div>`); }
@@ -309,6 +337,12 @@ const UI = (() => {
       <p>Algunos héroes tienen <b>destino</b>: al nivel 10 eliges su camino (Arthas: la Luz o Frostmourne; Grom: beber o no la sangre de Mannoroth; Illidan: el Cráneo de Gul'dan; Kael'thas: la magia vil; Medivh: el Profeta o Sargeras). Otros evolucionan solos (Kel'Thuzad, Sylvanas). Cada destino llega con su <b>cinemática</b> y los diálogos originales en español (toca la pantalla para pasar de frase; se pueden saltar o apagar en Opciones).</p>
       <p>Al ganar un mapa puedes <b>seguir luchando</b>: los enemigos se vuelven más duros y al minuto 30 llega un jefe secreto…</p>
       <p>Los élites (brillo dorado) y los jefes sueltan cofres. Cada mapa dura 15 minutos y termina con un jefe; ganarlo abre el siguiente, más difícil. El oro sirve para desbloquear héroes y comprar mejoras en el Altar.</p>
+      <h3>Versión 0.8 · El mundo de Warcraft III cobra vida</h3>
+      <p>Las criaturas que los mapas originales traían colocadas ya no son decorado: los <b>campamentos</b> (centauros, trols, gnolls, ogros, dragones…) duermen en su sitio (zzz) hasta que te acercas o les pegas, y si huyes vuelven a casa. Cada campamento limpio suelta oro y, si es grande, un cofre. Los <b>héroes enemigos</b> del mapa (Jaina, Antonidas, los Señores del Terror, Kel'Thuzad…) defienden su base.</p>
+      <p>Los <b>edificios enemigos</b> se pueden destruir: las torres te disparan y los cuarteles y guaridas sacan tropas mientras estés cerca. Al caer desaparecen del mapa y dejan paso.</p>
+      <p><b>Tiendas</b> con los objetos reales de Warcraft III, pagados con el oro de la partida: Mercado Goblin (pociones, pergaminos, Garras de Ataque, Anillo de Protección, Botas de Velocidad, Máscara de Sobi…), Laboratorio Goblin (Zapadores y Minas), Cámara Arcana (orbes) y Campamento de mercenarios. Si el mapa no tiene mercado, un mercader goblin ambulante te espera cerca del inicio. También funcionan las <b>fuentes</b> de vida y de maná, las <b>minas de oro</b>, los <b>Círculos de Poder</b>, las tiendas de campaña que se pueden saquear, las jaulas de prisioneros y las reliquias escondidas.</p>
+      <p><b>Misiones secundarias</b> en cada mapa, con avisos de progreso: «Mata 30 centauros», «Destruye 8 edificios enemigos», «Limpia 5 campamentos», «Derrota a Antonidas», «Encuentra Frostmourne»… Dan oro y un cofre, y en total desbloquean <b>objetos especiales</b> en las tiendas: Yelmo de Valor, Corona de los Reyes, Capa de Llamas, Piedra Lunar, Ankh de Reencarnación y el Corazón de Searinox.</p>
+      <p>Además: sprites sin trozos sueltos (adiós a las púas oscuras de la Cazadora y la sangre gigante), pasos al ritmo real del movimiento, giros suaves y golpes que se ven también caminando; balance de daño de todos los personajes (Fase 4); y el actualizador descarga el contenido en paquetes grandes y en paralelo (mucho más rápido).</p>
       <h3>Versión 0.7 · StarCraft</h3>
       <p>Llega <b>StarCraft: Brood War</b>. En el menú eliges la franquicia (Warcraft, StarCraft o Diablo, este próximamente): cada una tiene su interfaz, su moneda (oro o minerales), sus mapas y sus desbloqueos. Con el <b>Cruce de franquicias</b> (en Preparar) puedes llevar a cualquier personaje a cualquier mapa.</p>
       <p>32 personajes de StarCraft con los sprites, voces en español, íconos y retratos animados originales: 18 unidades (Soldado, Murciélago de Fuego, Médico, Buitre, Fantasma, Goliat, Zergling, Hidralisco, Ultralisco, Mutalisco, Merodeador, Terran Infestado, Fanático, Dragón, Alto Templario, Templario Tétrico, Arconte y Corsario) y héroes: Raynor, Kerrigan, Stukov, Fénix, Tassadar, Zeratul, Aldaris, Artanis y Raszagal. Vence a Duke, Duran, DuGalle, Mengsk, el Cazador Asesino, el Torrasque y Kukulza para jugar con ellos.</p>
@@ -357,10 +391,12 @@ const UI = (() => {
   $('pausa-op').onclick = () => { $('pausa').style.display = 'none'; opciones('pausa'); };
   $('pausa-salir').onclick = () => { cerrarModal('pausa'); terminar(false); };
   $('cofre-ok').onclick = () => cerrarModal('cofre');
+  $('tienda-ok').onclick = () => cerrarModal('tienda');
+  $('btn-tienda').onclick = () => abrirTienda();
   $('fin-otra').onclick = () => { $('fin').style.display = 'none'; const m = G.mapaIdx, pj = G.pj, mo = G.modo; nuevaPartida(pj, m, mo); pantalla(null); };
   $('fin-menu').onclick = menu;
   $('vic-fin').onclick = () => { cerrarModal('victoria'); terminar(true); };
   $('vic-seguir').onclick = () => { cerrarModal('victoria'); G.extra = true; UI.anunciar('Sigue la batalla', 'Los enemigos se hacen más fuertes…'); };
 
-  return { tema, pantalla, anunciar, menu, mostrarSubida, mostrarDestino, mostrarCofre, botonPausa, finPartida, aplicarFps, preparar, mostrarVictoria };
+  return { botonTienda, abrirTienda, tema, pantalla, anunciar, menu, mostrarSubida, mostrarDestino, mostrarCofre, botonPausa, finPartida, aplicarFps, preparar, mostrarVictoria };
 })();

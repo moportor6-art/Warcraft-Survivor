@@ -42,7 +42,7 @@ function cerca(x, y, r, fn) {
 }
 function masCercano(x, y, rmax, excluir) {
   let mejor = null, md = rmax * rmax;
-  for (const e of G.en) { if (e.vida <= 0 || (excluir && excluir.has(e))) continue; const d = (e.x - x) ** 2 + (e.y - y) ** 2; if (d < md) { md = d; mejor = e; } }
+  for (const e of G.en) { if (e.vida <= 0 || (excluir && excluir.has(e))) continue; const d = ((e.x - x) ** 2 + (e.y - y) ** 2) * (e.estructura ? 4 : 1); if (d < md) { md = d; mejor = e; } }   // los edificios, solo si no hay nadie más cerca
   return mejor;
 }
 function cercanos(x, y, rmax, n) {
@@ -72,7 +72,7 @@ function recalcular() {
   p.vida = Math.min(p.vida, p.vidaMax);
   p.vel = d.vel * (1 + st.vel);
   p.arm = d.arm + st.arm;
-  p.mDano = 1 + st.dano;
+  p.mDano = (1 + st.dano) * (typeof BALANCE !== 'undefined' && BALANCE[p.pj] || 1);   // Fase 4: balance de cada personaje
   p.mArea = 1 + st.area;
   p.mCd = Math.max(0.3, 1 - st.cd);
   p.crece = crece * creceBase;
@@ -127,6 +127,8 @@ function nuevaPartida(pjId, mapaIdx, modo) {
   if (AJ.cine !== false && G.modo !== 'sheeptag') CINE.precargar(escenasDe(pjId));
   UI.tema(mapa.fq);
   if (G.modo !== 'sheeptag') MISION.iniciar();
+  UI.botonTienda(null);
+  EVENTOS.iniciar();   // campamentos, edificios, tiendas y misiones secundarias del mapa
   if (G.obj) setTimeout(() => G && G.obj && UI.anunciar(mapa.n, '◆ ' + G.obj.texto), 3200);
   AUDIO.musicaInicia(mapa.id);
   return G;
@@ -134,6 +136,13 @@ function nuevaPartida(pjId, mapaIdx, modo) {
 function xpPara(n) { return Math.round(6 + (n - 1) * 5 + Math.pow(n, 1.5)); }
 
 // ─── Animaciones (sprites de Warcraft III) ───
+// Gira poco a poco hacia un ángulo (para que las unidades no cambien de dirección a saltos)
+function girar(e, objetivo, dt, rapidez) {
+  if (e.ang == null) { e.ang = objetivo; return; }
+  let d = objetivo - e.ang; d = Math.atan2(Math.sin(d), Math.cos(d));
+  const m = (rapidez || 12) * dt;
+  e.ang = Math.abs(d) <= m ? objetivo : e.ang + Math.sign(d) * m;
+}
 function animar(e, tipo, durMax) {
   const id = e.lookAct || e.look;
   const d = ARTE.duracion(id, tipo, e.alt) || 0.5;
@@ -145,7 +154,11 @@ function animUso(d, cd) {
   if (d.t === 'torbellino') { p.anim = { tipo: 'channel', t: 0, vel: 1, fin: d.dur || 6, variante: 0 }; return; }
   if (d.t === 'pasiva' || d.t === 'aura' || d.t === 'orbita' && !d.ult || d.t === 'reencarnar') return;
   if (p.anim && p.anim.tipo === 'channel' && p.torb) return;
-  animar(p, d.t === 'tajo' || d.t === 'disparo' ? 'attack' : 'spell', Math.max(0.25, Math.min(cd * 0.9, d.t === 'tajo' || d.t === 'disparo' ? 0.7 : 0.9)));
+  // caminando, el golpe se ve igual pero más rápido (como cuando las unidades de Warcraft atacan al paso)
+  const ataque = d.t === 'tajo' || d.t === 'disparo';
+  const tope = p.mov ? (ataque ? 0.42 : 0.5) : (ataque ? 0.7 : 0.9);
+  animar(p, ataque ? 'attack' : 'spell', Math.max(0.22, Math.min(cd * 0.9, tope)));
+  p.anim.alPaso = p.mov;
 }
 
 // ─── Daño a enemigos ───
@@ -157,6 +170,7 @@ function golpear(e, dano, o) {
   if (o.crit !== false && Math.random() < p.st.crit) { crit = true; d *= 1.75 + p.st.critM; }
   if (e.vuln && e.vuln.t > 0) d *= 1 + e.vuln.f;
   if (e.def) d *= 1 - e.def;
+  if (e.dormido || e.vuelve) EVENTOS.despertar(e);   // criaturas de un campamento: si les pegas, despiertan
   e.vida -= d; e.flash = 0.08;
   G.danoHecho += d;
   if (AJ.numeros && G.nums.length < 70) G.nums.push({ x: e.x + rnd(-6, 6), y: e.y - e.r - 8, v: Math.round(d), t: 0.6, crit });
@@ -169,7 +183,7 @@ function golpear(e, dano, o) {
   if (o.veneno) { e.ven = Math.min((e.ven || 0) + dano * o.veneno * 0.3, dano * o.veneno * 2); e.venT = 4; }
   if (o.vulnera) e.vuln = { f: o.vulnera, t: o.dur || 3 };
   // Polimorfia / Maleficio: se vuelve oveja o rana de verdad (deambula, no ataca); a los jefes les dura menos
-  if (o.poli && e.vida > 0) convertir(e, o.poli, (o.dur || 2) * (e.jefe ? 0.3 : 1));
+  if (o.poli && e.vida > 0 && !e.estructura) convertir(e, o.poli, (o.dur || 2) * (e.jefe ? 0.3 : 1));
   if (o.melee && p.st.atur && !e.jefe && Math.random() < p.st.atur) { e.stun = Math.max(e.stun || 0, 1); G.fx.push({ tipo: 'texto', x: e.x, y: e.y - 20, s: '✪', c: '#ffd040', t: 0.5, dur: 0.5 }); }
   if (o.empuje && !e.jefe && !e.pesado) { const a = Math.atan2(e.y - (o.oy ?? p.y), e.x - (o.ox ?? p.x)); e.x += Math.cos(a) * o.empuje; e.y += Math.sin(a) * o.empuje; }
   if (e.vida <= 0) matar(e, o);
@@ -200,7 +214,8 @@ function matar(e, o) {
   }
   for (const a of G.al) if (a.def.invocaAlMatar && dist2(a, e) < 200 * 200 && G.al.length < 40 && Math.random() < 0.3) { crearAliado(a.def.invocaAlMatar, e.x, e.y, 12, 'venganza'); break; }
   const dm = ARTE.tieneSprite(e.look) ? Math.min(2.2, ARTE.duracion(e.look, 'death') + 0.5) : 0.35;
-  if (G.fx.length < 160 || e.jefe || e.elite) G.fx.push({ tipo: 'muerte', x: e.x, y: e.y, look: e.look, izq: e.izq, ang: e.ang ?? Math.PI / 2, esc: e.escS || e.esc, t: dm, dur: dm });
+  EVENTOS.muere(e);   // misiones secundarias, campamentos y edificios
+  if (!e.estructura && (G.fx.length < 160 || e.jefe || e.elite)) G.fx.push({ tipo: 'muerte', x: e.x, y: e.y, look: e.look, izq: e.izq, ang: e.ang ?? Math.PI / 2, esc: e.escS || e.esc, t: dm, dur: dm });
   if (e.jefe) jefeMuerto(e);
   AUDIO.muerte(e.look);
 }
@@ -275,7 +290,7 @@ function usar(h) {
         if (Math.abs(da) < 1.15 || dist2(e, p) < 26 * 26) { golpeados.add(e); golpear(e, dano, Object.assign({ melee: true, empuje: 6 }, efe)); }
       });
       if (p.st.hend) cerca(p.x, p.y, r * 1.3, e => { if (!golpeados.has(e)) golpear(e, dano * Math.min(1, p.st.hend * 3), { melee: true, crit: false }); });
-      G.fx.push({ tipo: 'tajo', x: p.x, y: p.y - 10, ang, r, c: d.c, t: 0.18, dur: 0.18, ancho: p.st.hend ? 3.6 : 2.3 });
+      G.fx.push({ tipo: 'tajo', x: p.x, y: p.y - 10, ang, r: Math.min(r, 110), c: d.c, t: 0.18, dur: 0.18, ancho: p.st.hend ? 3.6 : 2.3, fino: ARTE.tieneSprite(p.lookAct || p.look) });
       AUDIO.sfx('tajo');
       return true;
     }
@@ -400,14 +415,14 @@ function usar(h) {
       return true;
     case 'encanto': {
       let mejor = null;
-      for (const e of G.en) if (!e.jefe && e.vida > 0 && dist2(e, p) < 520 * 520 && (!mejor || e.vidaMax > mejor.vidaMax)) mejor = e;
+      for (const e of G.en) if (!e.jefe && !e.estructura && e.vida > 0 && dist2(e, p) < 520 * 520 && (!mejor || e.vidaMax > mejor.vidaMax)) mejor = e;
       if (!mejor) return false;
       for (let i = 0; i < 1 + h.lvl - 1; i++) {
-        const e = i === 0 ? mejor : G.en.filter(x => !x.jefe && x.vida > 0 && dist2(x, p) < 400 * 400).sort((a, b) => b.vidaMax - a.vidaMax)[0];
+        const e = i === 0 ? mejor : G.en.filter(x => !x.jefe && !x.estructura && x.vida > 0 && dist2(x, p) < 400 * 400).sort((a, b) => b.vidaMax - a.vidaMax)[0];
         if (!e) break;
         const a = crearAliado('encantado', e.x, e.y, 40, h.id);
         Object.assign(a, { look: e.look, vida: e.vidaMax * 2, vidaMax: e.vidaMax * 2, dano: e.dano * 2.5 * p.mDano, r: e.r, esc: e.esc, x: e.x, y: e.y });
-        e.vida = 0; G.fx.push({ tipo: 'brillo', x: e.x, y: e.y, c: d.c, t: 0.6, dur: 0.6 });
+        e.vida = 0; if (e.campo || e.grupo) EVENTOS.muere(e); G.fx.push({ tipo: 'brillo', x: e.x, y: e.y, c: d.c, t: 0.6, dur: 0.6 });
       }
       AUDIO.sfx('invocar');
       return true;
@@ -684,10 +699,12 @@ function actualizar(dt) {
   // movimiento del jugador
   const mv = (p.aturdido = Math.max(0, (p.aturdido || 0) - dt)) > 0 ? { x: 0, y: 0 } : ENTRADA.dir();
   const vel = p.vel * (p.torb ? 1.3 : 1);
+  const px0 = p.x, py0 = p.y;
   MAPA.mover(p, mv.x * vel * dt, mv.y * vel * dt, 7);
   p.mov = mv.x !== 0 || mv.y !== 0;
+  p.velReal = Math.hypot(p.x - px0, p.y - py0) / Math.max(dt, 1e-4);   // lo que de verdad avanza (contra un muro, nada)
   if (mv.x) p.izq = mv.x < 0;
-  if (p.mov && (!p.anim || p.anim.tipo === 'channel')) p.ang = Math.atan2(mv.y, mv.x);
+  if (p.mov && (!p.anim || p.anim.tipo === 'channel')) girar(p, Math.atan2(mv.y, mv.x), dt, 16);
   if (p.anim) { p.anim.t += dt; if (p.anim.t >= p.anim.fin) p.anim = null; }
   if (p.mov) { p.frT += dt * vel / 40; p.fr = (p.frT | 0) & 3; } else p.fr = 0;
   p.inmune = Math.max(0, p.inmune - dt); p.golpeado = Math.max(0, p.golpeado - dt);
@@ -802,6 +819,10 @@ function actualizar(dt) {
     if (e.stun > 0) { e.stun -= dt; continue; }
     let v = e.vel;
     if (e.lento && e.lento.t > 0) { e.lento.t -= dt; v *= 1 - e.lento.f; }
+    if (e.dormido) {   // campamento dormido: quietos en su sitio hasta que te acercas
+      if ((e.x - p.x) ** 2 + (e.y - p.y) ** 2 < 260 * 260) EVENTOS.despertar(e);
+      else { if (e.anim) { e.anim.t += dt; if (e.anim.t >= e.anim.fin) e.anim = null; } continue; }
+    }
     if (e.jefe) patronJefe(e, dt);
     if (e.fijo) { e.ang = Math.PI / 2; }   // estructuras y jefes que no se mueven (cerebrados, la Supermente, emisores)
     else if (e.carga) {
@@ -809,17 +830,17 @@ function actualizar(dt) {
       if (e.carga.aviso <= 0) { MAPA.mover(e, e.carga.vx * dt, e.carga.vy * dt, 8); e.carga.t -= dt; if (e.carga.t <= 0) e.carga = null; }
     } else {
       // objetivo: el jugador (o el objetivo de la misión que defiende el jugador)
-      const meta = G.obj ? MISION.metaPara(e) : null;
+      const meta = e.vuelve ? e.casa : G.obj ? MISION.metaPara(e) : null;   // las criaturas que huyeron vuelven a su campamento
       let ox = meta ? meta.x : p.x, oy = meta ? meta.y : p.y;
       const dx = ox - e.x, dy = oy - e.y, l = Math.hypot(dx, dy) || 1;
       let ux = dx / l, uy = dy / l;
       if (!e.vuela && MAPA.activo && !meta) { const f = MAPA.direccion(e.x, e.y); if (f) { ux = f[0]; uy = f[1]; } }
-      if (e.dispara && l < e.dispara.dist * 0.8) {   // tiradores: se quedan a distancia
+      if (e.dispara && !e.vuelve && l < e.dispara.dist * 0.8) {   // tiradores: se quedan a distancia
         if (l < e.dispara.dist * 0.5) { if (e.vuela) { e.x -= ux * v * 0.5 * dt; e.y -= uy * v * 0.5 * dt; } else MAPA.mover(e, -dx / l * v * 0.5 * dt, -dy / l * v * 0.5 * dt, 6); }
       } else if (e.vuela) { e.x += ux * v * dt; e.y += uy * v * dt; }
       else MAPA.mover(e, ux * v * dt, uy * v * dt, 6);
-      e.izq = ux < 0; e.ang = Math.atan2(uy, ux);
-      if (e.dispara) {
+      e.izq = ux < 0; girar(e, Math.atan2(uy, ux), dt, 9);
+      if (e.dispara && !e.vuelve) {
         e.cdDisp -= dt;
         if (e.cdDisp <= 0 && l < e.dispara.dist) {
           e.cdDisp = e.dispara.cd * rnd(0.8, 1.2); animar(e, 'attack', 0.8);
@@ -828,10 +849,11 @@ function actualizar(dt) {
         }
       }
       // alejarse de un enemigo en lejanía extrema (se recolocan delante del jugador)
-      if (l > Math.hypot(VW, VH) / ZOOM * 0.9 && !e.jefe && !meta) { const q = MAPA.puntoAparicion(p.x, p.y, Math.hypot(VW, VH) / ZOOM / 2 + 30); if (q) [e.x, e.y] = q; }
+      if (l > Math.hypot(VW, VH) / ZOOM * 0.9 && !e.jefe && !meta && !e.campo && !e.de) { const q = MAPA.puntoAparicion(p.x, p.y, Math.hypot(VW, VH) / ZOOM / 2 + 30); if (q) [e.x, e.y] = q; }
     }
     e.fr += dt * v / 30;
     if (e.anim) { e.anim.t += dt; if (e.anim.t >= e.anim.fin) e.anim = null; }
+    if (e.estructura) continue;   // edificios: ni se empujan ni golpean al tocar
     // separación entre enemigos (empujones suaves)
     if (!e.vuela && !e.fijo) cerca(e.x, e.y, e.r, o => { if (o === e || o.vuela) return; const dx = e.x - o.x, dy = e.y - o.y, d = Math.hypot(dx, dy) || 0.01, s = (e.r + o.r - d); if (s > 0) { const k = o.pesado && !e.pesado ? 0.9 : 0.5; const nx = e.x + dx / d * s * k, ny = e.y + dy / d * s * k; if (!MAPA.activo || !MAPA.bloqueado(nx, ny)) { e.x = nx; e.y = ny; } } });
     // granjas (Sheep Tag): los lobos chocan con ellas y las rompen
@@ -849,6 +871,7 @@ function actualizar(dt) {
   }
   G.en = G.en.filter(e => e.vida > 0);
   if (G.obj) MISION.actualizar(dt);
+  EVENTOS.actualizar(dt);
   for (const f of G.granjas) { f.golpe = Math.max(0, (f.golpe || 0) - dt); if (f.vida <= 0) { G.fx.push({ tipo: 'muerte', x: f.x, y: f.y, look: 'granja', ang: Math.PI / 2, esc: 0.7, t: 1.2, dur: 1.2 }); AUDIO.sfx('golpe'); } }
   G.granjas = G.granjas.filter(f => f.vida > 0);
   actualizarOvejas(dt);

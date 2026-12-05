@@ -30,6 +30,34 @@ def walk(p):
             yield os.path.join(d, f)
 
 
+if sys.argv[1] == '--paquetes':
+    # Empaqueta todo el contenido en .zip de ~40 MB (sin comprimir: webp/ogg ya lo están) para que el actualizador
+    # baje pocos archivos grandes en vez de miles de pequeños. Agrega la lista de paquetes al manifiesto.
+    import zipfile
+    www, sal, man = sys.argv[2:5]
+    os.makedirs(sal, exist_ok=True)
+    m = json.load(open(man))
+    todos = sorted(os.path.relpath(f, www).replace(os.sep, '/') for f in walk(www))
+    packs, actual, tam = [], [], 0
+    LIM = 40 << 20
+    for rel in todos:
+        n = os.path.getsize(os.path.join(www, rel))
+        if actual and tam + n > LIM:
+            packs.append(actual); actual, tam = [], 0
+        actual.append(rel); tam += n
+    if actual: packs.append(actual)
+    lista = []
+    for i, fs in enumerate(packs):
+        nombre = f'paquete-{i + 1:02d}.zip'
+        ruta = os.path.join(sal, nombre)
+        with zipfile.ZipFile(ruta, 'w', zipfile.ZIP_STORED) as z:
+            for rel in fs: z.write(os.path.join(www, rel), rel)
+        lista.append({'name': nombre, 'size': os.path.getsize(ruta), 'files': fs})
+    m['packs'] = lista
+    json.dump(m, open(man, 'w'), separators=(',', ':'))
+    print(f'{len(lista)} paquetes')
+    sys.exit(0)
+
 if sys.argv[1] == '--apk':
     apk, src, out = sys.argv[2:5]
     m = json.load(open(src))

@@ -184,7 +184,7 @@ const MAPA = (() => {
     if (!M || !objs.length) return lista;
     for (let cy = Math.floor(y0 / 256); cy <= Math.floor((y0 + h + 260) / 256); cy++) for (let cx = Math.floor((x0 - 150) / 256); cx <= Math.floor((x0 + w + 150) / 256); cx++) {
       const l = cubos.get(cx + ',' + cy); if (!l) continue;
-      for (const o of l) if (o.x0 < x0 + w && o.x0 + o.w > x0 && o.y0 < y0 + h && o.y0 + o.h > y0) lista.push(o);
+      for (const o of l) if (!o.oculto && o.x0 < x0 + w && o.x0 + o.w > x0 && o.y0 < y0 + h && o.y0 + o.h > y0) lista.push(o);
     }
     return lista;
   }
@@ -198,5 +198,22 @@ const MAPA = (() => {
     if (SC) ctx.imageSmoothingEnabled = true;
   }
   function limites() { return M ? [0, 0, ancho, alto] : null; }
-  return { objetos, dibujarObjeto, hay, cargar, bloqueado, alcanzable, libre, mover, inicio, puntoAparicion, actualizarFlujo, direccion, dibujarSuelo, limites, desatascar, get activo() { return !!M; }, get sc() { return SC; }, get G() { return G; } };
+  // El objeto (edificio, árbol…) más cercano a un punto (para enlazar las unidades del mapa con su dibujo)
+  function objetoCerca(x, y, r) {
+    let mejor = null, md = r * r;
+    for (let cy = Math.floor((y - r) / 256); cy <= Math.floor((y + r) / 256); cy++) for (let cx = Math.floor((x - r) / 256); cx <= Math.floor((x + r) / 256); cx++) {
+      const l = cubos.get(cx + ',' + cy); if (!l) continue;
+      for (const o of l) { const d = (o.x - x) ** 2 + (o.y - y) ** 2; if (d < md) { md = d; mejor = o; } }
+    }
+    return mejor;
+  }
+  // Un edificio destruido deja de dibujarse y libera su suelo
+  function quitarObjeto(o) {
+    o.oculto = true;
+    if (!M) return;
+    const x0 = Math.floor((o.x - o.w * 0.32) / cw), x1 = Math.floor((o.x + o.w * 0.32) / cw), y0 = Math.floor((o.y - o.h * 0.25) / ch), y1 = Math.floor((o.y + o.h * 0.05) / ch);
+    for (let y = Math.max(1, y0); y <= Math.min(gh - 2, y1); y++) for (let x = Math.max(1, x0); x <= Math.min(gw - 2, x1); x++) rej[y * gw + x] = 0;
+  }
+  const unidades = () => (M && M.unidades) || [];
+  return { objetoCerca, quitarObjeto, unidades, objetos, dibujarObjeto, hay, cargar, bloqueado, alcanzable, libre, mover, inicio, puntoAparicion, actualizarFlujo, direccion, dibujarSuelo, limites, desatascar, get activo() { return !!M; }, get sc() { return SC; }, get G() { return G; } };
 })();

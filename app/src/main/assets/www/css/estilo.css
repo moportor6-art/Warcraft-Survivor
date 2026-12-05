@@ -12,6 +12,16 @@ h1, h2, h3 { margin: 0; font-weight: bold; }
 #btn-pausa { position: fixed; top: calc(14px + var(--sa-t)); right: calc(12px + var(--sa-r)); width: 44px; height: 44px; border-radius: 10px; border: 2px solid var(--borde); background: rgba(20,14,8,.8); font-weight: bold; font-size: 16px; display: none; z-index: 6; }
 #btn-ult { position: fixed; right: calc(22px + var(--sa-r)); bottom: calc(26px + var(--sa-b)); width: 76px; height: 76px; border-radius: 50%; border: 3px solid var(--borde);
   background: conic-gradient(rgba(255,210,90,.55) var(--c, 0%), rgba(20,14,8,.85) 0); display: none; align-items: center; justify-content: center; font-size: 32px; z-index: 6; }
+#btn-tienda { position: fixed; right: calc(22px + var(--sa-r)); bottom: calc(112px + var(--sa-b)); height: 54px; padding: 0 12px 0 6px; border-radius: 10px; border: 2px solid var(--oro2); background: rgba(20,14,8,.88); color: #ffe8b0; display: none; align-items: center; gap: 8px; font: bold 13px FrizQT, serif; z-index: 6; box-shadow: 0 0 14px rgba(255,200,80,.45); animation: latido 1.4s infinite; }
+#btn-tienda img { width: 40px; height: 40px; border: 1px solid #000; }
+.tienda-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px; max-height: calc(100vh - 215px); overflow-y: auto; width: 100%; box-sizing: border-box; padding: 2px; margin-bottom: 8px; }
+#tienda .caja { max-height: 96vh; } #tienda h2 { margin: 2px 0; } #tienda .nota { margin: 2px 0 6px; font-size: 11px; }
+.item { display: flex; gap: 8px; align-items: center; background: rgba(0,0,0,.45); border: 1px solid #6a5028; border-radius: 6px; padding: 5px; text-align: left; font-size: 11px; line-height: 1.2; color: #e8dcc0; }
+.item img { width: 38px; height: 38px; border: 1px solid #000; flex: none; }
+.item b { color: #ffe8b0; font-size: 13px; display: block; }
+.item .pr { margin-left: auto; flex: none; text-align: center; color: var(--oro2); font-weight: bold; min-width: 58px; }
+.item.caro { opacity: .55; } .item.bloq { opacity: .4; filter: grayscale(1); }
+.item:not(.caro):not(.bloq):active { transform: scale(.97); background: rgba(80,60,20,.6); }
 #btn-ult.lista { border-color: var(--oro2); box-shadow: 0 0 18px var(--oro2); animation: latido 1s infinite; }
 @keyframes latido { 50% { transform: scale(1.07); } }
 #anuncio { position: fixed; left: 50%; top: 22%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; opacity: 0; transition: opacity .3s; z-index: 7; width: 90%; }

@@ -51,6 +51,7 @@ jobs:
           APK=WarcraftSurvivor-${VER}-build-${{ github.run_number }}.apk
           cp app/build/outputs/apk/release/app-release.apk "$APK"
           python3 .github/scripts/manifiesto.py --apk "$APK" app/src/main/assets/contenido-base.json contenido.json
+          python3 .github/scripts/manifiesto.py --paquetes app/src/main/assets/www paquetes contenido.json
           git log -1 --pretty=%B > notas.md
           echo "APK=$APK" >> "$GITHUB_ENV"
           echo "VER=$VER" >> "$GITHUB_ENV"
@@ -71,3 +72,4 @@ jobs:
           files: |
             ${{ env.APK }}
             contenido.json
+            paquetes/*.zip

@@ -81,11 +81,13 @@ window.hornear = async (k, T, soloRejilla) => {
   let inicio = null;
   const udoo = new MV.parsers.w3x.unitsdoo.File(); udoo.load(m.map.get('war3mapUnits.doo').bytes(), m.buildVersion);
   for (const u of udoo.units) if (u.id === 'sloc' && (!inicio || u.player === 0)) inicio = [u.location[0], u.location[1]];
+  const unidadesMapa = [];   // criaturas y edificios neutrales: el juego los convierte en campamentos, tiendas y fuentes
   for (const u of m.units) {
     const pt = u.row && u.row.string('pathTex');
     if (pt) await estampar(pt, u.instance.localLocation[0], u.instance.localLocation[1], angulo(u.instance));
-    else { try { u.instance.hide(); } catch (e) {} }
+    else { try { u.instance.hide(); } catch (e) {} try { u.instance.setScale([0.0001, 0.0001, 0.0001]); } catch (e) {} }
   }
+  for (const u of udoo.units) unidadesMapa.push({ id: u.id, p: u.player, x: u.location[0], y: u.location[1], ed: 0 });
   if (!inicio) inicio = [left + ancho / 2, bottom + alto / 2];
   // ── altura del terreno: en la vista inclinada, lo alto se ve más arriba (z·cos 56°). La rejilla se proyecta
   //    igual que las losetas para que árboles, acantilados y muros coincidan con lo que se ve ──
@@ -118,7 +120,8 @@ window.hornear = async (k, T, soloRejilla) => {
   const W = Math.ceil(ancho * k), Hh = Math.ceil(alto * SINP * k);
   const nx = Math.ceil(W / T), ny = Math.ceil(Hh / T);
   const empaquetar = () => { const bytes = new Uint8Array(Math.ceil(gw * gh / 8)); for (let i = 0; i < gw * gh; i++) if (proy[i]) bytes[i >> 3] |= 1 << (i & 7); let bin = ''; for (const b of bytes) bin += String.fromCharCode(b); return btoa(bin); };
-  const meta = { k, T, nx, ny, W, H: Hh, left, bottom, top, ancho, alto, gw, gh, rejilla: empaquetar(), proyectada: 1, inicio, estad };
+  const unidades = unidadesMapa.filter(u => u.id && u.id !== 'sloc').map(u => [u.id, u.p, Math.round(u.x - left), Math.round(((top - u.y) * SINP - Z(u.x, u.y) * COSP) * 10) / 10, u.ed]);
+  const meta = { k, T, nx, ny, W, H: Hh, left, bottom, top, ancho, alto, gw, gh, rejilla: empaquetar(), proyectada: 1, inicio, estad, unidades };
   if (soloRejilla) return { losetas: [], meta };
   // ── árboles, rocas y edificios sólidos: se recortan como sprites y se quitan del suelo, para que el juego
   //    los dibuje ordenados con los personajes (así tapan a quien pasa por detrás) ──

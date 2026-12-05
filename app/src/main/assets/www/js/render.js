@@ -82,6 +82,7 @@ function dibujar() {
       x.fillStyle = '#8a5a2a'; x.fillRect(g.x - 10, g.y - 14 + b, 20, 13); x.fillStyle = '#ffd040'; x.fillRect(g.x - 10, g.y - 10 + b, 20, 2); x.fillRect(g.x - 2, g.y - 12 + b, 4, 5);
     }
   }
+  EVENTOS.dibujarSuelo(x);
   // entidades ordenadas por altura
   const lista = [];
   const visible = (e, m) => e.x > x0 - m && e.x < x0 + ancho + m && e.y > y0 - m && e.y < y0 + alto + m * 2;
@@ -114,6 +115,7 @@ function dibujar() {
       ARTE.sprite(x, G.critter || 'oveja', e.mov ? 'walk' : 'stand', G.t + e.t, e.ang, e.x, e.y, e.toques >= 5 ? 1.15 : 1, { blanco: e.quieta > 0.6 && e.toques > 0 });
       continue;
     }
+    if (e.estructura) continue;   // edificio enemigo: ya se dibuja como parte del mapa
     const esc = (e.esc || 1) * (e === p ? p.crece : 1);
     const poli = e !== p && e.poli > 0;
     const lookE = e === p ? (p.lookAct || p.look) : poli ? (e.poliF || 'oveja') : e.look;
@@ -126,14 +128,16 @@ function dibujar() {
       if (p.inmune > 0) { x.globalAlpha = 0.35; x.strokeStyle = '#fff6a0'; x.lineWidth = 2; x.beginPath(); x.arc(p.x, p.y - 16 * esc, 24 * esc, 0, 6.283); x.stroke(); x.globalAlpha = (Math.sin(G.t * 30) > 0 ? 0.6 : 1); }
       if (p.torb) { x.save(); x.translate(p.x, p.y - 14); x.rotate(G.t * 20); x.strokeStyle = p.torb.c; x.lineWidth = 3; x.globalAlpha = 0.6; for (let i = 0; i < 3; i++) { x.beginPath(); x.arc(0, 0, p.torb.r * (0.4 + i * 0.25), i * 2, i * 2 + 1.6); x.stroke(); } x.restore(); }
       // al moverse no se corta el paso: el ataque solo se ve quieto (el torbellino sí gira caminando)
-      const an = p.anim && (!p.mov || p.anim.tipo === 'channel') ? p.anim : null;
-      if (!spr || !ARTE.sprite(x, lookE, an ? an.tipo : p.mov ? 'walk' : 'stand', an ? an.t : G.t, p.ang, p.x, p.y, escS, { alt: p.alt, vel: an ? an.vel : 1, unaVez: !!an && an.tipo !== 'channel', variante: an ? an.variante : 0, blanco: p.golpeado > 0.1 }))
+      // el ataque se ve también caminando (más rápido); el paso va al ritmo de lo que de verdad avanza
+      const an = p.anim && (!p.mov || p.anim.tipo === 'channel' || p.anim.alPaso) ? p.anim : null;
+      const anda = p.mov && (p.velReal || 0) > 15;
+      if (!spr || !ARTE.sprite(x, lookE, an ? an.tipo : anda ? 'walk' : 'stand', an ? an.t : G.t, p.ang, p.x, p.y, escS, { alt: p.alt, vel: an ? an.vel : anda ? ritmoPaso(lookE, p.velReal) : 1, unaVez: !!an && an.tipo !== 'channel', variante: an ? an.variante : 0, blanco: p.golpeado > 0.1 }))
         ARTE.dibujar(x, p.look, p.x, p.y, p.fr, p.izq, esc, p.golpeado > 0.1);
       x.globalAlpha = 1;
     } else if (e.def) {   // aliado
       if (e.tipo === 'imagen') x.globalAlpha = 0.6;
       const aa = e.anim && !e.mov ? e.anim : null;
-      if (!spr || !ARTE.sprite(x, e.look, aa ? aa.tipo : e.mov || e.def.vuela ? 'walk' : 'stand', aa ? aa.t : G.t + (e.x % 7), e.ang ?? Math.PI / 2, e.x, e.y, e.esc || 1, { vel: aa ? aa.vel : 1, unaVez: !!aa, variante: aa ? aa.variante : 0 }))
+      if (!spr || !ARTE.sprite(x, e.look, aa ? aa.tipo : e.mov || e.def.vuela ? 'walk' : 'stand', aa ? aa.t : G.t + (e.x % 7), e.ang ?? Math.PI / 2, e.x, e.y, e.esc || 1, { vel: aa ? aa.vel : ritmoPaso(e.look, e.vel || 150), unaVez: !!aa, variante: aa ? aa.variante : 0 }))
         ARTE.dibujar(x, e.look || 'esqueleto', e.x, e.y, e.fr, e.izq, e.esc || 1, false);
       x.globalAlpha = 1;
       if (e.vidaMax > 150) barra(x, e.x, e.y - 40 * (e.esc || 1) - (LOOKS[e.look] && LOOKS[e.look].tam || 1) * 10, 24, e.vida / e.vidaMax, '#60d060');
@@ -145,7 +149,7 @@ function dibujar() {
       if (spr) {
         if (e.invisible) x.globalAlpha = 0.35 + 0.15 * Math.sin(G.t * 3 + e.x);   // templario tétrico: casi invisible
         if (e.furia) { x.save(); x.filter = 'sepia(1) saturate(6) hue-rotate(-30deg)'; }
-        if (!ARTE.sprite(x, lookE, e.anim && !poli ? e.anim.tipo : e.stun > 0 && !poli ? 'stand' : 'walk', e.anim ? e.anim.t : G.t + (e.vidaMax % 3), e.ang ?? Math.PI / 2, e.x, e.y, escS, { vel: e.anim ? e.anim.vel : Math.max(0.6, e.vel / (EN[e.tipo] ? EN[e.tipo].vel : e.vel)), unaVez: !!e.anim, variante: e.anim ? e.anim.variante : 0, blanco: e.flash > 0 }))
+        if (!ARTE.sprite(x, lookE, e.anim && !poli ? e.anim.tipo : e.stun > 0 && !poli ? 'stand' : 'walk', e.anim ? e.anim.t : G.t + (e.vidaMax % 3), e.ang ?? Math.PI / 2, e.x, e.y, escS, { vel: e.anim ? e.anim.vel : ritmoPaso(lookE, e.vel * (e.lento && e.lento.t > 0 ? 1 - e.lento.f : 1)), unaVez: !!e.anim, variante: e.anim ? e.anim.variante : 0, blanco: e.flash > 0 }))
           ARTE.dibujar(x, e.look, e.x, e.y, e.fr | 0, e.izq, esc, e.flash > 0);
         if (e.furia) x.restore();
         x.globalAlpha = 1;
@@ -159,6 +163,7 @@ function dibujar() {
       if (e.elite) barra(x, e.x, e.y - 48 * esc, 30, e.vida / e.vidaMax, '#ffd040');
     }
   }
+  EVENTOS.dibujarEncima(x);
   // órbitas
   for (const o of G.orbes) {
     const lk = FX_ORBITA[o.h.id];
@@ -183,7 +188,8 @@ function dibujar() {
   for (const f of G.fx) {
     const q = f.t / f.dur;
     if (f.tipo === 'tajo') {
-      x.strokeStyle = f.c; x.lineWidth = 7 * q + 1; x.globalAlpha = q; x.lineCap = 'round';
+      // con el modelo original ya se ve el golpe: el arco es solo una estela fina
+      x.strokeStyle = f.c; x.lineWidth = f.fino ? 2.6 * q + 0.6 : 7 * q + 1; x.globalAlpha = f.fino ? q * 0.55 : q; x.lineCap = 'round';
       x.beginPath(); x.arc(f.x, f.y, f.r * (0.7 + 0.3 * (1 - q)), f.ang - f.ancho / 2 + (1 - q) * 0.4, f.ang + f.ancho / 2 * (1 - q * 0.3)); x.stroke(); x.globalAlpha = 1;
     } else if (f.tipo === 'rayo') {
       x.strokeStyle = f.c; x.lineWidth = 3 * q + 1; x.globalAlpha = q; x.beginPath(); x.moveTo(f.x, f.y);
@@ -239,6 +245,11 @@ function dibujar() {
   hud();
 }
 
+// Velocidad del ciclo de caminar según lo rápido que se mueve (así los pies no patinan)
+function ritmoPaso(look, vel) {
+  const M = ARTE.META[look], ref = M && M.px ? 140 : 100;
+  return clamp(vel / ref, 0.55, 2.4);
+}
 function dibujarObjetivo(x, o) {
   const pulso = 0.5 + 0.5 * Math.sin(G.t * 4);
   if (o.tipo === 'evac') {   // punto de evacuación
@@ -280,6 +291,7 @@ function hud() {
   // título del personaje
   x.textAlign = 'left'; x.font = '11px FrizQT, sans-serif'; x.fillStyle = '#ffd890';
   x.strokeText(p.titulo, sl, 41); x.fillText(p.titulo, sl, 41);
+  EVENTOS.dibujarHud(x, sl);
   // objetivo de la misión
   if (G.obj && G.obj.texto) {
     x.font = 'bold 12px FrizQT, sans-serif'; x.textAlign = 'center'; x.fillStyle = G.obj.hecho ? '#80ff80' : '#9fe0ff';
@@ -307,6 +319,7 @@ function hud() {
   for (const h of p.habs) { const d = H[h.id]; if (h.temporal != null) continue; pinta(d.ico, h.lvl, MAX_HAB, h.prestado ? '#80c0ff' : null, d.t === 'pasiva' || d.t === 'aura' || d.t === 'orbita' ? null : 1 - h.t / Math.max(0.01, val(h, 'cd') * p.mCd), ICO.img('hab', h.id)); }
   ix += 6;
   for (const [id, l] of Object.entries(p.objs)) pinta(OBJ[id].ico, l, MAX_OBJ_NIVEL, '#a0a0a0', null, ICO.img('obj', id));
+  for (const [id, n] of EVENTOS.comprados()) pinta('◆', Math.min(n, 3), 3, '#ffd040', null, ICO.img('item', id));   // objetos comprados en las tiendas
   // botón de la definitiva
   const btn = document.getElementById('btn-ult');
   if (p.ult) {
