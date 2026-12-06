@@ -330,7 +330,7 @@ body .d2 .pestana.sel { border-color: #d0a850 !important; color: #ffe0a0 !import
 .d2o-obj { background: rgba(30,30,90,.35) !important; border: 0 !important; padding: 0 !important; min-width: 0 !important; border-radius: 0 !important; display: flex; align-items: center; justify-content: center; z-index: 1; }
 .d2o-obj.sel, .d2o-ranura.sel { outline: 2px solid #d8b464; }
 .d2o-obj.malo, .d2o-ranura.malo { background: rgba(140,20,20,.45) !important; }
-.d2o-det { font: 12px/1.35 Georgia, serif; color: #c8c8c8; min-height: 44px; max-height: 120px; overflow-y: auto; }
+.d2o-det { font: 12px/1.35 Georgia, serif; color: #c8c8c8; min-height: 44px; max-height: 160px; overflow-y: auto; }
 .d2o-det b { font-size: 14px; }
 .d2o-det .az { color: #7878ff; } .d2o-det .rojo, .d2o-det span.rojo { color: #ff4040; } .d2o-det .gris { color: #908870; }
 #d2o-bot { margin: 0 !important; justify-content: flex-start !important; }
@@ -342,3 +342,4 @@ body .d2 .pestana.sel { border-color: #d0a850 !important; color: #ffe0a0 !import
 .d2o-cint .d2i-col img { height: 30px; width: auto; } .d2o-cint .d2i-col span { max-width: 90px; text-align: left; } .d2o-cint .d2i-col small { color: #a08a60; }
 #d2inv .botones { margin-top: 4px !important; }
 .d2o-cint .d2i-col b { font-size: 12px !important; }
+.d2o-det .verde { color: #00ff00; } .d2o-det .oro { color: #c7b377; }

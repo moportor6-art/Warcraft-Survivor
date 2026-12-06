@@ -42,8 +42,8 @@ const D2 = (() => {
   function stats(st) {
     const p = G.p, d = p.d2; if (!d) return;
     D2OBJ.stats(st, d);   // (0.16) equipo y hechizos (también dan Fuerza y Destreza)
-    const c = CLASE(), a = d.atr, b = { fue: c.atr[0], des: c.atr[1], vit: c.atr[2], ene: c.atr[3] }, o = d.atrObj || { fue: 0, des: 0 };
-    st.vida += (a.vit - b.vit) * 3;
+    const c = CLASE(), a = d.atr, b = { fue: c.atr[0], des: c.atr[1], vit: c.atr[2], ene: c.atr[3] }, o = Object.assign({ fue: 0, des: 0, vit: 0, ene: 0 }, d.atrObj);
+    st.vida += (a.vit + o.vit - b.vit) * 3;
     st.dano += (a.fue + o.fue - b.fue) * 0.005;
     st.dproy += (a.des + o.des - b.des) * 0.006;
     st.eva += (a.des + o.des - b.des) * 0.0008;
@@ -54,8 +54,8 @@ const D2 = (() => {
       if (h.manaRegen) regen += h.manaRegen * l;
       if (h.forma && (!forma || l > forma.l)) forma = { look: h.forma, l };
     }
-    d.manaMax = c.mana + (a.ene - b.ene) * 2.5 + (p.nivel - 1) * 1.5 + (d.manaObj || 0);
-    d.regen = (d.manaMax / 22 + (a.ene - b.ene) * 0.04) * (1 + regen);
+    d.manaMax = (c.mana + (a.ene + o.ene - b.ene) * 2.5 + (p.nivel - 1) * 1.5 + (d.manaObj || 0)) * (1 + (d.manaPct || 0) / 100);
+    d.regen = (d.manaMax / 22 + (a.ene + o.ene - b.ene) * 0.04) * (1 + regen + (d.regenObj || 0) / 100);
     d.forma = forma ? forma.look : null;
     if (d.mana > d.manaMax) d.mana = d.manaMax;
   }
@@ -191,7 +191,7 @@ const D2 = (() => {
     if (e && e.debil && e.debil.t > 0) x *= 1 - e.debil.f;
     if (e && e.refleja && e.refleja.t > 0) golpear(e, dano * e.refleja.f, { crit: false });
     if (!d) return x;
-    x *= 1 - D2OBJ.reduccion();   // (0.16) resistencias de los hechizos
+    x = Math.max(x * 0.25, x * (1 - D2OBJ.reduccion()) - D2OBJ.reduccionPlana());   // (0.16) resistencias · (0.17) reducción de daño
     d.recibido += x;
     for (const id of d.pas) {
       const h = H[id], l = d.lv[id] || 0;
@@ -418,6 +418,7 @@ const D2 = (() => {
     };
     globo(30, clamp(p.vida / p.vidaMax, 0, 1), img('assets/ui/d2/globo_vida.webp'), img('assets/ui/d2/vidrio_izq.webp'));
     globo(562, clamp(d.mana / d.manaMax, 0, 1), img('assets/ui/d2/globo_mana.webp'), img('assets/ui/d2/vidrio_der.webp'));
+    x.lineJoin = 'round'; x.miterLimit = 2;   // (0.17) sin picos en los contornos del texto
     x.font = 'bold ' + Math.round(11 * Math.max(1, k)) + 'px FrizQT, sans-serif'; x.textAlign = 'center'; x.lineWidth = 3; x.strokeStyle = '#000'; x.fillStyle = '#fff';
     const tv = Math.round(Math.max(0, p.vida)) + '/' + Math.round(p.vidaMax), tm = Math.round(d.mana) + '/' + Math.round(d.manaMax);
     let [tx, ty] = P(70, 12); x.strokeText(tv, tx, ty); x.fillText(tv, tx, ty);
@@ -427,8 +428,11 @@ const D2 = (() => {
     x.fillStyle = 'rgba(0,0,0,.75)'; x.fillRect(ex, ey, 121 * k, 4 * k);
     x.fillStyle = '#d8c070'; x.fillRect(ex, ey, 121 * k * clamp(p.xp / p.xpSig, 0, 1), 4 * k);
     // nivel del personaje sobre la barra de la derecha
-    x.font = 'bold ' + Math.round(9 * Math.max(1, k)) + 'px FrizQT, sans-serif'; x.fillStyle = '#e8d8a0';
-    [tx, ty] = P(536, 68); x.strokeText('Nv ' + p.nivel, tx, ty); x.fillText('Nv ' + p.nivel, tx, ty);
+    // (0.17) dentro de los dos recuadros del original: «Nv» a la izquierda y el número a la derecha (antes pisaba la barrita y se deformaba)
+    x.lineWidth = 2; x.fillStyle = '#e8d8a0';
+    x.font = 'bold ' + Math.round(7 * Math.max(1, k)) + 'px FrizQT, sans-serif'; [tx, ty] = P(525.5, 86); x.strokeText('Nv', tx, ty); x.fillText('Nv', tx, ty);
+    const tn = String(p.nivel); x.font = 'bold ' + Math.round((tn.length > 2 ? 7 : 9) * Math.max(1, k)) + 'px FrizQT, sans-serif'; [tx, ty] = P(544, 87); x.strokeText(tn, tx, ty); x.fillText(tn, tx, ty);
+    x.lineWidth = 3;
     // pasivas: en la caja alargada
     const ranu = ranuras(p.pj), ps = 16 * k;
     for (let i = 0; i < Math.min(ranu.pas, 6); i++) {

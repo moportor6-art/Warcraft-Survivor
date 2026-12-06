@@ -12,7 +12,9 @@ const D2OBJ = (() => {
   const $ = id => document.getElementById(id);
   const COLS = 10, FILAS = 4;
   const RANURAS = [['cabeza', 'Yelmo'], ['amuleto', 'Amuleto'], ['arma', 'Arma'], ['cuerpo', 'Armadura'], ['escudo', 'Escudo'], ['anillo1', 'Anillo'], ['guantes', 'Guantes'], ['cinto', 'Cinto'], ['anillo2', 'Anillo'], ['botas', 'Botas']];
-  const COLOR = { normal: '#e0e0e0', superior: '#e0e0e0', magico: '#7878ff', poc: '#e0e0e0' };
+  const COLOR = { normal: '#e0e0e0', superior: '#e0e0e0', magico: '#7878ff', raro: '#ffff64', conjunto: '#00ff00', unico: '#c7b377', poc: '#e0e0e0' };
+  const CLASE_COD = { d2_amazona: 'ama', d2_hechicera: 'sor', d2_nigromante: 'nec', d2_paladin: 'pal', d2_barbaro: 'bar', d2_druida: 'dru', d2_asesina: 'ass' };
+  const RANGO = new Set(['dmg-fire', 'dmg-ltng', 'dmg-cold', 'dmg-pois', 'dmg-norm', 'dmg-mag']);   // propiedades que son un rango de daño (mín y máx)
   // ramas de habilidades de los afijos «+1 a …» (orden del original) → clase y rama del árbol
   const RAMA = [['d2_amazona', 0], ['d2_amazona', 2], ['d2_amazona', 1], ['d2_hechicera', 0], ['d2_hechicera', 1], ['d2_hechicera', 2], ['d2_nigromante', 2], ['d2_nigromante', 1], ['d2_nigromante', 0],
     ['d2_paladin', 0], ['d2_paladin', 1], ['d2_paladin', 2], ['d2_barbaro', 2], ['d2_barbaro', 0], ['d2_barbaro', 1], ['d2_druida', 2], ['d2_druida', 1], ['d2_druida', 0], ['d2_asesina', 2], ['d2_asesina', 1], ['d2_asesina', 0]];
@@ -34,7 +36,7 @@ const D2OBJ = (() => {
   function pocion(t, niv) { const k = codPocion(t, niv), b = D2_POCIONES[k]; return { id: sigId++, k: 'poc', code: k, t, niv: b.niv, n: b.n, col: COLOR.poc, w: 1, h: 1, ico: b.ico }; }
   function base(code, q) {
     const b = D2_BASES[code]; if (!b) return null;
-    const it = { id: sigId++, k: 'base', code, n: b.n, col: COLOR.normal, w: b.w, h: b.h, ico: b.ico, slot: b.slot, req: b.req.slice(), q: q || 'normal', mods: {} };
+    const it = { id: sigId++, k: 'base', code, n: b.n, col: COLOR.normal, w: b.w, h: b.h, ico: b.icos ? b.icos[Math.floor(Math.random() * b.icos.length)] : b.ico, slot: b.slot, req: b.req.slice(), q: q || 'normal', props: [], nreq: 0 };
     if (b.ac) it.ac = rnd2(b.ac[0], b.ac[1]);
     if (b.dano) it.dano = b.dano.slice();
     if (it.q === 'superior') {   // superior: +5–15 % de defensa o de daño (el nombre lleva «superior»)
@@ -46,7 +48,7 @@ const D2OBJ = (() => {
     return it;
   }
   function elegirBase(ml) {
-    const l = Object.entries(D2_BASES).filter(([, b]) => b.lvl <= ml && b.lvl >= ml - 22);
+    const l = Object.entries(D2_BASES).filter(([, b]) => !b.soloMagico && b.lvl <= ml && b.lvl >= ml - 22);
     if (!l.length) return null;
     // las más cercanas al nivel del mapa salen más
     let tot = 0; const w = l.map(([, b]) => { const p = 1 + (b.lvl / Math.max(1, ml)) * 3; tot += p; return p; });
@@ -62,11 +64,77 @@ const D2OBJ = (() => {
     if (dos || Math.random() < 0.5) p = pre.length ? pre[Math.floor(Math.random() * pre.length)] : null;
     if (dos || !p) s = suf.length ? suf[Math.floor(Math.random() * suf.length)] : null;
     if (!p && !s) s = suf[0] || pre[0];
-    const it = { id: sigId++, k: 'hech', code, col: COLOR.magico, w: 1, h: h.h, ico: h.icos[Math.floor(Math.random() * h.icos.length)], mods: {}, ramas: [] };
-    for (const a of [p, s]) if (a) for (const [m, par, mn, mx] of a.mods) {
-      if (m === 'skilltab') it.ramas.push(par); else it.mods[m] = (it.mods[m] || 0) + rnd2(mn, mx);
-    }
+    const it = { id: sigId++, k: 'hech', code, col: COLOR.magico, w: 1, h: h.h, ico: h.icos[Math.floor(Math.random() * h.icos.length)], props: [] };
+    for (const a of [p, s]) if (a) for (const [m, par, mn, mx] of a.mods) it.props.push(rodar(m, par, mn, mx));
     it.n = [h.n, p ? generoTxt(p.n, h.g) : '', s ? generoTxt(s.n, h.g) : ''].filter(Boolean).join(' ');
+    return it;
+  }
+  // ─── (0.17) rarezas: mágico, raro, de conjunto y único, con las propiedades reales ───
+  function rodar(c, par, mn, mx) {   // una propiedad: [código, parámetro, valor, valor2]
+    if (RANGO.has(c)) return [c, par, mn, Math.max(mn, mx)];
+    if (/\/lvl$/.test(c)) return [c, par || mn, +(par || mn) || 0, 0];
+    return [c, par, rnd2(Math.min(mn, mx), Math.max(mn, mx)), 0];
+  }
+  const tieneTipo = (b, l) => l.some(t => b.tipos && b.tipos.includes(t));
+  function afijosPara(b, ml, pre, usados) {
+    const cl = CLASE_COD[G.p.pj];
+    return D2_AFIJOS_M.filter(a => a.pre === pre && a.lvl <= ml && (!a.max || a.max >= ml) && tieneTipo(b, a.it) && !tieneTipo(b, a.et) && (!a.cl || a.cl === cl) && !usados.has(a.g));
+  }
+  function elegirPeso(l) { let t = 0; for (const a of l) t += a.f; let r = Math.random() * t; for (const a of l) { r -= a.f; if (r <= 0) return a; } return l[l.length - 1]; }
+  function magico(it, ml) {
+    const b = D2_BASES[it.code], usados = new Set();
+    let p = null, s = null; const dos = Math.random() < 0.4;
+    if (dos || Math.random() < 0.5) { const l = afijosPara(b, ml, 1, usados); if (l.length) { p = elegirPeso(l); usados.add(p.g); } }
+    if (dos || !p) { const l = afijosPara(b, ml, 0, usados); if (l.length) s = elegirPeso(l); }
+    if (!p && !s) return it;
+    for (const a of [p, s]) if (a) for (const [c, par, mn, mx] of a.m) it.props.push(rodar(c, par, mn, mx));
+    it.q = 'magico'; it.col = COLOR.magico;
+    it.n = [D2_BASES[it.code].n, p ? generoTxt(p.n, b.g) : '', s ? generoTxt(s.n, b.g) : ''].filter(Boolean).join(' ');
+    return it;
+  }
+  function raro(it, ml) {
+    const b = D2_BASES[it.code], usados = new Set(), n = rnd2(3, 6);
+    let np = 0, ns = 0;
+    for (let i = 0; i < n * 3 && np + ns < n; i++) {
+      const pre = (np < 3 && (ns >= 3 || Math.random() < 0.5)) ? 1 : 0;
+      const l = afijosPara(b, ml, pre, usados); if (!l.length) continue;
+      const a = elegirPeso(l); usados.add(a.g); pre ? np++ : ns++;
+      for (const [c, par, mn, mx] of a.m) it.props.push(rodar(c, par, mn, mx));
+    }
+    if (np + ns < 2) return magico(it, ml);
+    const rp = D2_RAROS.pre.filter(r => tieneTipo(b, r.it)), rs = D2_RAROS.suf.filter(r => tieneTipo(b, r.it));
+    const a = rp.length ? rp[Math.floor(Math.random() * rp.length)] : null, z = rs.length ? rs[Math.floor(Math.random() * rs.length)] : null;
+    it.n = mayus([z ? generoTxt(z.n, b.g) : b.n, a ? generoTxt(a.n, b.g) : ''].filter(Boolean).join(' '));
+    it.base = b.n; it.q = 'raro'; it.col = COLOR.raro;
+    return it;
+  }
+  function unico(it, ml) {
+    const l = D2_UNICOS.filter(u => u.code === it.code && u.lvl <= ml); if (!l.length) return null;
+    const u = l[Math.floor(Math.random() * l.length)];
+    it.n = u.n; it.base = D2_BASES[it.code].n; it.q = 'unico'; it.col = COLOR.unico; it.nreq = u.req;
+    for (const [c, par, mn, mx] of u.m) it.props.push(rodar(c, par, mn, mx));
+    return it;
+  }
+  function deConjunto(it, ml) {
+    const l = []; D2_CONJUNTOS.forEach((c, ci) => c.piezas.forEach((p, pi) => { if (p.code === it.code && c.lvl <= ml + 5) l.push([ci, pi]); }));
+    if (!l.length) return null;
+    const [ci, pi] = l[Math.floor(Math.random() * l.length)], p = D2_CONJUNTOS[ci].piezas[pi];
+    it.n = p.n; it.base = D2_BASES[it.code].n; it.q = 'conjunto'; it.col = COLOR.conjunto; it.nreq = p.req; it.set = ci;
+    for (const [c, par, mn, mx] of p.m) it.props.push(rodar(c, par, mn, mx));
+    it.extra = p.extra.map(([c, par, mn, mx]) => rodar(c, par, mn, mx));
+    return it;
+  }
+  function mayus(s) { return s ? s[0].toUpperCase() + s.slice(1) : s; }
+  // calidad del objeto: cuanto más duro el monstruo, mejor (élites ×3, jefes ×8)
+  function conCalidad(code, ml, mod) {
+    const b = D2_BASES[code], r = Math.random();
+    let it = base(code, Math.random() < 0.15 && !b.soloMagico ? 'superior' : 'normal');
+    if (b.soloMagico) { it.q = 'normal'; }
+    const pu = Math.min(0.14, 0.011 * mod), ps = Math.min(0.16, 0.018 * mod), pr = Math.min(0.35, 0.08 * mod), pm = Math.min(0.85 - pu - ps - pr, 0.25 * mod);
+    if (r < pu) { const u = unico(base(code), ml); if (u) return u; }
+    if (r < pu + ps) { const c = deConjunto(base(code), ml); if (c) return c; }
+    if (r < pu + ps + pr) return raro(base(code), ml);
+    if (r < pu + ps + pr + pm || b.soloMagico) return magico(base(code), ml);
     return it;
   }
   // ─── botín ───
@@ -84,7 +152,10 @@ const D2OBJ = (() => {
     if (!es() || !e || e.critter || e.edifMapa) return;
     const ml = nivelMapa() + (e.jefe ? 3 : e.elite ? 2 : 0);
     const nObj = e.jefe ? 2 + (e.final ? 1 : 0) : e.elite ? (Math.random() < 0.35 ? 1 : 0) : (Math.random() < 0.007 ? 1 : 0);
-    for (let i = 0; i < nObj; i++) { const c = elegirBase(ml); if (c) soltarObj(e.x, e.y, base(c, Math.random() < 0.15 ? 'superior' : 'normal')); }
+    const mod = e.jefe ? (e.final ? 10 : 6) : e.elite ? 3 : 1;
+    for (let i = 0; i < nObj; i++) { const c = elegirBase(ml); if (c) soltarObj(e.x, e.y, conCalidad(c, ml, mod)); }
+    // anillos y amuletos (siempre mágicos o mejores)
+    if (Math.random() < (e.jefe ? 0.35 : e.elite ? 0.05 : 0.002)) soltarObj(e.x, e.y, conCalidad(Math.random() < 0.65 ? 'rin' : 'amu', ml, mod));
     const pH = e.jefe ? 0.4 : e.elite ? 0.06 : 0.0025;
     if (Math.random() < pH) { const r = Math.random(), c = ml >= 50 && r < 0.2 ? 'cm3' : r < 0.55 ? 'cm1' : r < 0.85 ? 'cm2' : 'cm3'; soltarObj(e.x, e.y, hechizo(c, ml)); }
   }
@@ -101,7 +172,7 @@ const D2OBJ = (() => {
     d.cint = [0, 1, 2, 3].map(i => ({ t: i < 2 ? 'vida' : 'mana', niv: [1, 1] }));
     for (const c of d.cint) c.n = c.niv.length;
     for (const code of INICIO[p.pj] || []) { const it = base(code); if (it) d.inv.eq[it.slot] = it; }
-    d.bonoRama = [0, 0, 0]; d.resist = 0; d.manaObj = 0; d.atrObj = { fue: 0, des: 0 };
+    d.bonoRama = [0, 0, 0]; d.bonoHab = {}; d.resist = 0; d.manaObj = 0; d.manaPct = 0; d.regenObj = 0; d.atrObj = { fue: 0, des: 0, vit: 0, ene: 0 };
   }
   function filasCinto() { const d = G.p.d2, c = d.inv && d.inv.eq.cinto; return c ? Math.max(2, D2_BASES[c.code].filas || 2) : 2; }
   // ─── rejilla ───
@@ -119,40 +190,104 @@ const D2OBJ = (() => {
   }
   function sacar(it) { const d = G.p.d2; d.inv.items = d.inv.items.filter(o => o.it !== it); }
   // ─── requisitos y estadísticas ───
-  function atrTotal(d) { return { fue: d.atr.fue + (d.atrObj ? d.atrObj.fue : 0), des: d.atr.des + (d.atrObj ? d.atrObj.des : 0) }; }
-  function cumple(it) { if (!it.req) return true; const a = atrTotal(G.p.d2); return a.fue >= it.req[0] && a.des >= it.req[1]; }
+  function atrTotal(d) { const o = d.atrObj || {}; return { fue: d.atr.fue + (o.fue || 0), des: d.atr.des + (o.des || 0) }; }
+  function facil(it) { let e = 0; for (const p of it.props || []) if (p[0] === 'ease') e += p[2]; return 1 + e / 100; }   // «requisitos −X %»
+  function reqDe(it) { const f = facil(it); return it.req ? [Math.floor(it.req[0] * f), Math.floor(it.req[1] * f)] : [0, 0]; }
+  function claseDe(it) { const b = D2_BASES[it.code]; return b && b.clase; }
+  function cumple(it) {
+    if (!it.req) return true;
+    const a = atrTotal(G.p.d2), r = reqDe(it), c = claseDe(it);
+    return a.fue >= r[0] && a.des >= r[1] && (!c || c === G.p.pj) && G.p.nivel >= (it.nreq || 0);
+  }
+  // defensa y daño del propio objeto, con su «defensa/daño mejorado»
+  function acDe(it) { let ac = it.ac || 0, pc = 0, fl = 0; for (const [c, par, v] of it.props || []) { if (c === 'ac%') pc += v; else if (c === 'ac/lvl') fl += v / 8 * G.p.nivel; else if (c === 'ac%/lvl') pc += v / 8 * G.p.nivel; } return Math.round(ac * (1 + pc / 100) + (ac ? fl : 0)); }
+  function danoDe(it) {
+    if (!it.dano) return null; let pc = 0, mn = 0, mx = 0;
+    for (const [c, par, v, v2] of it.props || []) { if (c === 'dmg%') pc += v; else if (c === 'dmg%/lvl') pc += v / 8 * G.p.nivel; else if (c === 'dmg-min') mn += v; else if (c === 'dmg-max') mx += v; else if (c === 'dmg-norm') { mn += v; mx += v2; } else if (c === 'dmg/lvl') mx += v / 8 * G.p.nivel; }
+    return [Math.round(it.dano[0] * (1 + pc / 100) + mn), Math.round(it.dano[1] * (1 + pc / 100) + mx)];
+  }
+  // suma todas las propiedades activas
+  function sumarProps(T, props) {
+    const L = G.p.nivel;
+    for (const [c, par, v, v2] of props) {
+      const pl = /\/lvl$/.test(c) ? v / 8 * L : v, k = c.replace(/\/lvl$/, '');
+      switch (k) {
+        case 'ac': if (!/\/lvl$/.test(c)) T.ac += v; break;
+        case 'att': T.att += pl; break; case 'att%': T.attp += pl; break;
+        case 'hp': T.hp += pl; break; case 'hp%': T.hpp += pl; break;
+        case 'mana': T.mana += pl; break; case 'mana%': T.manap += pl; break;
+        case 'str': T.str += pl; break; case 'dex': T.dex += pl; break; case 'vit': T.vit += pl; break; case 'enr': T.ene += pl; break;
+        case 'all-stats': T.str += pl; T.dex += pl; T.vit += pl; T.ene += pl; break;
+        case 'res-all': T.res += pl; break;
+        case 'res-fire': case 'res-cold': case 'res-ltng': case 'res-pois': T.res += pl / 4; break;
+        case 'abs-fire': case 'abs-cold': case 'abs-ltng': case 'abs-pois': case 'abs-fire%': case 'abs-ltng%': T.res += pl / 3; break;
+        case 'res-all-max': case 'res-fire-max': case 'res-cold-max': case 'res-ltng-max': case 'res-pois-max': T.res += pl / 2; break;
+        case 'lifesteal': T.robo += pl; break; case 'manasteal': T.roboM += pl; break;
+        case 'swing1': case 'swing2': case 'swing3': T.ias += pl; break;
+        case 'cast1': case 'cast2': case 'cast3': T.fcr += pl; break;
+        case 'move1': case 'move2': case 'move3': T.frw += pl; break;
+        case 'balance1': case 'balance2': case 'balance3': T.fhr += pl; break;
+        case 'regen': T.regen += pl; break; case 'regen-mana': T.regenM += pl; break;
+        case 'mag%': T.mag += pl; break; case 'gold%': T.gold += pl; break;
+        case 'red-dmg': case 'red-mag': T.redF += pl; break; case 'red-dmg%': T.redP += pl; break;
+        case 'thorns': case 'light-thorns': T.thorns += pl; break;
+        case 'crush': T.crush += pl; break; case 'deadly': T.deadly += pl; break; case 'openwounds': T.ow += pl; break;
+        case 'block': case 'block2': case 'block3': T.block += pl; break;
+        case 'dmg-fire': case 'dmg-ltng': case 'dmg-cold': case 'dmg-pois': case 'dmg-mag': T.elem += (v + v2) / 2; break;
+        case 'fire-min': case 'ltng-min': case 'cold-min': case 'pois-min': case 'fire-max': case 'ltng-max': case 'cold-max': case 'pois-max': T.elem += pl / 2; break;
+        case 'allskills': T.todas += v; break;
+        case 'skilltab': { const q = RAMA[+par]; if (q && q[0] === G.p.pj) T.rama[q[1]] += v; break; }
+        case 'skill': { const id = Object.keys(H).find(h => H[h].d2 === G.p.pj && H[h].d2n && H[h].d2n.toLowerCase() === String(par).toLowerCase()); if (id) T.hab[id] = (T.hab[id] || 0) + v; break; }
+        default: if (CLASE_COD[G.p.pj] === k) T.clase += v;
+      }
+    }
+  }
   function stats(st, d) {
     if (!d.inv) return;
-    let ac = 0, dmin = 0, dmax = 0, att = 0, hp = 0, mana = 0, res = 0, bloq = 0;
-    const atr = { fue: 0, des: 0 }, ramas = [0, 0, 0], mods = {};
-    const sumarMods = m => { for (const [k, v] of Object.entries(m || {})) mods[k] = (mods[k] || 0) + v; };
+    const T = { ac: 0, dmin: 0, dmax: 0, att: 0, attp: 0, hp: 0, hpp: 0, mana: 0, manap: 0, str: 0, dex: 0, vit: 0, ene: 0, res: 0, robo: 0, roboM: 0, ias: 0, fcr: 0, frw: 0, fhr: 0,
+      regen: 0, regenM: 0, mag: 0, gold: 0, redF: 0, redP: 0, thorns: 0, crush: 0, deadly: 0, ow: 0, block: 0, elem: 0, todas: 0, clase: 0, rama: [0, 0, 0], hab: {} };
     // primero los hechizos (pueden dar Fuerza/Destreza para cumplir requisitos)
-    for (const o of d.inv.items) if (o.it.k === 'hech') { sumarMods(o.it.mods); for (const r of o.it.ramas) { const q = RAMA[r]; if (q && q[0] === G.p.pj) ramas[q[1]]++; } }
-    atr.fue += mods.str || 0; atr.des += mods.dex || 0;
-    d.atrObj = atr;
-    for (const it of Object.values(d.inv.eq)) {
-      if (!it || !cumple(it)) continue;
-      if (it.ac) ac += it.ac;
-      if (it.dano) { dmin += it.dano[0]; dmax += it.dano[1]; }
-      const b = D2_BASES[it.code]; if (b && b.bloq) bloq += b.bloq;
-      sumarMods(it.mods);
+    for (const o of d.inv.items) if (o.it.k === 'hech') sumarProps(T, o.it.props || []);
+    d.atrObj = { fue: T.str, des: T.dex };
+    const puestos = Object.values(d.inv.eq).filter(it => it && cumple(it));
+    // piezas de conjunto llevadas
+    const nSet = {}; for (const it of puestos) if (it.set != null) nSet[it.set] = (nSet[it.set] || 0) + 1;
+    for (const it of puestos) {
+      T.ac += acDe(it);
+      const dd = danoDe(it); if (dd) { T.dmin += dd[0]; T.dmax += dd[1]; }
+      const b = D2_BASES[it.code]; if (b && b.bloq) T.block += b.bloq;
+      sumarProps(T, (it.props || []).filter(p => !/^(ac%|ac\/lvl|ac%\/lvl|dmg%|dmg%\/lvl|dmg-min|dmg-max|dmg-norm|dmg\/lvl|ease)$/.test(p[0])));
+      if (it.set != null && it.extra) sumarProps(T, it.extra.slice(0, Math.max(0, nSet[it.set] - 1)));   // bonos de la pieza: uno por cada otra pieza del conjunto
     }
-    ac += mods.ac || 0; dmin += mods['dmg-min'] || 0; dmax += mods['dmg-max'] || 0; att += mods.att || 0; hp += mods.hp || 0; mana += mods.mana || 0;
-    res += (mods['res-all'] || 0) + ((mods['res-fire'] || 0) + (mods['res-cold'] || 0) + (mods['res-ltng'] || 0) + (mods['res-pois'] || 0)) / 4;
-    st.arm += Math.sqrt(ac) * 0.8;
-    st.dano += Math.sqrt((dmin + dmax) / 2) * 0.04;
-    st.crit += att * 0.0004;
-    st.vida += hp * 1.5;
-    st.bloq += bloq / 250;
-    st.suerte += (mods['mag%'] || 0) / 100; st.oro += (mods['gold%'] || 0) / 100;
-    st.eva += ((mods.balance1 || 0) + (mods.balance2 || 0) + (mods.balance3 || 0)) * 0.001;
-    st.vel += ((mods.move1 || 0) + (mods.move2 || 0) + (mods.move3 || 0)) / 100;
-    d.manaObj = mana; d.resist = res; d.bonoRama = ramas;
+    for (const [ci, n] of Object.entries(nSet)) {   // bonos del conjunto: parciales desde 2 piezas, completo con todas
+      const c = D2_CONJUNTOS[ci];
+      sumarProps(T, c.parcial.slice(0, Math.max(0, n - 1)).map(([k, par, mn, mx]) => rodar(k, par, mn, mn)));
+      if (n >= c.piezas.length) sumarProps(T, c.total.map(([k, par, mn, mx]) => rodar(k, par, mn, mn)));
+    }
+    d.atrObj = { fue: T.str, des: T.dex, vit: T.vit, ene: T.ene };
+    st.arm += Math.sqrt(T.ac) * 0.8;
+    st.dano += Math.sqrt((T.dmin + T.dmax) / 2 + T.elem * 0.5) * 0.04;
+    st.crit += T.att * 0.0004 + T.attp * 0.001 + T.deadly / 200;
+    st.critM += T.crush / 200;
+    st.vida += T.hp * 1.5 + T.hpp * 2;
+    st.bloq += T.block / 250;
+    st.robo += T.robo / 100 * 0.6;
+    st.cd += Math.min(0.25, (T.ias + T.fcr) / 400);
+    st.vel += T.frw / 200;
+    st.eva += T.fhr * 0.0008;
+    st.regen += T.regen * 0.6 + T.roboM * 0.05;
+    st.suerte += T.mag / 100; st.oro += T.gold / 100;
+    st.espinas += T.thorns / 200;
+    st.quemaP += T.ow / 400;
+    d.manaObj = T.mana; d.manaPct = T.manap; d.regenObj = T.regenM; d.resist = T.res; d.redP = T.redP; d.redF = T.redF;
+    d.bonoRama = T.rama.map(v => v + T.todas + T.clase); d.bonoHab = T.hab;
     // el cinto marca las filas del cinturón: lo que sobra vuelve al inventario
     if (G && G.p && G.p.d2 === d) { const f = filasCinto(); for (const c of d.cint) while (c.niv.length > f) { const n = c.niv.pop(); if (!meter(pocion(c.t, n))) soltarObj(G.p.x, G.p.y, pocion(c.t, n)); } for (const c of d.cint) c.n = c.niv.length; }
   }
-  function reduccion() { const d = G.p.d2; return d && d.resist ? Math.min(0.4, d.resist / 200) : 0; }   // resistencias: menos daño recibido
-  function bonoNivel(id) { const d = G.p.d2, h = H[id]; return d && d.bonoRama && h && h.d2 === G.p.pj ? d.bonoRama[h.ar] || 0 : 0; }
+  // resistencias y reducción de daño: menos daño recibido
+  function reduccion() { const d = G.p.d2; return d ? Math.min(0.5, (d.resist || 0) / 200 + (d.redP || 0) / 100) : 0; }
+  function reduccionPlana() { const d = G.p.d2; return d ? (d.redF || 0) * 0.5 : 0; }
+  function bonoNivel(id) { const d = G.p.d2, h = H[id]; if (!d || !h || h.d2 !== G.p.pj) return 0; return (d.bonoRama ? d.bonoRama[h.ar] || 0 : 0) + (d.bonoHab && d.bonoHab[id] || 0); }
 
   // ─── pociones ───
   function beberCol(c) {   // la mejor de la columna
@@ -190,7 +325,7 @@ const D2OBJ = (() => {
     if (it.k === 'poc') ok = guardarPocion(it);
     else {
       // equipo: si su ranura está vacía y lo puedes llevar, te lo pones
-      if (it.k === 'base' && !d.inv.eq[it.slot] && cumple(it) && !(it.slot === 'escudo' && d.inv.eq.arma && D2_BASES[d.inv.eq.arma.code].dosManos) && !(it.slot === 'arma' && D2_BASES[it.code].dosManos && d.inv.eq.escudo)) { d.inv.eq[it.slot] = it; ok = true; recalcular(); }
+      if (it.k === 'base' && !(it.slot === 'anillo' ? d.inv.eq.anillo1 && d.inv.eq.anillo2 : d.inv.eq[it.slot]) && cumple(it) && !(it.slot === 'escudo' && d.inv.eq.arma && D2_BASES[d.inv.eq.arma.code].dosManos) && !(it.slot === 'arma' && D2_BASES[it.code].dosManos && d.inv.eq.escudo)) { meter(it); equipar(it); ok = true; recalcular(); }
       else ok = meter(it);
       if (ok && it.k === 'hech') recalcular();
     }
@@ -232,23 +367,69 @@ const D2OBJ = (() => {
   }
 
   // ─── ventana de inventario ───
+  // texto de una propiedad, como en la ficha del original
+  const NOM_RES = { fire: 'al fuego', cold: 'al frío', ltng: 'al rayo', pois: 'al veneno' };
+  function textoProp([c, par, v, v2]) {
+    const lvl = /\/lvl$/.test(c), k = c.replace(/\/lvl$/, ''), n = lvl ? `+(${(v / 8).toFixed(2).replace(/\.?0+$/, '')} por nivel)` : (v >= 0 ? '+' + v : String(v));
+    const T = {
+      ac: `${n} de defensa`, 'ac%': `${n} % de defensa mejorada`, 'ac-miss': `${n} de defensa contra proyectiles`, 'ac-hth': `${n} de defensa contra cuerpo a cuerpo`,
+      'dmg%': `${n} % de daño mejorado`, 'dmg-min': `${n} al daño mínimo`, 'dmg-max': `${n} al daño máximo`, dmg: `${n} al daño máximo`, 'dmg-norm': `Añade ${v}-${v2} de daño`,
+      att: `${n} al índice de ataque`, 'att%': `${n} % de bonificación al índice de ataque`, hp: `${n} a la vida`, 'hp%': `Aumenta la vida máxima un ${v} %`,
+      mana: `${n} al maná`, 'mana%': `Aumenta el maná máximo un ${v} %`, str: `${n} a la fuerza`, dex: `${n} a la destreza`, vit: `${n} a la vitalidad`, enr: `${n} a la energía`,
+      'all-stats': `${n} a todos los atributos`, 'res-all': `Todas las resistencias ${n}`, lifesteal: `${v} % de vida robada por golpe`, manasteal: `${v} % de maná robado por golpe`,
+      swing1: `${n} % de velocidad de ataque mayor`, swing2: `${n} % de velocidad de ataque mayor`, swing3: `${n} % de velocidad de ataque mayor`,
+      cast1: `${n} % de velocidad de lanzamiento mayor`, cast2: `${n} % de velocidad de lanzamiento mayor`, cast3: `${n} % de velocidad de lanzamiento mayor`,
+      move1: `${n} % de velocidad al correr`, move2: `${n} % de velocidad al correr`, move3: `${n} % de velocidad al correr`,
+      balance1: `${n} % de recuperación de golpes más rápida`, balance2: `${n} % de recuperación de golpes más rápida`, balance3: `${n} % de recuperación de golpes más rápida`,
+      regen: `Regenera ${v} de vida`, 'regen-mana': `Regenera maná un ${v} %`, 'mag%': `${v} % más de probabilidad de objetos mágicos`, 'gold%': `${v} % más de oro de los monstruos`,
+      'red-dmg': `El daño se reduce en ${v}`, 'red-dmg%': `El daño se reduce un ${v} %`, 'red-mag': `El daño mágico se reduce en ${v}`, thorns: `El atacante recibe ${v} de daño`,
+      'light-thorns': `El atacante recibe ${v} de daño de rayo`, crush: `${v} % de probabilidad de golpe aplastante`, deadly: `${v} % de probabilidad de golpe mortal`,
+      openwounds: `${v} % de probabilidad de herida abierta`, block: `${v} % más de probabilidad de bloquear`, block3: `${v} % de bloqueo más rápido`, block2: `${v} % de bloqueo más rápido`,
+      'dmg-fire': `Añade ${v}-${v2} de daño de fuego`, 'dmg-cold': `Añade ${v}-${v2} de daño de frío`, 'dmg-ltng': `Añade ${v}-${v2} de daño de rayo`, 'dmg-pois': `Añade ${v}-${v2} de daño de veneno`, 'dmg-mag': `Añade ${v}-${v2} de daño mágico`,
+      'fire-min': `${n} al daño mínimo de fuego`, 'fire-max': `${n} al daño máximo de fuego`, 'cold-min': `${n} al daño mínimo de frío`, 'cold-max': `${n} al daño máximo de frío`,
+      'ltng-min': `${n} al daño mínimo de rayo`, 'ltng-max': `${n} al daño máximo de rayo`, 'pois-min': `${n} al daño de veneno`, 'pois-max': `${n} al daño de veneno`,
+      allskills: `${n} a todas las habilidades`, light: `${n} al radio de luz`, ease: `Requisitos ${v} %`, sock: `Engarzado (${v})`, indestruct: 'Indestructible',
+      'dmg-undead': `${n} % de daño a los no muertos`, 'att-undead': `${n} al índice de ataque contra no muertos`, 'dmg-demon': `${n} % de daño a los demonios`, 'att-demon': `${n} al índice de ataque contra demonios`,
+      knock: 'Hace retroceder', slow: `Ralentiza al objetivo un ${v} %`, 'half-freeze': 'Reduce a la mitad la duración de la congelación', nofreeze: 'No se puede congelar', stam: `${n} a la resistencia`,
+      'mana-kill': `${n} de maná por cada monstruo muerto`, noheal: 'Impide que el monstruo se cure', howl: `Hace huir al monstruo ${v}`, 'ignore-ac': 'Ignora la defensa del objetivo', pierce: `${v} % de probabilidad de atravesar`,
+      'regen-stam': `Regenera la resistencia un ${v} %`, 'pois-len': `Duración del veneno: ${Math.round(v / 25)} s`, 'cold-len': `Duración del frío: ${Math.round(v / 25)} s`,
+      'res-pois-len': `Duración del veneno reducida un ${v} %`, 'reduce-ac': `−${v} % a la defensa del objetivo`, fireskill: `+${v} a las habilidades de fuego`, magicarrow: 'Dispara flechas mágicas',
+      explosivearrow: 'Dispara flechas explosivas', 'res-all-max': `${n} % a todas las resistencias máximas`, stamdrain: `${v} % menos de agotamiento`, 'rep-dur': 'Se repara solo', 'rep-quant': 'Se recarga sola',
+      'att-und': `${n} al índice de ataque contra no muertos`, 'dmg-und': `${n} % de daño a los no muertos`, 'dmg-dem': `${n} % de daño a los demonios`, 'dur%': `${n} % de durabilidad`, dur: `${n} a la durabilidad máxima`,
+      'dmg-ac': `−${v} a la defensa del monstruo por golpe`, stack: `${n} a la cantidad máxima`, Light: `${n} al radio de luz`,
+      'abs-fire': `Absorbe ${v} de daño de fuego`, 'abs-cold': `Absorbe ${v} de daño de frío`, 'abs-ltng': `Absorbe ${v} de daño de rayo`, 'abs-pois': `Absorbe ${v} de daño de veneno`,
+      'abs-fire%': `Absorbe un ${v} % del daño de fuego`, 'abs-ltng%': `Absorbe un ${v} % del daño de rayo`, stupidity: 'Ciega al objetivo', freeze: `Congela al objetivo ${v}`, bloody: 'Sangriento', 'dmg-to-mana': `${v} % del daño recibido se convierte en maná`,
+    };
+    if (/^res-(\w+)$/.test(k) && NOM_RES[k.slice(4)]) return `Resistencia ${NOM_RES[k.slice(4)]} ${n} %`;
+    if (/^res-(\w+)-max$/.test(k) && NOM_RES[k.split('-')[1]]) return `${n} % a la resistencia máxima ${NOM_RES[k.split('-')[1]]}`;
+    if (k === 'skilltab') { const q = RAMA[+par]; return q ? `+${v} a ${D2_CLASES[q[0]].arboles[q[1]]} (solo ${D2_CLASES[q[0]].n})` : ''; }
+    if (k === 'skill') return `+${v} a ${par}`;
+    if (['charged', 'hit-skill', 'gethit-skill', 'att-skill'].includes(k)) return k === 'charged' ? `${par} (cargas)` : `${v} % de probabilidad de lanzar ${par}`;
+    const cl = Object.entries(CLASE_COD).find(([, cc]) => cc === k); if (cl) return `+${v} a las habilidades de ${D2_CLASES[cl[0]].n}`;
+    return T[k] ? (lvl ? T[k].replace(n, n) : T[k]) : '';
+  }
   function lineas(it) {
     const l = [], d = G.p.d2, a = atrTotal(d), b = D2_BASES[it.code];
     if (it.k === 'poc') { const [v, m] = curaDe(it.t, it.niv); if (v) l.push(`Recupera el ${Math.round(v * 100)} % de la vida`); if (m) l.push(`Recupera el ${Math.round(m * 100)} % del maná`); return l; }
-    if (it.ac) l.push(`Defensa: ${it.ac}`);
-    if (it.dano) l.push(`${b && b.dosManos ? 'Daño a dos manos' : 'Daño a una mano'}: ${it.dano[0]} a ${it.dano[1]}`);
+    if (it.base) l.push(`<span style="color:${it.col}">${it.base}</span>`);
+    const ac = it.ac ? acDe(it) : 0, dd = danoDe(it);
+    if (ac) l.push(`Defensa: <span class="${ac !== it.ac ? 'az' : ''}">${ac}</span>`);
+    if (dd) l.push(`${b && b.dosManos ? 'Daño a dos manos' : 'Daño a una mano'}: <span class="${dd[0] !== it.dano[0] || dd[1] !== it.dano[1] ? 'az' : ''}">${dd[0]} a ${dd[1]}</span>`);
     if (b && b.bloq) l.push(`Probabilidad de bloquear: ${b.bloq} %`);
     if (b && b.filas) l.push(`Cinturón: ${b.filas} filas de pociones`);
     if (it.sup) l.push(`<span class="az">+${it.sup} % de ${it.ac ? 'defensa mejorada' : 'daño mejorado'}</span>`);
-    if (it.req && it.req[0]) l.push(`<span class="${a.fue < it.req[0] ? 'rojo' : ''}">Fuerza necesaria: ${it.req[0]}</span>`);
-    if (it.req && it.req[1]) l.push(`<span class="${a.des < it.req[1] ? 'rojo' : ''}">Destreza necesaria: ${it.req[1]}</span>`);
+    const r = reqDe(it);
+    if (r[1]) l.push(`<span class="${a.des < r[1] ? 'rojo' : ''}">Destreza necesaria: ${r[1]}</span>`);
+    if (r[0]) l.push(`<span class="${a.fue < r[0] ? 'rojo' : ''}">Fuerza necesaria: ${r[0]}</span>`);
+    if (it.nreq) l.push(`<span class="${G.p.nivel < it.nreq ? 'rojo' : ''}">Nivel necesario: ${it.nreq}</span>`);
     if (b && b.clase) l.push(`<span class="${b.clase !== G.p.pj ? 'rojo' : ''}">(Solo ${D2_CLASES[b.clase].n})</span>`);
-    const TXT = { ac: 'de defensa', 'dmg-min': 'al daño mínimo', 'dmg-max': 'al daño máximo', att: 'al índice de ataque', hp: 'a la vida', mana: 'al maná', str: 'a la fuerza', dex: 'a la destreza',
-      'res-all': '% a todas las resistencias', 'res-fire': '% a la resistencia al fuego', 'res-cold': '% a la resistencia al frío', 'res-ltng': '% a la resistencia al rayo', 'res-pois': '% a la resistencia al veneno',
-      'mag%': '% más de objetos mágicos', 'gold%': '% más de oro', balance1: '% de recuperación de golpes más rápida', balance2: '% de recuperación de golpes más rápida', balance3: '% de recuperación de golpes más rápida',
-      move1: '% más de velocidad al correr', move2: '% más de velocidad al correr', move3: '% más de velocidad al correr' };
-    for (const r of it.ramas || []) { const q = RAMA[r]; if (q) l.push(`<span class="az">+1 a ${D2_CLASES[q[0]].arboles[q[1]]} (solo ${D2_CLASES[q[0]].n})</span>`); }
-    for (const [k, v] of Object.entries(it.mods || {})) l.push(`<span class="az">+${v} ${TXT[k] || k}</span>`);
+    for (const pr of it.props || []) { if (pr[0] === 'ease' && !pr[2]) continue; const t = textoProp(pr); if (t) l.push(`<span class="az">${t}</span>`); }
+    if (it.set != null) {
+      const c = D2_CONJUNTOS[it.set], llevo = Object.values(d.inv.eq).filter(o => o && o.set === it.set).length;
+      (it.extra || []).forEach((pr, i) => { const t = textoProp(pr); if (t) l.push(`<span class="${llevo - 1 > i ? 'verde' : 'gris'}">${t} (${i + 2} piezas)</span>`); });
+      l.push(`<span class="oro">${c.n} (${llevo}/${c.piezas.length})</span>`);
+      for (const p of c.piezas) l.push(`<span class="${Object.values(d.inv.eq).some(o => o && o.set === it.set && o.n === p.n) ? 'verde' : 'gris'}">${p.n}</span>`);
+    }
     if (it.k === 'hech') l.push('<span class="gris">Funciona mientras esté en el inventario</span>');
     return l;
   }
@@ -268,8 +449,7 @@ const D2OBJ = (() => {
     for (const [s, n] of RANURAS) {
       const it = d.inv.eq[s], b = celda(it, 'd2o-ranura r-' + s);
       if (!it) b.innerHTML = `<small>${n}</small>`;
-      if (/^(anillo|amuleto)/.test(s) && !it) b.title = 'Anillos y amuletos: llegan con la 0.17';
-      eq.appendChild(b);
+            eq.appendChild(b);
     }
     rj.style.setProperty('--cols', COLS); rj.style.setProperty('--filas', FILAS);
     for (let i = 0; i < COLS * FILAS; i++) { const c = document.createElement('div'); c.className = 'd2o-hueco'; c.style.gridColumn = (i % COLS) + 1; c.style.gridRow = Math.floor(i / COLS) + 1; rj.appendChild(c); }
@@ -282,9 +462,9 @@ const D2OBJ = (() => {
       const puesto = Object.values(d.inv.eq).includes(sel);
       const boton = (t, fn, cls) => { const b = document.createElement('button'); b.className = 'btn ' + (cls || ''); b.textContent = t; b.onclick = () => { fn(); AUDIO.sfx('clic'); recalcular(); pintar(); }; bot.appendChild(b); };
       if (sel.k === 'base' && !puesto) boton('Equipar', () => equipar(sel));
-      if (puesto) boton('Quitar', () => { if (meter(sel)) { delete d.inv.eq[sel.slot]; } else UI.anunciar('Inventario lleno', ''); });
+      if (puesto) boton('Quitar', () => { if (meter(sel)) quitarDe(sel); else UI.anunciar('Inventario lleno', ''); });
       if (sel.k === 'poc') boton('Beber', () => { beberObjeto(sel); sel = null; });
-      boton('Tirar', () => { if (puesto) delete d.inv.eq[sel.slot]; else sacar(sel); soltarObj(G.p.x, G.p.y, sel); sel = null; }, 'gris');
+      boton('Tirar', () => { if (puesto) quitarDe(sel); else sacar(sel); soltarObj(G.p.x, G.p.y, sel); sel = null; }, 'gris');
     }
     // cinturón: columnas con sus pociones
     const ci = $('d2i-cint'); ci.innerHTML = ''; const f = filasCinto();
@@ -298,29 +478,38 @@ const D2OBJ = (() => {
     $('d2i-beber').classList.toggle('sel', d.beber);
     $('d2i-beber').textContent = d.beber ? '✔ Beber solo: activado' : '✖ Beber solo: desactivado';
   }
+  function ranuraDe(it) { const d = G.p.d2; return Object.keys(d.inv.eq).find(k => d.inv.eq[k] === it); }
+  function quitarDe(it) { const k = ranuraDe(it); if (k) delete G.p.d2.inv.eq[k]; }
   function equipar(it) {
     const d = G.p.d2;
     if (!cumple(it)) return UI.anunciar('No puedes usarlo', 'Te falta Fuerza o Destreza');
     const b = D2_BASES[it.code], fuera = [];
-    if (d.inv.eq[it.slot]) fuera.push(d.inv.eq[it.slot]);
+    const ranura = it.slot === 'anillo' ? (!d.inv.eq.anillo1 ? 'anillo1' : !d.inv.eq.anillo2 ? 'anillo2' : 'anillo1') : it.slot;
+    if (d.inv.eq[ranura]) fuera.push(d.inv.eq[ranura]);
     if (it.slot === 'arma' && b.dosManos && d.inv.eq.escudo) fuera.push(d.inv.eq.escudo);
     if (it.slot === 'escudo' && d.inv.eq.arma && D2_BASES[d.inv.eq.arma.code].dosManos) fuera.push(d.inv.eq.arma);
     sacar(it);
-    for (const o of fuera) { delete d.inv.eq[o.slot]; if (!meter(o)) soltarObj(G.p.x, G.p.y, o); }
-    d.inv.eq[it.slot] = it;
+    for (const o of fuera) { quitarDe(o); if (!meter(o)) soltarObj(G.p.x, G.p.y, o); }
+    d.inv.eq[ranura] = it;
     if (it.slot === 'cinto') rellenarCinto();
   }
   // valor de un objeto para su ranura (defensa o daño medio)
-  function valor(it) { return it.ac ? it.ac + (D2_BASES[it.code].bloq || 0) * 0.5 + (D2_BASES[it.code].filas || 0) * 4 : it.dano ? (it.dano[0] + it.dano[1]) / 2 : 0; }
+  const RANGO_Q = { normal: 0, superior: 1, magico: 2, raro: 3, conjunto: 4, unico: 5 };
+  function valor(it) {
+    const b = D2_BASES[it.code], dd = danoDe(it);
+    return (it.ac ? acDe(it) + (b.bloq || 0) * 0.5 + (b.filas || 0) * 4 : dd ? (dd[0] + dd[1]) / 2 * 2 : 0) + (it.props || []).length * 12 + RANGO_Q[it.q] * 6;
+  }
   function equiparMejor() {
     const d = G.p.d2; let n = 0;
     for (const [slot] of RANURAS) {
-      if (/^(anillo|amuleto)/.test(slot)) continue;
-      const act = d.inv.eq[slot];
-      const cand = d.inv.items.map(o => o.it).filter(it => it.k === 'base' && it.slot === slot && cumple(it) && (!D2_BASES[it.code].clase || D2_BASES[it.code].clase === G.p.pj))
+      const act = d.inv.eq[slot], tipoR = /^anillo/.test(slot) ? 'anillo' : slot;
+      const cand = d.inv.items.map(o => o.it).filter(it => it.k === 'base' && it.slot === tipoR && cumple(it))
         .filter(it => !(slot === 'arma' && D2_BASES[it.code].dosManos && d.inv.eq.escudo && !(act && D2_BASES[act.code].dosManos)))
         .sort((a, b) => valor(b) - valor(a))[0];
-      if (cand && (!act || !cumple(act) || valor(cand) > valor(act))) { equipar(cand); n++; }
+      if (cand && (!act || !cumple(act) || valor(cand) > valor(act))) {
+        if (tipoR === 'anillo') { sacar(cand); if (act) { delete d.inv.eq[slot]; if (!meter(act)) soltarObj(G.p.x, G.p.y, act); } d.inv.eq[slot] = cand; } else equipar(cand);
+        n++;
+      }
     }
     recalcular();
     return n;
@@ -330,6 +519,14 @@ const D2OBJ = (() => {
     sacar(it); if (v) curar(p.vidaMax * v); if (m) d.mana = Math.min(d.manaMax, d.mana + d.manaMax * m);
     AUDIO.sfx('beber') || AUDIO.sfx('luz');
   }
-  return { equiparMejor, valor, etiquetas, iniciar, stats, reduccion, bonoNivel, botin, tipoPocionSuelta, nivelMapa, recoger, dibujarSuelo, pintar, beberCol, curaDe, codPocion, rellenarCinto, filasCinto,
+  // (0.17) brillo del arma (MU Online): color de la rareza; cuantas más propiedades, más fuerte
+  const BRILLO = { superior: ['#ffffff', 0.35], magico: ['#5a6aff', 0.6], raro: ['#ffe640', 0.7], conjunto: ['#30ff40', 0.8], unico: ['#ffb030', 0.95] };
+  function brillo() {
+    const d = G.p.d2; if (!d || !d.inv || AJ.brilloArma === false) return null;
+    const a = d.inv.eq.arma || d.inv.eq.escudo; if (!a || !BRILLO[a.q]) return null;
+    const [c, f] = BRILLO[a.q], n = (a.props || []).length;
+    return { c, a: Math.min(1, f + n * 0.03), r: 2 + Math.min(3, n * 0.4), b: 1.2 + f * 0.4 };
+  }
+  return { brillo, reduccionPlana, conCalidad, unico, deConjunto, raro, magico, textoProp, equiparMejor, valor, etiquetas, iniciar, stats, reduccion, bonoNivel, botin, tipoPocionSuelta, nivelMapa, recoger, dibujarSuelo, pintar, beberCol, curaDe, codPocion, rellenarCinto, filasCinto,
     equipar, meter, base, hechizo, pocion, cumple, get sel() { return sel; }, set sel(v) { sel = v; } };
 })();

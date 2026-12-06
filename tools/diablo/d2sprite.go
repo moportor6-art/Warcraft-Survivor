@@ -61,6 +61,7 @@ func main() {
 	pal := flag.String("pal", "act1", "paleta")
 	ndirs := flag.Int("dirs", 8, "direcciones de salida")
 	sal := flag.String("sal", "", "png de salida")
+	solo := flag.String("solo", "", "solo estas capas (p. ej. RH,LH): para el brillo del arma")
 	sinTransp := flag.Bool("opaco", false, "dibujar también las capas transparentes como opacas")
 	flag.Parse()
 	raices := strings.Split(*raiz, ",")
@@ -100,6 +101,9 @@ func main() {
 	transp := map[d2enum.CompositeType]bool{}
 	for _, l := range cof.CofLayers {
 		n := nombres[l.Type]
+		if *solo != "" && !strings.Contains(","+strings.ToUpper(*solo)+",", ","+n+",") {
+			continue
+		}
 		wc := strings.TrimSpace(strings.ToUpper(l.WeaponClass.String()))
 		if wc == "" {
 			wc = W

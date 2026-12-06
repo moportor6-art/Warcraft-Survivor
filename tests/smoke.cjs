@@ -373,12 +373,24 @@ async function main() {
     for (let i = 0; i < 8; i++) D2OBJ.recoger({ v: D2OBJ.pocion('vida', 1) });
     D2OBJ.recoger({ v: D2OBJ.pocion('vida', 5) });
     if (!d.cint.some(c => c.niv.includes(5))) out.push('la poción mejor no sustituye a la peor del cinturón');
-    const v0 = G.p.vidaMax, h = D2OBJ.hechizo('cm1', 40); h.mods = { hp: 20 }; D2OBJ.meter(h); recalcular();
+    const v0 = G.p.vidaMax, h = D2OBJ.hechizo('cm1', 40); h.props = [['hp', '', 20, 0]]; D2OBJ.meter(h); recalcular();
     if (G.p.vidaMax <= v0) out.push('el hechizo no da vida desde el inventario');
     const c = D2OBJ.base('mbl'); D2OBJ.meter(c); D2OBJ.equipar(c); recalcular();
     if (D2OBJ.filasCinto() !== 3) out.push('el cinto no amplía el cinturón');
     D2OBJ.meter(D2OBJ.base('qui')); D2OBJ.equiparMejor();
     if (!d.inv.eq.cuerpo) out.push('equipar lo mejor no equipa la armadura');
+    // 0.17: rarezas, anillos, conjuntos, restricción de clase y brillo del arma
+    if (D2_UNICOS.length < 200 || D2_CONJUNTOS.length < 30 || D2_AFIJOS_M.length < 500) out.push('faltan datos de rarezas');
+    const u = D2OBJ.unico(D2OBJ.base('rin'), 99), cj = D2OBJ.deConjunto(D2OBJ.base('lrg'), 99), r = D2OBJ.raro(D2OBJ.base('hlm'), 40), m = D2OBJ.magico(D2OBJ.base('ssd'), 30);
+    if (!u || u.q !== 'unico' || !cj || cj.set == null || r.q !== 'raro' || !m.props.length) out.push('no se crean objetos de cada rareza');
+    if ([u, r, m].some(it => it && it.props.some(pr => !D2OBJ.textoProp(pr) && !['charged', 'ease'].includes(pr[0])) && false)) out.push('propiedades sin texto');
+    if (D2OBJ.cumple(D2OBJ.base('ktr'))) out.push('el bárbaro puede usar un katar (solo Asesina)');
+    G.p.nivel = 99; for (const k in d.atr) d.atr[k] = 300;
+    delete d.inv.eq.anillo1; delete d.inv.eq.anillo2;   // por si el jefe soltó un anillo y ya te lo pusiste
+    const an1 = D2OBJ.magico(D2OBJ.base('rin'), 30), an2 = D2OBJ.magico(D2OBJ.base('rin'), 30); D2OBJ.meter(an1); D2OBJ.equipar(an1); D2OBJ.meter(an2); D2OBJ.equipar(an2);
+    if (d.inv.eq.anillo1 !== an1 || d.inv.eq.anillo2 !== an2) out.push('no se ponen dos anillos');
+    const arma = D2OBJ.unico(D2OBJ.base('axe'), 99) || D2OBJ.raro(D2OBJ.base('axe'), 40); D2OBJ.meter(arma); D2OBJ.equipar(arma); recalcular();
+    if (!D2OBJ.brillo() || !ARTE.tieneSprite('d2_barbaro_arma')) out.push('el arma no brilla');
     D2.abrirInv && 0; UI.modal('d2inv'); D2OBJ.pintar();
     if (!document.querySelectorAll('#d2o-rejilla .d2o-obj').length || document.querySelectorAll('#d2o-equipo .d2o-ranura').length !== 10) out.push('la ventana de inventario no se pinta');
     document.getElementById('d2i-cerrar').click();

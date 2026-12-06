@@ -140,6 +140,15 @@ function dibujar() {
       if (p.invis) x.globalAlpha = 0.3 + 0.08 * Math.sin(G.t * 7);   // invisible: casi transparente, como el camuflaje original
       if (!spr || !ARTE.sprite(x, lookE, an ? an.tipo : anda ? 'walk' : 'stand', an ? an.t : G.t, p.ang, p.x, p.y, escS, { alt: p.alt, vel: an ? an.vel : anda ? ritmoPaso(lookE, p.velReal) : 1, unaVez: !!an && an.tipo !== 'channel', variante: an ? an.variante : 0, blanco: p.golpeado > 0.1 }))
         ARTE.dibujar(x, p.look, p.x, p.y, p.fr, p.izq, esc, p.golpeado > 0.1);
+      // (0.17) brillo del arma como en MU Online: la capa del arma, con el color de su rareza
+      const br = p.d2 && spr && D2OBJ.brillo();
+      if (br && ARTE.tieneSprite(lookE + '_arma')) {
+        x.save(); x.globalCompositeOperation = 'lighter';
+        const pulso = 0.75 + 0.25 * Math.sin(G.t * 4);
+        ARTE.sprite(x, lookE + '_arma', an ? an.tipo : anda ? 'walk' : 'stand', an ? an.t : G.t, p.ang, p.x, p.y, escS, { alt: p.alt, vel: an ? an.vel : anda ? ritmoPaso(lookE, p.velReal) : 1, unaVez: !!an && an.tipo !== 'channel', variante: an ? an.variante : 0,
+          filtro: `drop-shadow(0 0 ${br.r}px ${br.c}) drop-shadow(0 0 ${br.r * 2}px ${br.c}) brightness(${br.b})`, alfa: br.a * pulso });
+        x.restore();
+      }
       x.globalAlpha = 1;
     } else if (e.def) {   // aliado
       if (e.tipo === 'imagen') x.globalAlpha = 0.6;

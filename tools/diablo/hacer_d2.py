@@ -91,6 +91,9 @@ LOOKS = {
     'd2_centinela':  dict(tipo='monsters', tok='LG', arma='HTH', capas='', anims={'Stand': 'NU', 'Attack - 1': 'S1', 'Death': 'DT'}),
     'd2_estela':     dict(tipo='monsters', tok='E9', arma='HTH', capas='', anims={'Stand': 'NU', 'Attack - 1': 'A1', 'Death': 'DT'}),
 }
+# (0.17) brillo del arma: las 7 clases con solo las capas del arma (mano derecha e izquierda), mismos cuadros y origen
+for _c in ['d2_amazona', 'd2_hechicera', 'd2_nigromante', 'd2_paladin', 'd2_barbaro', 'd2_druida', 'd2_asesina']:
+    LOOKS[_c + '_arma'] = dict(LOOKS[_c], solo='RH,LH')
 if len(sys.argv) > 4: LOOKS = {k: v for k, v in LOOKS.items() if k in sys.argv[4].split(',')}
 
 def js_cargar(p):
@@ -105,7 +108,7 @@ for look, L in LOOKS.items():
         arma, capas = L['arma'], L['capas']
         if isinstance(modo, tuple): modo, arma, capas = (modo + (capas,))[:3]
         tmp = '/tmp/_d2.png'
-        r = subprocess.run([BIN, '-raiz', RAIZ, '-tipo', L['tipo'], '-tok', L['tok'], '-modo', modo, '-arma', arma, '-capas', capas, '-pal', L.get('pal', 'act1'), '-dirs', '8', '-sal', tmp], capture_output=True, text=True)
+        r = subprocess.run([BIN, '-raiz', RAIZ, '-tipo', L['tipo'], '-tok', L['tok'], '-modo', modo, '-arma', arma, '-capas', capas, '-pal', L.get('pal', 'act1'), '-dirs', '8', '-sal', tmp] + (['-solo', L['solo']] if L.get('solo') else []), capture_output=True, text=True)
         if r.returncode:
             print('  ', look, nombre, 'NO:', r.stderr.strip()[:120]); continue
         j = json.loads(r.stdout.strip().splitlines()[-1])

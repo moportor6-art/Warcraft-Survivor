@@ -13,7 +13,7 @@ def buscar(rel):
         if os.path.exists(p): return p
     return None
 def tabla(n):
-    return list(csv.DictReader(open(buscar('data/global/excel/' + n), encoding='latin1'), delimiter='\t'))
+    return [{(k or '').replace('\xef\xbb\xbf', '').strip(): v for k, v in r.items()} for r in csv.DictReader(open(buscar('data/global/excel/' + n), encoding='latin1'), delimiter='\t')]
 def nombre(k, genero='ms'):
     s = T.get(k)
     if s is None: return None
@@ -98,10 +98,72 @@ for f, pre in (('magicprefix.txt', 1), ('magicsuffix.txt', 0)):
         nm = T.get(r['Name'])
         if nm is None: continue
         for t in tipos: AFI.append({'pre': pre, 'n': nm, 'lvl': num(r['level']), 'tipo': t, 'mods': mods})
+# ─── (0.17) anillos y amuletos, tipos, afijos mágicos y raros, únicos y conjuntos ───
+for k, slot, icos in (('rin', 'anillo', ['invrin1', 'invrin2', 'invrin3', 'invrin4', 'invrin5']), ('amu', 'amuleto', ['invamu1', 'invamu2', 'invamu3'])):
+    ics = [i for i in (icono(x) for x in icos) if i]
+    BASES[k] = {'n': mayus(nombre(k)), 'g': genero(k), 'slot': slot, 'w': 1, 'h': 1, 'ico': ics[0], 'icos': ics, 'lvl': 1, 'req': [0, 0], 'tipo': 'ring' if k == 'rin' else 'amul', 'soloMagico': 1}
+ITIPOS = {}
+for r in tabla('itemtypes.txt'):
+    if r['Code']: ITIPOS[r['Code']] = [e for e in (r['Equiv1'], r['Equiv2']) if e]
+def cadena(t, vis=None):
+    vis = vis or set()
+    if t in vis: return vis
+    vis.add(t)
+    for e in ITIPOS.get(t, []): cadena(e, vis)
+    return vis
+for k, b in BASES.items(): b['tipos'] = sorted(cadena(b['tipo']))
+def mods_de(r, pares):
+    m = []
+    for c, pa, mn, mx in pares:
+        c = (r.get(c) or '').strip()
+        if c: m.append([c, (r.get(pa) or '').strip(), num(r.get(mn)), num(r.get(mx))])
+    return m
+AFM = []
+for f, pre in (('magicprefix.txt', 1), ('magicsuffix.txt', 0)):
+    for r in tabla(f):
+        if r['spawnable'] != '1' or not r['Name']: continue
+        it = [r.get('itype%d' % i, '') for i in range(1, 8)]; et = [r.get('etype%d' % i, '') for i in range(1, 6)]
+        it = [t for t in it if t]; et = [t for t in et if t]
+        if not it or all(t in ('scha', 'mcha', 'lcha') for t in it): continue
+        nm = T.get(r['Name']); 
+        if nm is None: continue
+        m = mods_de(r, [('mod%dcode' % i, 'mod%dparam' % i, 'mod%dmin' % i, 'mod%dmax' % i) for i in (1, 2, 3)])
+        if not m: continue
+        AFM.append({'pre': pre, 'n': nm, 'lvl': num(r['level']), 'max': num(r.get('maxlevel')), 'it': it, 'et': et, 'g': num(r.get('group')), 'f': max(1, num(r.get('frequency'), 1)), 'm': m,
+                    'cl': r.get('classspecific', '') or ''})
+RAROS = {'pre': [], 'suf': []}
+for f, k in (('rareprefix.txt', 'pre'), ('raresuffix.txt', 'suf')):
+    for r in tabla(f):
+        if r['name'] and T.get(r['name']): RAROS[k].append({'n': T[r['name']], 'it': [r.get('itype%d' % i) for i in range(1, 8) if r.get('itype%d' % i)]})
+UNICOS = []
+for r in tabla('uniqueitems.txt'):
+    if r.get('completed') != '1' or not r.get('code') or r['code'] not in BASES: continue
+    m = mods_de(r, [('ItemMod%dCode' % i, 'ItemMod%dParam' % i, 'ItemMod%dMin' % i, 'ItemMod%dMax' % i) for i in range(1, 11)])
+    UNICOS.append({'n': mayus(T.get(r['name']) or r['name']), 'code': r['code'], 'lvl': num(r['Level']), 'req': num(r['LevelReq']), 'm': m})
+CONJ = []
+for r in tabla('setitems.txt'):
+    if not r['Name'] or r['Name'] == 'Expansion' or not num(r.get('NumItems')): continue
+    st = {'n': mayus(T.get(r['Name']) or r['Name']), 'piezas': [],
+          'parcial': mods_de(r, [('PCode%d' % i, 'PParam%d' % i, 'PMin%d' % i, 'PMax%d' % i) for i in range(1, 9)]),
+          'total': mods_de(r, [('FCode%d' % i, 'FParam%d' % i, 'FMin%d' % i, 'FMax%d' % i) for i in range(1, 9)])}
+    for i in range(1, num(r['NumItems']) + 1):
+        code = r.get('Item%d' % i)
+        if not code or code not in BASES: continue
+        nm = r.get('Item%d Suffix' % i) or ''
+        st['piezas'].append({'n': mayus(T.get(nm) or nm), 'code': code, 'req': num(r.get('Item%d Lvlreq' % i) or r.get('Item%d LvlReq' % i)),
+            'm': mods_de(r, [('I%dCode%d' % (i, j), 'I%dParam%d' % (i, j), 'I%dMin%d' % (i, j), 'I%dMax%d' % (i, j)) for j in (1, 2)]),
+            'extra': mods_de(r, [('I%dCode%s' % (i, j), 'I%dParam%s' % (i, j), 'I%dMin%s' % (i, j), 'I%dMax%s' % (i, j)) for j in 'ABCDE'])})
+    st['lvl'] = num(r['level'])
+    if st['piezas']: CONJ.append(st)
 open(os.path.join(WWW, 'js/diablo-objetos-datos.js'), 'w', encoding='utf-8').write(
     '// Generado por tools/diablo/objetos_d2.py: objetos de Diablo II (bases, pociones, hechizos y sus afijos)\n'
     'const D2_BASES = ' + json.dumps(BASES, ensure_ascii=False, separators=(',', ':')) + ';\n'
     'const D2_POCIONES = ' + json.dumps(POC, ensure_ascii=False, separators=(',', ':')) + ';\n'
     'const D2_HECHIZOS = ' + json.dumps(HECH, ensure_ascii=False, separators=(',', ':')) + ';\n'
-    'const D2_AFIJOS = ' + json.dumps(AFI, ensure_ascii=False, separators=(',', ':')) + ';\n')
+    'const D2_AFIJOS = ' + json.dumps(AFI, ensure_ascii=False, separators=(',', ':')) + ';\n'
+    'const D2_AFIJOS_M = ' + json.dumps(AFM, ensure_ascii=False, separators=(',', ':')) + ';\n'
+    'const D2_RAROS = ' + json.dumps(RAROS, ensure_ascii=False, separators=(',', ':')) + ';\n'
+    'const D2_UNICOS = ' + json.dumps(UNICOS, ensure_ascii=False, separators=(',', ':')) + ';\n'
+    'const D2_CONJUNTOS = ' + json.dumps(CONJ, ensure_ascii=False, separators=(',', ':')) + ';\n')
+print('magicos', len(AFM), 'raros', len(RAROS['pre']), len(RAROS['suf']), 'unicos', len(UNICOS), 'conjuntos', len(CONJ), sum(len(c['piezas']) for c in CONJ))
 print('bases', len(BASES), 'pociones', len(POC), 'hechizos', len(HECH), 'afijos', len(AFI), 'iconos', len(os.listdir(SAL_ICO)))
