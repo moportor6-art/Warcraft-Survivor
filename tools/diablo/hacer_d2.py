@@ -63,6 +63,10 @@ LOOKS = {
     'd2_jerhyn': dict(tipo='monsters', tok='JE', arma='HTH', capas='', anims={'Stand': 'NU'}, pal='act2'),
     'd2_ormus':  dict(tipo='monsters', tok='OR', arma='HTH', capas='', anims={'Stand': 'NU'}, pal='act3'),
     'd2_anya':   dict(tipo='monsters', tok='XS', arma='HTH', capas='', anims={'Stand': 'NU'}, pal='act5'),
+    'd2_gheed':   dict(tipo='monsters', tok='GH', arma='HTH', capas='', anims={'Stand': 'NU'}),
+    'd2_elzix':   dict(tipo='monsters', tok='EL', arma='HTH', capas='', anims={'Stand': 'NU'}, pal='act2'),
+    'd2_alkor':   dict(tipo='monsters', tok='AL', arma='HTH', capas='', anims={'Stand': 'NU'}, pal='act3'),
+    'd2_jamella': dict(tipo='monsters', tok='JA', arma='HTH', capas='', anims={'Stand': 'NU'}, pal='act4'),
     'd2_tyrael': dict(tipo='monsters', tok='TY', arma='HTH', capas='', anims={'Stand': 'NU'}, pal='act2'),
     # (0.15) actos III–V
     'd2_fetiche':     dict(tipo='monsters', tok='FE', arma='1HS', capas='RH=FBL', anims=MON(**{'Death': ('DT', 'HTH', '')}), pal='act3'),

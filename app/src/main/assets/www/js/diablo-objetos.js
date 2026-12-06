@@ -156,6 +156,8 @@ const D2OBJ = (() => {
     for (let i = 0; i < nObj; i++) { const c = elegirBase(ml); if (c) soltarObj(e.x, e.y, conCalidad(c, ml, mod)); }
     // anillos y amuletos (siempre mágicos o mejores)
     if (Math.random() < (e.jefe ? 0.35 : e.elite ? 0.05 : 0.002)) soltarObj(e.x, e.y, conCalidad(Math.random() < 0.65 ? 'rin' : 'amu', ml, mod));
+    // oro: en Santuario los monstruos sueltan oro a menudo, como en el original
+    if (G.mapa.fq === 'diablo' && !e.jefe && Math.random() < 0.08) soltar(e.x - 6, e.y + 4, 'oro', Math.round((2 + Math.random() * 4) * (1 + (G.mapa.orden || 0) * 0.4)));
     const pH = e.jefe ? 0.4 : e.elite ? 0.06 : 0.0025;
     if (Math.random() < pH) { const r = Math.random(), c = ml >= 50 && r < 0.2 ? 'cm3' : r < 0.55 ? 'cm1' : r < 0.85 ? 'cm2' : 'cm3'; soltarObj(e.x, e.y, hechizo(c, ml)); }
   }
@@ -527,6 +529,6 @@ const D2OBJ = (() => {
     const [c, f] = BRILLO[a.q], n = (a.props || []).length;
     return { c, a: Math.min(1, f + n * 0.03), r: 2 + Math.min(3, n * 0.4), b: 1.2 + f * 0.4 };
   }
-  return { brillo, reduccionPlana, conCalidad, unico, deConjunto, raro, magico, textoProp, equiparMejor, valor, etiquetas, iniciar, stats, reduccion, bonoNivel, botin, tipoPocionSuelta, nivelMapa, recoger, dibujarSuelo, pintar, beberCol, curaDe, codPocion, rellenarCinto, filasCinto,
+  return { lineas, nivelPocion, brillo, reduccionPlana, conCalidad, unico, deConjunto, raro, magico, textoProp, equiparMejor, valor, etiquetas, iniciar, stats, reduccion, bonoNivel, botin, tipoPocionSuelta, nivelMapa, recoger, dibujarSuelo, pintar, beberCol, curaDe, codPocion, rellenarCinto, filasCinto,
     equipar, meter, base, hechizo, pocion, cumple, get sel() { return sel; }, set sel(v) { sel = v; } };
 })();

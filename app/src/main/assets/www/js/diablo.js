@@ -692,5 +692,5 @@ const D2 = (() => {
   if (document.readyState !== 'loading') crearVentanas(); else document.addEventListener('DOMContentLoaded', crearVentanas);
 
   return { bonoInvoc, iniciar, sync, stats, despuesRecalcular, multDano, efe, puedePagar, pagar, TIPOS, usar, trasUsar, alMorir, alRecibir, actualizar, beber, recoger, subirNivel,
-    aprender, equipar, quitar, autoPunto, estado, dibujarDebajo, dibujarEncima, dibujarGema, hud, tocar, abrirArbol, abrirStats, pausa, coste, ranuras, POCION };
+    aprender, equipar, quitar, autoPunto, estado, dibujarDebajo, dibujarEncima, dibujarGema, hud, tocar, abrirArbol, abrirStats, abrirInv, pausa, coste, ranuras, POCION };
 })();

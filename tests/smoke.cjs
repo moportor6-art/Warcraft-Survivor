@@ -399,6 +399,30 @@ async function main() {
     return out;
   });
   if (obj.length) fail.push('Objetos de Diablo II: ' + obj.join(' · '));
+  // 0.18: mercaderes de Santuario — comprar, apostar, vender, tomos y tiendas de otras franquicias
+  const merc = await page.evaluate(async () => {
+    const out = [];
+    document.querySelectorAll('.pantalla.modal').forEach(m => (m.style.display = 'none'));
+    const r0 = JSON.stringify(PERFIL.d2ranuras || {}); PERFIL.d2vistos = Object.assign(PERFIL.d2vistos || {}, { video_d2intro: 1, cementerio: 1 });
+    nuevaPartida('d2_paladin', MAPAS.findIndex(m => m.id === 'cementerio'), 'normal'); UI.pantalla(null); G.modal = null; G.pausa = false; G.oroPartida = 99999;
+    const T = D2TIENDA.estado; if (!T || T.n !== 'Gheed') { out.push('no hay mercader en el Cementerio'); return out; }
+    D2TIENDA.abrir(); if (G.modal !== 'd2tienda') out.push('no se abre el mercader');
+    const tab = t => [...document.querySelectorAll('#d2t-tabs .pestana')].find(b => b.textContent === t).click();
+    const primero = () => { const a = document.querySelector('#d2t-lista .d2t-art'); if (a) a.click(); return a; };
+    const pulsar = () => [...document.querySelectorAll('#d2t-bot .btn')][0].click();
+    tab('Armas'); const n0 = G.p.d2.inv.items.length; primero(); pulsar(); if (G.p.d2.inv.items.length !== n0 + 1) out.push('no se compra un arma');
+    tab('Apostar'); primero(); pulsar(); if (G.p.d2.inv.items.length !== n0 + 2 || G.p.d2.inv.items[n0 + 1].it.q === 'normal') out.push('apostar no da un objeto mágico o mejor');
+    tab('Vender'); const o0 = G.oroPartida; primero(); pulsar(); if (G.oroPartida <= o0) out.push('vender no da oro');
+    tab('Varios'); const ant = D2.ranuras('d2_paladin').act; [...document.querySelectorAll('#d2t-lista .d2t-art')].find(b => b.textContent.includes('activa')).click(); pulsar();
+    if (D2.ranuras('d2_paladin').act !== ant + 1) out.push('el tomo no da una ranura');
+    tab('Azeroth'); const o1 = G.oroPartida; primero(); pulsar(); if (G.oroPartida >= o1) out.push('no se compra en la pestaña de Azeroth');
+    D2TIENDA.cerrar(); PERFIL.d2ranuras = JSON.parse(r0); guardarPerfil();
+    nuevaPartida('d2_barbaro', 0, 'normal'); UI.pantalla(null); if (!D2TIENDA.estado) out.push('Gheed no viaja a Azeroth con una clase de Diablo');
+    nuevaPartida('jaina', 0, 'normal'); UI.pantalla(null); if (D2TIENDA.estado) out.push('mercader de Santuario en Azeroth sin clase de Diablo');
+    G.modal = null; G.pausa = false; UI.menu();
+    return out;
+  });
+  if (merc.length) fail.push('Mercaderes: ' + merc.join(' · '));
   // 0.14: Santuario, actos I y II — mapas originales, monstruos, jefes, diálogo de misión y clases por misión
   const san = await page.evaluate(async () => {
     const out = [];

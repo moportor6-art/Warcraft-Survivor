@@ -64,6 +64,20 @@ voces = {}
 for look, (car, pat) in VOCES.items():
     fs = sfx(car, pat)[:3]
     if fs: voces[look] = {'grito': [ogg(f, 'sfx/d2/' + car + '_' + os.path.basename(f)[:-4] + '.ogg', '3', True) for f in fs]}
+# (0.18) saludos y despedidas de los mercaderes (voz en español)
+SP = os.path.join(D, 'speech/data/local/sfx'); XT = os.path.join(D, 'xtalk/data/local/sfx')
+MERC = {'d2_gheed': (SP + '/act1/gheed', 'ghe', ['hello', 'greetings', 'letsdeal', 'whatchaneed', 'mayihelpyou'], ['goodbye', 'farewell']),
+        'd2_elzix': (SP + '/act2/elzix', 'elz', ['hello', 'greetings', 'whatchaneed', 'whatchapleasure'], ['goodbye', 'farewell', 'comeagain']),
+        'd2_alkor': (SP + '/act3/alkor', 'alk', ['hello', 'greetings', 'whatcanidoforyou', 'whatdoyouneed'], ['goodbye', 'farewell', 'yesyesgoodbye']),
+        'd2_jamella': (SP + '/act4/jamella/young', 'jam', ['hello', 'greetings', 'whatcanidoforyou', 'whatdoyouneed', 'welcome'], ['goodbye', 'farewell']),
+        'd2_anya': (XT + '/act5/anya', 'any', ['hello', 'hellowarrior', 'canihelpyou', 'whatareneeds'], [])}
+for look, (car, pre, hola, adios) in MERC.items():
+    v = {}
+    for cat, l in (('si', hola), ('listo', adios)):
+        fs = [os.path.join(car, pre + '_' + n + '.wav') for n in l]
+        fs = [f for f in fs if os.path.exists(f)]
+        if fs: v[cat] = [ogg(f, 'voces/d2/' + os.path.basename(f)[:-4] + '.ogg', '4', True) for f in fs]
+    if v: voces[look] = v
 open(os.path.join(WWW, 'js/diablo-audio-datos.js'), 'w', encoding='utf-8').write(
     '// Generado por tools/diablo/audio_d2.py: música y sonidos originales de Diablo II\n'
     'Object.assign(AUDIO_META.musica, ' + json.dumps(musica, separators=(',', ':')) + ');\n'

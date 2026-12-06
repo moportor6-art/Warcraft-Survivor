@@ -86,6 +86,7 @@ function dibujar() {
     }
   }
   EVENTOS.dibujarSuelo(x);
+  if (typeof D2TIENDA !== 'undefined') D2TIENDA.dibujar(x);   // (0.18) mercader de Santuario
   // entidades ordenadas por altura
   const lista = [];
   const visible = (e, m) => e.x > x0 - m && e.x < x0 + ancho + m && e.y > y0 - m && e.y < y0 + alto + m * 2;

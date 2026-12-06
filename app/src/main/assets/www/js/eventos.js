@@ -113,7 +113,10 @@ const EVENTOS = (() => {
   function iniciar() {
     E = null; if (G) G.ev = null;
     const D = typeof EVENTOS_MAPA !== 'undefined' && EVENTOS_MAPA[G.mapa.id];
-    if (!D || !MAPA.activo || G.modo === 'sheeptag') return;
+    if (!D || !MAPA.activo || G.modo === 'sheeptag') {   // (0.18) sin datos del mapa (Santuario): estado mínimo para comprar en otras tiendas
+      if (G.modo !== 'sheeptag') E = G.ev = { camps: [], edif: [], lug: [], mis: [], comprados: {}, llamas: 0, sigRev: 0, cerca: null, oroMinas: 0, avisoT: 0 };
+      return;
+    }
     PERFIL.misSec = PERFIL.misSec || {};
     const K = MAPA.G;
     E = G.ev = { camps: [], edif: [], lug: [], mis: [], comprados: {}, llamas: 0, sigRev: 0, cerca: null, oroMinas: 0, avisoT: 0 };
