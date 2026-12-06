@@ -171,7 +171,7 @@ async function main() {
     await new Promise(r => setTimeout(r, 1500));
     out.push('lobos:' + (G.en.length > 0));
     G.p.inmune = 0; danarJugador(5); out.push('vidas:' + G.p.vida);
-    G.t = SHEEPTAG.duracion + 1; for (let i = 0; i < 20 && !G.fin; i++) await new Promise(r => setTimeout(r, 150)); out.push('gana:' + (G.fin && G.gano));
+    G.p.inmune = 99; G.t = SHEEPTAG.duracion + 1; for (let i = 0; i < 20 && !G.fin; i++) await new Promise(r => setTimeout(r, 150)); out.push('gana:' + (G.fin && G.gano));
     return out.join(' ');
   });
   if (f2 !== 'rana:true deambula:true bum:true mitico:true oveja:true granja:1 lobos:true vidas:2 gana:true') fail.push('fase 2: ' + f2);
