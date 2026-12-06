@@ -45,6 +45,7 @@ const D2OBJ = (() => {
       it.n = b.n + ' ' + (b.g[1] === 'p' ? 'superiores' : 'superior');
       it.sup = Math.round(pc * 100);
     }
+    if (typeof D2RUNA !== 'undefined') D2RUNA.alCrear(it);   // (0.19) huecos
     return it;
   }
   function elegirBase(ml) {
@@ -158,6 +159,7 @@ const D2OBJ = (() => {
     if (Math.random() < (e.jefe ? 0.35 : e.elite ? 0.05 : 0.002)) soltarObj(e.x, e.y, conCalidad(Math.random() < 0.65 ? 'rin' : 'amu', ml, mod));
     // oro: en Santuario los monstruos sueltan oro a menudo, como en el original
     if (G.mapa.fq === 'diablo' && !e.jefe && Math.random() < 0.08) soltar(e.x - 6, e.y + 4, 'oro', Math.round((2 + Math.random() * 4) * (1 + (G.mapa.orden || 0) * 0.4)));
+    if (typeof D2RUNA !== 'undefined') D2RUNA.botin(e, ml, soltarObj);   // (0.19) runas y gemas
     const pH = e.jefe ? 0.4 : e.elite ? 0.06 : 0.0025;
     if (Math.random() < pH) { const r = Math.random(), c = ml >= 50 && r < 0.2 ? 'cm3' : r < 0.55 ? 'cm1' : r < 0.85 ? 'cm2' : 'cm3'; soltarObj(e.x, e.y, hechizo(c, ml)); }
   }
@@ -258,6 +260,7 @@ const D2OBJ = (() => {
       T.ac += acDe(it);
       const dd = danoDe(it); if (dd) { T.dmin += dd[0]; T.dmax += dd[1]; }
       const b = D2_BASES[it.code]; if (b && b.bloq) T.block += b.bloq;
+      if (it.engarces && it.engarces.length) sumarProps(T, D2RUNA.propsEngarce(it));   // (0.19) gemas y runas engarzadas
       sumarProps(T, (it.props || []).filter(p => !/^(ac%|ac\/lvl|ac%\/lvl|dmg%|dmg%\/lvl|dmg-min|dmg-max|dmg-norm|dmg\/lvl|ease)$/.test(p[0])));
       if (it.set != null && it.extra) sumarProps(T, it.extra.slice(0, Math.max(0, nSet[it.set] - 1)));   // bonos de la pieza: uno por cada otra pieza del conjunto
     }
@@ -281,15 +284,15 @@ const D2OBJ = (() => {
     st.suerte += T.mag / 100; st.oro += T.gold / 100;
     st.espinas += T.thorns / 200;
     st.quemaP += T.ow / 400;
-    d.manaObj = T.mana; d.manaPct = T.manap; d.regenObj = T.regenM; d.resist = T.res; d.redP = T.redP; d.redF = T.redF;
+    d.manaObj = T.mana; d.manaPct = T.manap; d.regenObj = T.regenM + (typeof D2TEMPLO !== 'undefined' ? D2TEMPLO.activo('mana') : 0); d.resist = T.res; d.redP = T.redP; d.redF = T.redF;
     d.bonoRama = T.rama.map(v => v + T.todas + T.clase); d.bonoHab = T.hab;
     // el cinto marca las filas del cinturón: lo que sobra vuelve al inventario
     if (G && G.p && G.p.d2 === d) { const f = filasCinto(); for (const c of d.cint) while (c.niv.length > f) { const n = c.niv.pop(); if (!meter(pocion(c.t, n))) soltarObj(G.p.x, G.p.y, pocion(c.t, n)); } for (const c of d.cint) c.n = c.niv.length; }
   }
   // resistencias y reducción de daño: menos daño recibido
-  function reduccion() { const d = G.p.d2; return d ? Math.min(0.5, (d.resist || 0) / 200 + (d.redP || 0) / 100) : 0; }
+  function reduccion() { const d = G.p.d2, tr = typeof D2TEMPLO !== 'undefined' ? D2TEMPLO.activo('res') : 0; return d ? Math.min(0.5, ((d.resist || 0) + tr) / 200 + (d.redP || 0) / 100) : 0; }
   function reduccionPlana() { const d = G.p.d2; return d ? (d.redF || 0) * 0.5 : 0; }
-  function bonoNivel(id) { const d = G.p.d2, h = H[id]; if (!d || !h || h.d2 !== G.p.pj) return 0; return (d.bonoRama ? d.bonoRama[h.ar] || 0 : 0) + (d.bonoHab && d.bonoHab[id] || 0); }
+  function bonoNivel(id) { const d = G.p.d2, h = H[id]; if (!d || !h || h.d2 !== G.p.pj) return 0; return (d.bonoRama ? d.bonoRama[h.ar] || 0 : 0) + (d.bonoHab && d.bonoHab[id] || 0) + (typeof D2TEMPLO !== 'undefined' ? D2TEMPLO.activo('hab') : 0); }
 
   // ─── pociones ───
   function beberCol(c) {   // la mejor de la columna
@@ -323,6 +326,7 @@ const D2OBJ = (() => {
   // ─── recoger del suelo ───
   function recoger(g) {
     const d = G.p.d2, it = g.v; if (!d || !it) return false;
+    if (it.k === 'cubo') return D2RUNA.recogerCubo();
     let ok;
     if (it.k === 'poc') ok = guardarPocion(it);
     else {
@@ -412,6 +416,8 @@ const D2OBJ = (() => {
   }
   function lineas(it) {
     const l = [], d = G.p.d2, a = atrTotal(d), b = D2_BASES[it.code];
+    if (it.k === 'eng') return D2RUNA.lineas(it);
+    if (it.k === 'cubo') return ['Transmuta runas, gemas, pociones y más.'];
     if (it.k === 'poc') { const [v, m] = curaDe(it.t, it.niv); if (v) l.push(`Recupera el ${Math.round(v * 100)} % de la vida`); if (m) l.push(`Recupera el ${Math.round(m * 100)} % del maná`); return l; }
     if (it.base) l.push(`<span style="color:${it.col}">${it.base}</span>`);
     const ac = it.ac ? acDe(it) : 0, dd = danoDe(it);
@@ -432,6 +438,7 @@ const D2OBJ = (() => {
       l.push(`<span class="oro">${c.n} (${llevo}/${c.piezas.length})</span>`);
       for (const p of c.piezas) l.push(`<span class="${Object.values(d.inv.eq).some(o => o && o.set === it.set && o.n === p.n) ? 'verde' : 'gris'}">${p.n}</span>`);
     }
+    if (it.k === 'base' && typeof D2RUNA !== 'undefined') l.push(...D2RUNA.lineas(it));
     if (it.k === 'hech') l.push('<span class="gris">Funciona mientras esté en el inventario</span>');
     return l;
   }
@@ -448,6 +455,7 @@ const D2OBJ = (() => {
     crearVentana();
     const d = G.p.d2, eq = $('d2o-equipo'), rj = $('d2o-rejilla'); if (!eq) return;
     eq.innerHTML = ''; rj.innerHTML = '';
+    const cb = $('d2o-cubo'); if (cb) cb.style.display = typeof D2RUNA !== 'undefined' && D2RUNA.tiene() ? '' : 'none';
     for (const [s, n] of RANURAS) {
       const it = d.inv.eq[s], b = celda(it, 'd2o-ranura r-' + s);
       if (!it) b.innerHTML = `<small>${n}</small>`;
@@ -466,6 +474,11 @@ const D2OBJ = (() => {
       if (sel.k === 'base' && !puesto) boton('Equipar', () => equipar(sel));
       if (puesto) boton('Quitar', () => { if (meter(sel)) quitarDe(sel); else UI.anunciar('Inventario lleno', ''); });
       if (sel.k === 'poc') boton('Beber', () => { beberObjeto(sel); sel = null; });
+      if (sel.k === 'eng') {   // (0.19) engarzar: elige el objeto (puesto o en el inventario) con huecos libres
+        const dest = Object.values(d.inv.eq).concat(d.inv.items.map(o => o.it)).filter(o => D2RUNA.puedeEngarzar(o));
+        if (!dest.length) det.insertAdjacentHTML('beforeend', '<div class="gris">No tienes ningún objeto con huecos libres.</div>');
+        for (const o of dest) boton('Engarzar en ' + o.n, () => { const g = sel; if (D2RUNA.engarzar(g, o)) { sacar(g); sel = o; AUDIO.sfx('objeto'); } });
+      }
       boton('Tirar', () => { if (puesto) quitarDe(sel); else sacar(sel); soltarObj(G.p.x, G.p.y, sel); sel = null; }, 'gris');
     }
     // cinturón: columnas con sus pociones
@@ -496,7 +509,7 @@ const D2OBJ = (() => {
     if (it.slot === 'cinto') rellenarCinto();
   }
   // valor de un objeto para su ranura (defensa o daño medio)
-  const RANGO_Q = { normal: 0, superior: 1, magico: 2, raro: 3, conjunto: 4, unico: 5 };
+  const RANGO_Q = { normal: 0, superior: 1, magico: 2, raro: 3, conjunto: 4, unico: 5, palabra: 5 };
   function valor(it) {
     const b = D2_BASES[it.code], dd = danoDe(it);
     return (it.ac ? acDe(it) + (b.bloq || 0) * 0.5 + (b.filas || 0) * 4 : dd ? (dd[0] + dd[1]) / 2 * 2 : 0) + (it.props || []).length * 12 + RANGO_Q[it.q] * 6;
@@ -522,13 +535,13 @@ const D2OBJ = (() => {
     AUDIO.sfx('beber') || AUDIO.sfx('luz');
   }
   // (0.17) brillo del arma (MU Online): color de la rareza; cuantas más propiedades, más fuerte
-  const BRILLO = { superior: ['#ffffff', 0.35], magico: ['#5a6aff', 0.6], raro: ['#ffe640', 0.7], conjunto: ['#30ff40', 0.8], unico: ['#ffb030', 0.95] };
+  const BRILLO = { superior: ['#ffffff', 0.35], magico: ['#5a6aff', 0.6], raro: ['#ffe640', 0.7], conjunto: ['#30ff40', 0.8], unico: ['#ffb030', 0.95], palabra: ['#ffd890', 1] };
   function brillo() {
     const d = G.p.d2; if (!d || !d.inv || AJ.brilloArma === false) return null;
     const a = d.inv.eq.arma || d.inv.eq.escudo; if (!a || !BRILLO[a.q]) return null;
     const [c, f] = BRILLO[a.q], n = (a.props || []).length;
     return { c, a: Math.min(1, f + n * 0.03), r: 2 + Math.min(3, n * 0.4), b: 1.2 + f * 0.4 };
   }
-  return { lineas, nivelPocion, brillo, reduccionPlana, conCalidad, unico, deConjunto, raro, magico, textoProp, equiparMejor, valor, etiquetas, iniciar, stats, reduccion, bonoNivel, botin, tipoPocionSuelta, nivelMapa, recoger, dibujarSuelo, pintar, beberCol, curaDe, codPocion, rellenarCinto, filasCinto,
+  return { soltarSuelo: it => soltarObj(G.p.x, G.p.y, it), lineas, nivelPocion, brillo, reduccionPlana, conCalidad, unico, deConjunto, raro, magico, textoProp, equiparMejor, valor, etiquetas, iniciar, stats, reduccion, bonoNivel, botin, tipoPocionSuelta, nivelMapa, recoger, dibujarSuelo, pintar, beberCol, curaDe, codPocion, rellenarCinto, filasCinto,
     equipar, meter, base, hechizo, pocion, cumple, get sel() { return sel; }, set sel(v) { sel = v; } };
 })();

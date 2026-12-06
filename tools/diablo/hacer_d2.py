@@ -67,6 +67,11 @@ LOOKS = {
     'd2_elzix':   dict(tipo='monsters', tok='EL', arma='HTH', capas='', anims={'Stand': 'NU'}, pal='act2'),
     'd2_alkor':   dict(tipo='monsters', tok='AL', arma='HTH', capas='', anims={'Stand': 'NU'}, pal='act3'),
     'd2_jamella': dict(tipo='monsters', tok='JA', arma='HTH', capas='', anims={'Stand': 'NU'}, pal='act4'),
+    # (0.19) templos (santuarios) de cada acto: quieto, al activarse y ya usado
+    'd2_templo1': dict(tipo='objects', tok='SF', arma='HTH', capas='', anims={'Stand': 'NU', 'Attack - 1': 'OP', 'Death': 'ON'}),
+    'd2_templo2': dict(tipo='objects', tok='ZS', arma='HTH', capas='', anims={'Stand': 'NU', 'Attack - 1': 'OP', 'Death': 'ON'}, pal='act2'),
+    'd2_templo3': dict(tipo='objects', tok='JS', arma='HTH', capas='', anims={'Stand': 'NU', 'Attack - 1': 'OP', 'Death': 'ON'}, pal='act3'),
+    'd2_templo4': dict(tipo='objects', tok='IX', arma='HTH', capas='', anims={'Stand': 'NU', 'Attack - 1': 'OP', 'Death': 'ON'}, pal='act4'),
     'd2_tyrael': dict(tipo='monsters', tok='TY', arma='HTH', capas='', anims={'Stand': 'NU'}, pal='act2'),
     # (0.15) actos III–V
     'd2_fetiche':     dict(tipo='monsters', tok='FE', arma='1HS', capas='RH=FBL', anims=MON(**{'Death': ('DT', 'HTH', '')}), pal='act3'),

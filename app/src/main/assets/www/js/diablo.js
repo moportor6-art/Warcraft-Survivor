@@ -657,7 +657,7 @@ const D2 = (() => {
         <div class="d2o-der"><div class="d2o-rejilla" id="d2o-rejilla"></div><div class="d2o-det" id="d2o-det"></div><div class="botones" id="d2o-bot"></div></div>
       </div>
       <div class="d2o-cint"><span>Cinturón</span><div id="d2i-cint" class="d2i-cint"></div></div>
-      <div class="botones"><button class="btn" id="d2o-mejor">Equipar lo mejor</button><button class="btn gris" id="d2i-beber"></button><button class="btn rojo" id="d2i-cerrar">Continuar</button></div>
+      <div class="botones"><button class="btn" id="d2o-cubo" style="display:none">Cubo Horádrico</button><button class="btn" id="d2o-mejor">Equipar lo mejor</button><button class="btn gris" id="d2i-beber"></button><button class="btn rojo" id="d2i-cerrar">Continuar</button></div>
     </div></div>
     <div class="pantalla modal d2" id="d2stats"><div class="caja d2caja">
       <h2 id="d2s-t"></h2><div id="d2s-libres" class="d2a-pts"></div>
@@ -671,6 +671,7 @@ const D2 = (() => {
     $('d2a-siempre').onclick = () => { AJ.autoAprender = !AJ.autoAprender; guardarAjustes(); if (AJ.autoAprender) gastarAuto(); AUDIO.sfx('clic'); pintarArbol(); };
     $('d2a-atr').onclick = () => { UI.cerrarModal('d2arbol'); const dp = desdePausa; pintarStats(); UI.modal('d2stats'); desdePausa = dp; };
     $('d2s-cerrar').onclick = cerrarStats;
+    $('d2o-cubo').onclick = () => D2RUNA.abrirCubo();   // (0.19)
     $('d2i-cerrar').onclick = () => { UI.cerrarModal('d2inv'); if (desdePausa) UI.botonPausa(); };
     $('d2i-beber').onclick = () => { const d = G.p.d2; d.beber = !d.beber; PERFIL.d2Beber = d.beber; guardarPerfil(); AUDIO.sfx('clic'); pintarInv(); };
     $('d2s-arbol').onclick = () => { UI.cerrarModal('d2stats'); const dp = desdePausa; pintarArbol(); UI.modal('d2arbol'); desdePausa = dp; };

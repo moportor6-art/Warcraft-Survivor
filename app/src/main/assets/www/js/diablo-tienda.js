@@ -32,6 +32,7 @@ const D2TIENDA = (() => {
   // ─── precios ───
   function precio(it) {
     if (it.k === 'poc') return PRECIO_POC[it.niv] || 200;
+    if (it.k === 'eng') { const n = /^r\d\d$/.test(it.code) ? +it.code.slice(1) : 0; return n ? Math.round(10 * Math.pow(n, 1.7)) : 15 * (1 + ['c', 'f', 's', 'l', 'p'].indexOf(it.code[1] === 'k' ? 'c' : it.code[1])) * 2; }
     const b = D2_BASES[it.code] || {}, base = 8 + (b.lvl || 1) * 3 + (b.soloMagico ? 40 : 0);
     return Math.round(base * (Q[it.q] || 1) * (1 + (it.props || []).length * 0.3) * (1 + (G.mapa.orden || 0) * 0.06));
   }

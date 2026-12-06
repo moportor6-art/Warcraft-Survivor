@@ -26,6 +26,7 @@ def mayus(s): return s[:1].upper() + s[1:]
 PAL = buscar('data/global/palette/units/pal.dat') or buscar('data/global/palette/act1/pal.dat')
 SAL_ICO = os.path.join(WWW, 'assets/ui/d2/obj'); os.makedirs(SAL_ICO, exist_ok=True)
 def icono(inv):
+    inv = inv.lower() if inv else inv
     dst = os.path.join(SAL_ICO, inv + '.webp')
     if os.path.exists(dst): return inv
     src = buscar('data/global/items/' + inv + '.dc6')
@@ -49,7 +50,7 @@ for r in tabla('armor.txt'):
     k = r['code']; n = nombre(k, genero(k)); ic = icono(r['invfile'])
     if not n or not ic: continue
     b = {'n': mayus(n), 'g': genero(k), 'slot': RANURA[r['type']], 'w': num(r['invwidth']), 'h': num(r['invheight']), 'ico': ic, 'lvl': num(r['level']),
-         'req': [num(r['reqstr']), 0], 'ac': [num(r['minac']), num(r['maxac'])], 'tipo': r['type']}
+         'req': [num(r['reqstr']), 0], 'ac': [num(r['minac']), num(r['maxac'])], 'tipo': r['type'], 'huecos': num(r.get('gemsockets'))}
     if num(r['block']): b['bloq'] = num(r['block'])
     if r['type'] == 'belt': b['filas'] = BELTS[num(r['belt'])] if num(r['belt']) < len(BELTS) else 2
     if r['type'] in CLASE_TIPO: b['clase'] = CLASE_TIPO[r['type']]
@@ -62,7 +63,7 @@ for r in tabla('weapons.txt'):
     mn, mx = (num(r['2handmindam']), num(r['2handmaxdam'])) if dos else (num(r['mindam']), num(r['maxdam']))
     if not mx: mn, mx = num(r['minmisdam']), num(r['maxmisdam'])
     b = {'n': mayus(n), 'g': genero(k), 'slot': 'arma', 'w': num(r['invwidth']), 'h': num(r['invheight']), 'ico': ic, 'lvl': num(r['level']),
-         'req': [num(r['reqstr']), num(r['reqdex'])], 'dano': [mn, mx], 'tipo': r['type']}
+         'req': [num(r['reqstr']), num(r['reqdex'])], 'dano': [mn, mx], 'tipo': r['type'], 'huecos': num(r.get('gemsockets'))}
     if dos: b['dosManos'] = 1
     if r['type'] in CLASE_TIPO: b['clase'] = CLASE_TIPO[r['type']]
     BASES[k] = b
@@ -155,6 +156,24 @@ for r in tabla('setitems.txt'):
             'extra': mods_de(r, [('I%dCode%s' % (i, j), 'I%dParam%s' % (i, j), 'I%dMin%s' % (i, j), 'I%dMax%s' % (i, j)) for j in 'ABCDE'])})
     st['lvl'] = num(r['level'])
     if st['piezas']: CONJ.append(st)
+# ─── (0.19) gemas y runas (engarzables), palabras rúnicas y el Cubo Horádrico ───
+MISC = {r['code']: r for r in tabla('misc.txt')}
+ENG = {}
+for r in tabla('gems.txt'):
+    k = r.get('code')
+    if not k or k not in MISC: continue
+    ic = icono(MISC[k]['invfile'])
+    if not ic: continue
+    pr = lambda pre: mods_de(r, [(pre + 'Mod%dCode' % i, pre + 'Mod%dParam' % i, pre + 'Mod%dMin' % i, pre + 'Mod%dMax' % i) for i in (1, 2, 3)])
+    nm = nombre(k) or r['name']
+    ENG[k] = {'n': mayus(nm), 'ico': ic, 'lvl': num(MISC[k]['level']), 'arma': pr('weapon'), 'yelmo': pr('helm'), 'escudo': pr('shield'), 'runa': 1 if re.fullmatch(r'r\d\d', k) else 0}
+PALABRAS = []
+for r in tabla('runes.txt'):
+    runas = [r.get('Rune%d' % i) for i in range(1, 7) if r.get('Rune%d' % i)]
+    if not runas or not r.get('T1Code1') or any(x not in ENG for x in runas): continue
+    PALABRAS.append({'n': mayus(T.get(r['Name']) or r['Rune Name']), 'it': [r.get('itype%d' % i) for i in range(1, 7) if r.get('itype%d' % i)], 'et': [r.get('etype%d' % i) for i in range(1, 4) if r.get('etype%d' % i)],
+                     'r': runas, 'm': mods_de(r, [('T1Code%d' % i, 'T1Param%d' % i, 'T1Min%d' % i, 'T1Max%d' % i) for i in range(1, 8)])})
+CUBO = {'n': mayus(nombre('box')), 'ico': icono(MISC['box']['invfile']) if 'box' in MISC else None}
 open(os.path.join(WWW, 'js/diablo-objetos-datos.js'), 'w', encoding='utf-8').write(
     '// Generado por tools/diablo/objetos_d2.py: objetos de Diablo II (bases, pociones, hechizos y sus afijos)\n'
     'const D2_BASES = ' + json.dumps(BASES, ensure_ascii=False, separators=(',', ':')) + ';\n'
@@ -164,6 +183,10 @@ open(os.path.join(WWW, 'js/diablo-objetos-datos.js'), 'w', encoding='utf-8').wri
     'const D2_AFIJOS_M = ' + json.dumps(AFM, ensure_ascii=False, separators=(',', ':')) + ';\n'
     'const D2_RAROS = ' + json.dumps(RAROS, ensure_ascii=False, separators=(',', ':')) + ';\n'
     'const D2_UNICOS = ' + json.dumps(UNICOS, ensure_ascii=False, separators=(',', ':')) + ';\n'
-    'const D2_CONJUNTOS = ' + json.dumps(CONJ, ensure_ascii=False, separators=(',', ':')) + ';\n')
+    'const D2_CONJUNTOS = ' + json.dumps(CONJ, ensure_ascii=False, separators=(',', ':')) + ';\n'
+    'const D2_ENGARCES = ' + json.dumps(ENG, ensure_ascii=False, separators=(',', ':')) + ';\n'
+    'const D2_PALABRAS = ' + json.dumps(PALABRAS, ensure_ascii=False, separators=(',', ':')) + ';\n'
+    'const D2_CUBO = ' + json.dumps(CUBO, ensure_ascii=False, separators=(',', ':')) + ';\n')
+print('engarces', len(ENG), 'palabras', len(PALABRAS), 'cubo', CUBO)
 print('magicos', len(AFM), 'raros', len(RAROS['pre']), len(RAROS['suf']), 'unicos', len(UNICOS), 'conjuntos', len(CONJ), sum(len(c['piezas']) for c in CONJ))
 print('bases', len(BASES), 'pociones', len(POC), 'hechizos', len(HECH), 'afijos', len(AFI), 'iconos', len(os.listdir(SAL_ICO)))

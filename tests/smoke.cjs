@@ -423,6 +423,31 @@ async function main() {
     return out;
   });
   if (merc.length) fail.push('Mercaderes: ' + merc.join(' · '));
+  // 0.19: runas, gemas, palabras rúnicas, Cubo Horádrico y templos
+  const run = await page.evaluate(async () => {
+    const out = [];
+    document.querySelectorAll('.pantalla.modal').forEach(m => (m.style.display = 'none'));
+    PERFIL.d2vistos = Object.assign(PERFIL.d2vistos || {}, { video_d2intro: 1, cementerio: 1 }); const cubo0 = PERFIL.d2cubo;
+    nuevaPartida('d2_paladin', MAPAS.findIndex(m => m.id === 'cementerio'), 'normal'); UI.pantalla(null); G.pausa = true; G.en.length = 0;
+    const d = G.p.d2; G.p.nivel = 80; for (const k in d.atr) d.atr[k] = 300;
+    if (Object.keys(D2_ENGARCES).length < 68 || D2RUNA.PALABRAS.length < 25) out.push('faltan runas, gemas o palabras rúnicas');
+    const esp = D2OBJ.base('crs'); esp.huecos = 4; esp.engarces = []; D2OBJ.meter(esp);
+    for (const r of ['r07', 'r10', 'r09', 'r11']) D2RUNA.engarzar(D2RUNA.engarce(r), esp);
+    if (esp.n !== 'Espíritu' || esp.q !== 'palabra') out.push('Tal Thul Ort Amn no forma Espíritu');
+    D2OBJ.equipar(esp); recalcular(); if (!(d.bonoRama[0] >= 2)) out.push('Espíritu no da +2 a las habilidades');
+    PERFIL.d2cubo = true; d.inv.items = [];
+    const l = [1, 2, 3].map(() => D2RUNA.engarce('r01')); for (const it of l) D2OBJ.meter(it); D2RUNA.seleccionar(l);
+    const r = D2RUNA.transmutar(); if (!r || r[0].code !== 'r02') out.push('el cubo no convierte 3 El en Eld');
+    const y = D2OBJ.base('cap'); y.huecos = 1; y.engarces = []; D2RUNA.engarzar(D2RUNA.engarce('gpr'), y); if (!D2RUNA.propsEngarce(y).length) out.push('la gema engarzada no da nada');
+    PERFIL.d2cubo = cubo0;
+    nuevaPartida('d2_hechicera', MAPAS.findIndex(m => m.id === 'cementerio'), 'normal'); UI.pantalla(null); G.pausa = true;
+    if (D2TEMPLO.lista.length < 4) out.push('pocos templos en el mapa');
+    const lv0 = G.p.habs[0].lvl; D2TEMPLO.activar({ x: G.p.x, y: G.p.y, tipo: D2TEMPLO.TIPOS.find(t => t.id === 12) });
+    if (G.p.habs[0].lvl !== lv0 + 2) out.push('el templo de la habilidad no da +2');
+    G.modal = null; G.pausa = false; UI.menu();
+    return out;
+  });
+  if (run.length) fail.push('Runas y templos: ' + run.join(' · '));
   // 0.14: Santuario, actos I y II — mapas originales, monstruos, jefes, diálogo de misión y clases por misión
   const san = await page.evaluate(async () => {
     const out = [];
