@@ -313,3 +313,32 @@ body .d2 .pestana.sel { border-color: #d0a850 !important; color: #ffe0a0 !import
 .d2vid { position: fixed; inset: 0; z-index: 61; background: #000; display: flex; align-items: center; justify-content: center; }
 .d2vid video { width: 100%; height: 100%; object-fit: contain; }
 .d2vid .d2dlg-btn { right: calc(env(safe-area-inset-right) + 16px); bottom: calc(env(safe-area-inset-bottom) + 14px); opacity: .8; }
+/* (0.16) Inventario de Diablo II: equipo (muñeco) + rejilla 10×4 + cinturón */
+#d2inv .caja { width: min(940px, 97vw) !important; max-width: none !important; padding: 8px 12px !important; max-height: 96vh; overflow-y: auto; }
+#d2inv h2 { margin: 0 0 4px !important; font-size: 18px !important; }
+.d2o-cuerpo { display: flex; gap: 14px; align-items: flex-start; justify-content: center; }
+.d2o-equipo { display: grid; grid-template-columns: repeat(3, 44px); grid-auto-rows: 34px; gap: 4px;
+  grid-template-areas: ". cab amu" "arm cue esc" "arm cue esc" "an1 cin an2" "gua . bot"; flex: none; }
+.d2o-ranura { position: relative; background: rgba(0,0,0,.55) !important; border: 1px solid #4a3c24 !important; border-radius: 0 !important; padding: 0 !important; min-width: 0 !important; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.d2o-ranura small { font-size: 8px; color: #6a5a40; text-align: center; line-height: 1; }
+.d2o-ranura img, .d2o-obj img { max-width: 100%; max-height: 100%; object-fit: contain; image-rendering: auto; }
+.r-cabeza { grid-area: cab; } .r-amuleto { grid-area: amu; } .r-arma { grid-area: arm; } .r-cuerpo { grid-area: cue; } .r-escudo { grid-area: esc; }
+.r-anillo1 { grid-area: an1; } .r-cinto { grid-area: cin; } .r-anillo2 { grid-area: an2; } .r-guantes { grid-area: gua; } .r-botas { grid-area: bot; }
+.d2o-der { flex: 1; min-width: 0; max-width: 560px; display: flex; flex-direction: column; gap: 4px; }
+.d2o-rejilla { display: grid; grid-template-columns: repeat(var(--cols), 28px); grid-template-rows: repeat(var(--filas), 28px); gap: 1px; background: #1a140c; border: 1px solid #4a3c24; padding: 2px; width: max-content; }
+.d2o-hueco { background: rgba(40,40,60,.35); }
+.d2o-obj { background: rgba(30,30,90,.35) !important; border: 0 !important; padding: 0 !important; min-width: 0 !important; border-radius: 0 !important; display: flex; align-items: center; justify-content: center; z-index: 1; }
+.d2o-obj.sel, .d2o-ranura.sel { outline: 2px solid #d8b464; }
+.d2o-obj.malo, .d2o-ranura.malo { background: rgba(140,20,20,.45) !important; }
+.d2o-det { font: 12px/1.35 Georgia, serif; color: #c8c8c8; min-height: 44px; max-height: 120px; overflow-y: auto; }
+.d2o-det b { font-size: 14px; }
+.d2o-det .az { color: #7878ff; } .d2o-det .rojo, .d2o-det span.rojo { color: #ff4040; } .d2o-det .gris { color: #908870; }
+#d2o-bot { margin: 0 !important; justify-content: flex-start !important; }
+#d2o-bot .btn { padding: 4px 10px !important; font-size: 13px !important; }
+.d2o-cint { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.d2o-cint > span { color: #a08a60; font-size: 12px; }
+.d2o-cint .d2i-cint { display: flex; gap: 4px; margin: 0 !important; flex: 1; justify-content: flex-start; }
+.d2o-cint .d2i-col { height: 44px !important; min-height: 0 !important; flex: 1 1 0; position: relative; min-width: 0 !important; width: auto !important; padding: 2px 6px !important; display: flex !important; flex-direction: row !important; align-items: center; gap: 4px; font-size: 10px !important; }
+.d2o-cint .d2i-col img { height: 30px; width: auto; } .d2o-cint .d2i-col span { max-width: 90px; text-align: left; } .d2o-cint .d2i-col small { color: #a08a60; }
+#d2inv .botones { margin-top: 4px !important; }
+.d2o-cint .d2i-col b { font-size: 12px !important; }

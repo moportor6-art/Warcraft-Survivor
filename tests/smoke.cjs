@@ -171,7 +171,7 @@ async function main() {
     await new Promise(r => setTimeout(r, 1500));
     out.push('lobos:' + (G.en.length > 0));
     G.p.inmune = 0; danarJugador(5); out.push('vidas:' + G.p.vida);
-    G.p.inmune = 99; G.t = SHEEPTAG.duracion + 1; for (let i = 0; i < 20 && !G.fin; i++) await new Promise(r => setTimeout(r, 150)); out.push('gana:' + (G.fin && G.gano));
+    G.p.inmune = 99; if (CINE.activa()) CINE.saltar(); G.pausa = false; G.t = SHEEPTAG.duracion + 1; actualizar(0.016); out.push('gana:' + (G.fin && G.gano));
     return out.join(' ');
   });
   if (f2 !== 'rana:true deambula:true bum:true mitico:true oveja:true granja:1 lobos:true vidas:2 gana:true') fail.push('fase 2: ' + f2);
@@ -357,6 +357,36 @@ async function main() {
     return out;
   });
   if (d2r.length) fail.push('Diablo II: ' + d2r.slice(0, 12).join(' · '));
+  // 0.16: objetos de Diablo II — equipo inicial, botín, pociones por niveles, hechizos, cinto y equipar lo mejor
+  const obj = await page.evaluate(async () => {
+    const out = [];
+    document.querySelectorAll('.pantalla.modal').forEach(m => (m.style.display = 'none'));
+    nuevaPartida('d2_barbaro', 0, 'normal'); UI.pantalla(null); G.pausa = false; G.p.inmune = 99;
+    const d = G.p.d2;
+    if (!d.inv || !d.inv.eq.arma) out.push('sin equipo inicial');
+    if (Object.keys(D2_BASES).length < 300 || !D2_POCIONES.hp5 || !D2_HECHIZOS.cm3 || D2_AFIJOS.length < 100) out.push('faltan datos de objetos');
+    D2OBJ.botin({ x: G.p.x + 200, y: G.p.y, jefe: true, final: true });
+    if (G.gemas.filter(g => g.tipo === 'objd2').length < 3) out.push('el jefe no suelta objetos');
+    const g = G.gemas.find(g => g.tipo === 'objd2' && g.v.k === 'base'); G.p.x = g.x; G.p.y = g.y;
+    await new Promise(r => setTimeout(r, 500));
+    if (G.gemas.includes(g)) out.push('no se recoge el objeto al pasar encima');
+    for (let i = 0; i < 8; i++) D2OBJ.recoger({ v: D2OBJ.pocion('vida', 1) });
+    D2OBJ.recoger({ v: D2OBJ.pocion('vida', 5) });
+    if (!d.cint.some(c => c.niv.includes(5))) out.push('la poción mejor no sustituye a la peor del cinturón');
+    const v0 = G.p.vidaMax, h = D2OBJ.hechizo('cm1', 40); h.mods = { hp: 20 }; D2OBJ.meter(h); recalcular();
+    if (G.p.vidaMax <= v0) out.push('el hechizo no da vida desde el inventario');
+    const c = D2OBJ.base('mbl'); D2OBJ.meter(c); D2OBJ.equipar(c); recalcular();
+    if (D2OBJ.filasCinto() !== 3) out.push('el cinto no amplía el cinturón');
+    D2OBJ.meter(D2OBJ.base('qui')); D2OBJ.equiparMejor();
+    if (!d.inv.eq.cuerpo) out.push('equipar lo mejor no equipa la armadura');
+    D2.abrirInv && 0; UI.modal('d2inv'); D2OBJ.pintar();
+    if (!document.querySelectorAll('#d2o-rejilla .d2o-obj').length || document.querySelectorAll('#d2o-equipo .d2o-ranura').length !== 10) out.push('la ventana de inventario no se pinta');
+    document.getElementById('d2i-cerrar').click();
+    if (G.modal) out.push('el inventario no se cierra');
+    UI.menu();
+    return out;
+  });
+  if (obj.length) fail.push('Objetos de Diablo II: ' + obj.join(' · '));
   // 0.14: Santuario, actos I y II — mapas originales, monstruos, jefes, diálogo de misión y clases por misión
   const san = await page.evaluate(async () => {
     const out = [];

@@ -977,6 +977,16 @@ function actualizar(dt) {
   // gemas y recogidos
   for (const g of G.gemas) {
     const d2 = (g.x - p.x) ** 2 + (g.y - p.y) ** 2;
+    if (g.tipo === 'objd2') {   // (0.16) objetos de Diablo II: el equipo se queda en el suelo hasta que pasas encima; si no cabe, sigue ahí
+      if (!p.d2 || (g.rechazo && G.t - g.rechazo < 3)) continue;
+      if (g.v.k !== 'poc') { if (d2 < 22 * 22) { if (D2OBJ.recoger(g)) g.tomada = true; else g.rechazo = G.t; } continue; }
+      if (g.atrae || d2 < p.iman * p.iman) {
+        g.atrae = true; const l = Math.sqrt(d2) || 1, s = 380 + (g.vel = (g.vel || 0) + dt * 600);
+        g.x += (p.x - g.x) / l * s * dt; g.y += (p.y - g.y) / l * s * dt;
+        if (l < 16) { if (D2OBJ.recoger(g)) g.tomada = true; else { g.atrae = false; g.vel = 0; g.rechazo = G.t; } }
+      }
+      continue;
+    }
     if (g.atrae || d2 < p.iman * p.iman) {
       g.atrae = true;
       const l = Math.sqrt(d2) || 1, s = 380 + (g.vel = (g.vel || 0) + dt * 600);

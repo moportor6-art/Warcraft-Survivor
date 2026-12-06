@@ -1,0 +1,107 @@
+"""Objetos de Diablo II (0.16): bases de equipo, pociones por niveles y hechizos (talismanes) con sus afijos reales.
+Lee armor/weapons/misc/magicprefix/magicsuffix/belts.txt, nombres en español (tbl) e iconos de inventario (DC6).
+uso: python3 tools/diablo/objetos_d2.py <www> <raíz1,raíz2> <d2dc6> <strings.json>
+"""
+import csv, glob, json, os, re, shutil, subprocess, sys
+from PIL import Image
+WWW, RAIZ, DC6, STR = sys.argv[1:5]
+RAICES = RAIZ.split(',')
+T = json.load(open(STR, encoding='utf-8'))
+def buscar(rel):
+    for r in RAICES:
+        p = os.path.join(r, rel)
+        if os.path.exists(p): return p
+    return None
+def tabla(n):
+    return list(csv.DictReader(open(buscar('data/global/excel/' + n), encoding='latin1'), delimiter='\t'))
+def nombre(k, genero='ms'):
+    s = T.get(k)
+    if s is None: return None
+    if s.startswith('['):   # «[fs]…[ms]…» → la forma del género pedido
+        m = dict(re.findall(r'\[(\w\w)\]([^\[]*)', s)); s = m.get(genero) or next(iter(m.values()))
+    return re.sub(r'^(el|la|los|las) ', '', s.strip())
+def genero(k):
+    s = T.get(k, ''); m = re.match(r'\[(\w\w)\]', s); return m.group(1) if m else 'ms'
+def mayus(s): return s[:1].upper() + s[1:]
+PAL = buscar('data/global/palette/units/pal.dat') or buscar('data/global/palette/act1/pal.dat')
+SAL_ICO = os.path.join(WWW, 'assets/ui/d2/obj'); os.makedirs(SAL_ICO, exist_ok=True)
+def icono(inv):
+    dst = os.path.join(SAL_ICO, inv + '.webp')
+    if os.path.exists(dst): return inv
+    src = buscar('data/global/items/' + inv + '.dc6')
+    if not src: return None
+    tmp = '/tmp/_ico'; shutil.rmtree(tmp, ignore_errors=True)
+    r = subprocess.run([DC6, src, PAL, tmp], capture_output=True)
+    if r.returncode: return None
+    Image.open(os.path.join(tmp, '000.png')).save(dst, 'WEBP', lossless=True); return inv
+num = lambda v, d=0: int(v) if v and re.fullmatch(r'-?\d+', v.strip()) else d
+
+# ─── bases de equipo ───
+RANURA = {'helm': 'cabeza', 'phlm': 'cabeza', 'pelt': 'cabeza', 'circ': 'cabeza', 'tors': 'cuerpo', 'glov': 'guantes', 'boot': 'botas', 'belt': 'cinto',
+          'shie': 'escudo', 'ashd': 'escudo', 'head': 'escudo'}
+CLASE_TIPO = {'phlm': 'd2_barbaro', 'pelt': 'd2_druida', 'ashd': 'd2_paladin', 'head': 'd2_nigromante', 'abow': 'd2_amazona', 'aspe': 'd2_amazona', 'ajav': 'd2_amazona',
+              'h2h': 'd2_asesina', 'h2h2': 'd2_asesina', 'orb': 'd2_hechicera'}
+SIN_ARMA = {'tpot'}   # pociones arrojadizas
+BELTS = [num(r['numboxes']) // 4 for r in tabla('belts.txt') if r['name'] and r['name'] != 'Expansion']
+BASES = {}
+for r in tabla('armor.txt'):
+    if r['spawnable'] != '1' or r['type'] not in RANURA: continue
+    k = r['code']; n = nombre(k, genero(k)); ic = icono(r['invfile'])
+    if not n or not ic: continue
+    b = {'n': mayus(n), 'g': genero(k), 'slot': RANURA[r['type']], 'w': num(r['invwidth']), 'h': num(r['invheight']), 'ico': ic, 'lvl': num(r['level']),
+         'req': [num(r['reqstr']), 0], 'ac': [num(r['minac']), num(r['maxac'])], 'tipo': r['type']}
+    if num(r['block']): b['bloq'] = num(r['block'])
+    if r['type'] == 'belt': b['filas'] = BELTS[num(r['belt'])] if num(r['belt']) < len(BELTS) else 2
+    if r['type'] in CLASE_TIPO: b['clase'] = CLASE_TIPO[r['type']]
+    BASES[k] = b
+for r in tabla('weapons.txt'):
+    if r['spawnable'] != '1' or r['type'] in SIN_ARMA or not r['code']: continue
+    k = r['code']; n = nombre(k, genero(k)); ic = icono(r['invfile'])
+    if not n or not ic: continue
+    dos = r['2handed'] == '1' and r['1or2handed'] != '1'
+    mn, mx = (num(r['2handmindam']), num(r['2handmaxdam'])) if dos else (num(r['mindam']), num(r['maxdam']))
+    if not mx: mn, mx = num(r['minmisdam']), num(r['maxmisdam'])
+    b = {'n': mayus(n), 'g': genero(k), 'slot': 'arma', 'w': num(r['invwidth']), 'h': num(r['invheight']), 'ico': ic, 'lvl': num(r['level']),
+         'req': [num(r['reqstr']), num(r['reqdex'])], 'dano': [mn, mx], 'tipo': r['type']}
+    if dos: b['dosManos'] = 1
+    if r['type'] in CLASE_TIPO: b['clase'] = CLASE_TIPO[r['type']]
+    BASES[k] = b
+
+# ─── pociones (5 niveles de vida y de maná, rejuvenecimiento y total) ───
+POC = {}
+for r in tabla('misc.txt'):
+    k = r['code']
+    if not re.fullmatch(r'hp[1-5]|mp[1-5]|rvs|rvl', k): continue
+    ic = icono(r['invfile'])
+    POC[k] = {'n': mayus(nombre(k)), 'ico': ic, 't': 'vida' if k[0] == 'h' else 'mana' if k[0] == 'm' else 'rejuv', 'niv': int(k[2]) if k[:2] in ('hp', 'mp') else (6 if k == 'rvs' else 7)}
+
+# ─── hechizos (talismanes): base, iconos y afijos ───
+HECH = {}
+for k, tipo, extra in (('cm1', 'scha', ['invch1', 'invch4', 'invch7']), ('cm2', 'mcha', ['invch2', 'invch5', 'invch8']), ('cm3', 'lcha', ['invch3', 'invch6', 'invch9'])):
+    r = next(x for x in tabla('misc.txt') if x['code'] == k)
+    icos = [i for i in (icono(x) for x in extra) if i] or [icono(r['invfile'])]
+    HECH[k] = {'n': mayus(re.sub(r'^(el|la) ', '', nombre(k))), 'g': genero(k), 'w': 1, 'h': num(r['invheight']), 'tipo': tipo, 'icos': icos, 'lvl': num(r['level'])}
+MODS = {'ac', 'dmg-min', 'dmg-max', 'att', 'mag%', 'gold%', 'mana', 'res-all', 'res-cold', 'res-fire', 'res-ltng', 'res-pois', 'skilltab', 'dex', 'str', 'hp', 'balance1', 'balance2', 'balance3', 'move1', 'move2', 'move3'}
+AFI = []
+for f, pre in (('magicprefix.txt', 1), ('magicsuffix.txt', 0)):
+    for r in tabla(f):
+        it = [r.get('itype%d' % i, '') for i in range(1, 8)]
+        tipos = [t for t in it if t in ('scha', 'mcha', 'lcha')]
+        if r['spawnable'] != '1' or not tipos: continue
+        mods = []
+        for i in (1, 2):
+            c = r['mod%dcode' % i]
+            if not c: continue
+            if c not in MODS: mods = None; break
+            mods.append([c, num(r['mod%dparam' % i]), num(r['mod%dmin' % i]), num(r['mod%dmax' % i])])
+        if not mods: continue
+        nm = T.get(r['Name'])
+        if nm is None: continue
+        for t in tipos: AFI.append({'pre': pre, 'n': nm, 'lvl': num(r['level']), 'tipo': t, 'mods': mods})
+open(os.path.join(WWW, 'js/diablo-objetos-datos.js'), 'w', encoding='utf-8').write(
+    '// Generado por tools/diablo/objetos_d2.py: objetos de Diablo II (bases, pociones, hechizos y sus afijos)\n'
+    'const D2_BASES = ' + json.dumps(BASES, ensure_ascii=False, separators=(',', ':')) + ';\n'
+    'const D2_POCIONES = ' + json.dumps(POC, ensure_ascii=False, separators=(',', ':')) + ';\n'
+    'const D2_HECHIZOS = ' + json.dumps(HECH, ensure_ascii=False, separators=(',', ':')) + ';\n'
+    'const D2_AFIJOS = ' + json.dumps(AFI, ensure_ascii=False, separators=(',', ':')) + ';\n')
+print('bases', len(BASES), 'pociones', len(POC), 'hechizos', len(HECH), 'afijos', len(AFI), 'iconos', len(os.listdir(SAL_ICO)))

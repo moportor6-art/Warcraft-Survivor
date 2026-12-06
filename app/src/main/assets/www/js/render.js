@@ -60,7 +60,7 @@ function dibujar() {
   }
   // recogidos
   for (const g of G.gemas) {
-    if (g.tipo === 'pocion') { if (D2.dibujarGema(x, g)) continue; }
+    if (g.tipo === 'pocion' || g.tipo === 'objd2') { if (D2.dibujarGema(x, g)) continue; }
     if (g.x < x0 - 20 || g.x > x0 + ancho + 20 || g.y < y0 - 20 || g.y > y0 + alto + 20) continue;
     if (g.tipo === 'xp') {
       const c = g.v >= 10 ? '#ff5050' : g.v >= 3 ? '#50e070' : '#60a0ff', s = g.v >= 10 ? 6 : g.v >= 3 ? 5 : 4;

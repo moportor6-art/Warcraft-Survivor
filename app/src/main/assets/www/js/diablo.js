@@ -26,6 +26,7 @@ const D2 = (() => {
       mana: 0, manaMax: 1, regen: 1, bebeT: 0, pulsoT: 0, corazonT: 0,
       cint: [{ t: 'vida', n: 2 }, { t: 'vida', n: 2 }, { t: 'mana', n: 2 }, { t: 'mana', n: 2 }],
     };
+    D2OBJ.iniciar(p);   // (0.16) inventario, equipo inicial de la clase y cinturón por niveles
     G.cad = [];
     ARTE.precargar(['fx2_nivel', 'au_poder']);
   }
@@ -33,18 +34,19 @@ const D2 = (() => {
   function sync() {
     const p = G.p, d = p.d2, viejas = new Map(p.habs.map(h => [h.id, h]));
     const lista = d.act.concat(d.pas).filter(id => d.lv[id]);
-    p.habs = lista.map(id => { const h = viejas.get(id) || { id, t: 0.3 }; h.lvl = d.lv[id]; return h; });
+    p.habs = lista.map(id => { const h = viejas.get(id) || { id, t: 0.3 }; h.lvl = d.lv[id] + D2OBJ.bonoNivel(id); return h; });   // (0.16) +1 a la rama por los hechizos
     recalcular();
   }
 
   // ─── estadísticas (las llama recalcular) ───
   function stats(st) {
     const p = G.p, d = p.d2; if (!d) return;
-    const c = CLASE(), a = d.atr, b = { fue: c.atr[0], des: c.atr[1], vit: c.atr[2], ene: c.atr[3] };
+    D2OBJ.stats(st, d);   // (0.16) equipo y hechizos (también dan Fuerza y Destreza)
+    const c = CLASE(), a = d.atr, b = { fue: c.atr[0], des: c.atr[1], vit: c.atr[2], ene: c.atr[3] }, o = d.atrObj || { fue: 0, des: 0 };
     st.vida += (a.vit - b.vit) * 3;
-    st.dano += (a.fue - b.fue) * 0.005;
-    st.dproy += (a.des - b.des) * 0.006;
-    st.eva += (a.des - b.des) * 0.0008;
+    st.dano += (a.fue + o.fue - b.fue) * 0.005;
+    st.dproy += (a.des + o.des - b.des) * 0.006;
+    st.eva += (a.des + o.des - b.des) * 0.0008;
     let regen = 0, forma = null;
     for (const id of d.act.concat(d.pas)) {
       const h = H[id], l = d.lv[id] || 0; if (!l) continue;
@@ -52,7 +54,7 @@ const D2 = (() => {
       if (h.manaRegen) regen += h.manaRegen * l;
       if (h.forma && (!forma || l > forma.l)) forma = { look: h.forma, l };
     }
-    d.manaMax = c.mana + (a.ene - b.ene) * 2.5 + (p.nivel - 1) * 1.5;
+    d.manaMax = c.mana + (a.ene - b.ene) * 2.5 + (p.nivel - 1) * 1.5 + (d.manaObj || 0);
     d.regen = (d.manaMax / 22 + (a.ene - b.ene) * 0.04) * (1 + regen);
     d.forma = forma ? forma.look : null;
     if (d.mana > d.manaMax) d.mana = d.manaMax;
@@ -167,13 +169,14 @@ const D2 = (() => {
 
   // ─── cadáveres ───
   function alMorir(e) {
+    if (es()) D2OBJ.botin(e);   // (0.16) equipo y hechizos
     if (!G.cad || e.edifMapa || e.jefe || e.critter) return;
     G.cad.push({ x: e.x, y: e.y, look: e.look, vidaMax: e.vidaMax || 30, dano: e.dano || 6, r: e.r || 10, esc: e.esc || 1, t: 12 });
     if (G.cad.length > 40) G.cad.shift();
     // pociones (como en Diablo II, las sueltan los monstruos)
     if (es()) {
       const pr = e.elite ? 0.6 : 0.035;
-      if (Math.random() < pr) soltar(e.x + rnd(-8, 8), e.y + rnd(-4, 4), 'pocion', Math.random() < 0.12 ? 'rejuv' : Math.random() < 0.5 ? 'vida' : 'mana');
+      if (Math.random() < pr) soltar(e.x + rnd(-8, 8), e.y + rnd(-4, 4), 'objd2', D2OBJ.tipoPocionSuelta(D2OBJ.nivelMapa()));   // (0.16) pociones por niveles
     }
   }
   function cadaveresCerca(x, y, r, n) {
@@ -188,6 +191,7 @@ const D2 = (() => {
     if (e && e.debil && e.debil.t > 0) x *= 1 - e.debil.f;
     if (e && e.refleja && e.refleja.t > 0) golpear(e, dano * e.refleja.f, { crit: false });
     if (!d) return x;
+    x *= 1 - D2OBJ.reduccion();   // (0.16) resistencias de los hechizos
     d.recibido += x;
     for (const id of d.pas) {
       const h = H[id], l = d.lv[id] || 0;
@@ -256,21 +260,20 @@ const D2 = (() => {
   }
   function beber(i) {
     const p = G.p, d = p.d2; if (!d || i < 0 || i == null) return false;
-    const c = d.cint[i]; if (!c || c.n <= 0 || d.bebeT > 0) return false;
-    c.n--; d.bebeT = 1.1;
-    if (c.t === 'vida' || c.t === 'rejuv') curar(p.vidaMax * (c.t === 'rejuv' ? 0.35 : 0.4));
-    if (c.t === 'mana' || c.t === 'rejuv') d.mana = Math.min(d.manaMax, d.mana + d.manaMax * (c.t === 'rejuv' ? 0.35 : 0.5));
+    const c = d.cint[i]; if (!c || !c.niv || !c.niv.length || d.bebeT > 0) return false;
+    const niv = D2OBJ.beberCol(c), [cv, cm] = D2OBJ.curaDe(c.t, niv); d.bebeT = 1.1;
+    if (cv) curar(p.vidaMax * cv);
+    if (cm) d.mana = Math.min(d.manaMax, d.mana + d.manaMax * cm);
+    D2OBJ.rellenarCinto();
     G.fx.push({ tipo: 'brillo', x: p.x, y: p.y, c: POCION[c.t].c, t: 0.5, dur: 0.5 });
     AUDIO.sfx('beber') || AUDIO.sfx('luz');
     if (c.n <= 0) { c.n = 0; }
     return true;
   }
   // recoger una poción del suelo: a su columna del cinturón (máx. 4 por columna)
-  function recoger(g) {
-    const d = G.p.d2; if (!d) { curar(G.p.vidaMax * 0.15); return; }
-    let c = d.cint.find(c => c.t === g.v && c.n > 0 && c.n < 4) || d.cint.find(c => c.n === 0);
-    if (c) { if (c.n === 0) c.t = g.v; c.n++; } else if (g.v !== 'mana') curar(G.p.vidaMax * 0.2); else d.mana = Math.min(d.manaMax, d.mana + d.manaMax * 0.25);
-    AUDIO.sfx('objeto');
+  function recoger(g) {   // pociones antiguas ('pocion'): ahora pasan por el inventario (0.16)
+    if (!G.p.d2) { curar(G.p.vidaMax * 0.15); return; }
+    if (!D2OBJ.recoger({ v: D2OBJ.pocion(g.v, g.v === 'rejuv' ? 6 : 3) })) curar(G.p.vidaMax * 0.15);
   }
 
   // ─── subir de nivel: 1 punto de habilidad y 5 de atributos ───
@@ -374,12 +377,14 @@ const D2 = (() => {
   }
   function dibujarEncima(x) {
     const p = G.p;
+    D2OBJ.etiquetas(x);   // (0.16) nombres del botín
     for (const e of G.en) if (e.mal && e.vida > 0) ARTE.sprite(x, e.mal.look, 'stand', G.t + (e.x % 3), Math.PI / 2, e.x, e.y - (e.r || 10) * 3.4, 1.1, { alfa: 0.9 });
     if (!p.d2) return;
     for (const h of p.habs) { const d = H[h.id]; if (!d.aura && d.ov && d.t === 'pasiva') ARTE.sprite(x, d.ov, 'stand', G.t, Math.PI / 2, p.x, p.y + 2, 1.3, { alfa: 0.55 }); }
     for (const b of p.buffs) { const d = H[b.id]; if (d && d.ov && d.d2) ARTE.sprite(x, d.ov, 'stand', G.t, Math.PI / 2, p.x, p.y + 2, 1.4, { alfa: 0.85 }); }
   }
   function dibujarGema(x, g) {
+    if (g.tipo === 'objd2') { D2OBJ.dibujarSuelo(x, g); return true; }
     if (g.tipo !== 'pocion') return false;
     const im = img('assets/ui/d2/' + POCION[g.v].ico + '.webp'), b = Math.sin(G.t * 4 + g.x) * 1.5;
     x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(g.x, g.y + 7, 6, 2.5, 0, 0, 6.283); x.fill();
@@ -436,7 +441,7 @@ const D2 = (() => {
     cajas.forEach(([nx, ny, nw], i) => {
       const c = d.cint[i], [bx, by] = P(nx, ny), bw = nw * k, bh = 31 * k;
       if (c.n > 0) {
-        const im = img('assets/ui/d2/' + POCION[c.t].ico + '.webp'); if (im) x.drawImage(im, bx + bw * 0.08, by + bh * 0.08, bw * 0.84, bh * 0.84);
+        const im = img('assets/ui/d2/obj/' + D2_POCIONES[D2OBJ.codPocion(c.t, Math.max(...c.niv))].ico + '.webp'); if (im) x.drawImage(im, bx + bw * 0.08, by + bh * 0.08, bw * 0.84, bh * 0.84);
         x.font = 'bold ' + Math.round(10 * Math.max(1, k)) + 'px FrizQT, sans-serif'; x.textAlign = 'right'; x.fillStyle = '#fff';
         x.strokeText(c.n, bx + bw - 2, by + bh - 2); x.fillText(c.n, bx + bw - 2, by + bh - 2);
       }
@@ -597,23 +602,13 @@ const D2 = (() => {
     $('d2a-siempre').classList.toggle('sel', !!AJ.autoAprender); $('d2a-siempre').textContent = AJ.autoAprender ? '✔ Auto aprender: activado' : '✖ Auto aprender: desactivado';
   }
 
-  // ─── Inventario (por ahora el cinturón; el equipo completo llega con la 0.16) ───
+  // ─── Inventario ───
   function abrirInv() {
     if (!es()) return;
     desdePausa = G.modal === 'pausa'; if (desdePausa) UI.cerrarModal('pausa');
     pintarInv(); UI.modal('d2inv');
   }
-  function pintarInv() {
-    const d = G.p.d2, c = $('d2i-cint'); c.innerHTML = '';
-    d.cint.forEach((col, i) => {
-      const b = document.createElement('button'); b.className = 'd2i-col';
-      b.innerHTML = `<small>${i + 1}</small>` + (col.n ? `<img src="assets/ui/d2/${POCION[col.t].ico}.webp" alt=""><b>${col.n}</b><span>${POCION[col.t].n}</span>` : '<span>Vacío</span>');
-      b.onclick = () => { const bt = d.bebeT; d.bebeT = 0; if (!beber(i)) d.bebeT = bt; pintarInv(); };
-      c.appendChild(b);
-    });
-    $('d2i-beber').classList.toggle('sel', d.beber);
-    $('d2i-beber').textContent = d.beber ? '✔ Beber solo: activado' : '✖ Beber solo: desactivado';
-  }
+  function pintarInv() { D2OBJ.pintar(); }   // (0.16) inventario completo: js/diablo-objetos.js
   // ─── Atributos (ventana) ───
   function abrirStats() {
     if (!es()) return;
@@ -652,10 +647,13 @@ const D2 = (() => {
       <div class="botones"><button class="btn" id="d2a-auto">Auto</button><button class="btn gris" id="d2a-siempre" title="Gasta los puntos solo al subir de nivel">Auto siempre</button><button class="btn gris" id="d2a-atr">Atributos</button><button class="btn rojo" id="d2a-cerrar">Continuar</button></div>
     </div></div>
     <div class="pantalla modal d2" id="d2inv"><div class="caja d2caja">
-      <h2>Inventario</h2><div class="d2a-pts">Cinturón: toca una poción para beberla</div>
-      <div id="d2i-cint" class="d2i-cint"></div>
-      <div class="nota">El equipo, los talismanes y el botín completo de Diablo II llegan con la 0.16.</div>
-      <div class="botones"><button class="btn gris" id="d2i-beber"></button><button class="btn rojo" id="d2i-cerrar">Continuar</button></div>
+      <h2>Inventario</h2>
+      <div class="d2o-cuerpo">
+        <div class="d2o-equipo" id="d2o-equipo"></div>
+        <div class="d2o-der"><div class="d2o-rejilla" id="d2o-rejilla"></div><div class="d2o-det" id="d2o-det"></div><div class="botones" id="d2o-bot"></div></div>
+      </div>
+      <div class="d2o-cint"><span>Cinturón</span><div id="d2i-cint" class="d2i-cint"></div></div>
+      <div class="botones"><button class="btn" id="d2o-mejor">Equipar lo mejor</button><button class="btn gris" id="d2i-beber"></button><button class="btn rojo" id="d2i-cerrar">Continuar</button></div>
     </div></div>
     <div class="pantalla modal d2" id="d2stats"><div class="caja d2caja">
       <h2 id="d2s-t"></h2><div id="d2s-libres" class="d2a-pts"></div>
