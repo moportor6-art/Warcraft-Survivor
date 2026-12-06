@@ -32,6 +32,7 @@
         <div class="fila fq-fila" id="menu-fq"></div>
         <h1 class="logo" id="menu-logo">WARCRAFT<span>SURVIVOR</span></h1>
         <p class="lema" id="menu-lema">Los héroes de Azeroth contra hordas sin fin.</p>
+        <button class="btn grande" id="btn-continuar" style="display:none">▶ Continuar partida<small id="continuar-info"></small></button>
         <button class="btn grande" id="btn-jugar">⚔ Jugar</button>
         <div class="rejilla">
           <button class="tile" id="btn-altar"><i>☥</i><span>Altar</span></button>
@@ -122,7 +123,7 @@
   <div class="pantalla modal" id="pausa">
     <div class="caja ancha"><h2>Pausa</h2><div id="pausa-info"></div>
       <div class="botones"><button class="btn interruptor" id="pausa-auto"></button><button class="btn gris" id="pausa-hud">Editar HUD</button></div>
-      <div class="botones"><button class="btn" id="pausa-seguir">Continuar</button><button class="btn gris" id="pausa-op">Opciones</button><button class="btn rojo" id="pausa-salir">Abandonar</button></div></div>
+      <div class="botones"><button class="btn" id="pausa-seguir">Continuar</button><button class="btn gris" id="pausa-op">Opciones</button><button class="btn" id="pausa-guardar">💾 Guardar y salir</button><button class="btn rojo" id="pausa-salir">Abandonar</button></div></div>
   </div>
   <div class="pantalla modal" id="victoria">
     <div class="caja"><h2>¡Victoria!</h2><p id="victoria-x"></p><p class="nota">Si sigues luchando, los enemigos se vuelven cada vez más fuertes… y al minuto 30 llega algo que nadie ha visto. Bee.</p>
@@ -160,6 +161,7 @@
   <script src="js/diablo.js"></script>
   <script src="js/recursos.js"></script>
   <script src="js/consola.js"></script>
+  <script src="js/partida.js"></script>
   <script src="js/motor.js"></script>
   <script src="js/diablo-mundo.js"></script>
   <script src="js/diablo-tienda.js"></script>

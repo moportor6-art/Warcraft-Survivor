@@ -58,6 +58,9 @@ const UI = (() => {
     tema();
     const fq = fqAct();
     $('menu-oro').textContent = mon();
+    { const r = PARTIDA.hay() && PARTIDA.resumen(), b = $('btn-continuar');   // (0.22) partida guardada
+      b.style.display = r ? '' : 'none';
+      if (r) $('continuar-info').textContent = r.n + ' · ' + r.mapa + ' · Nv ' + r.nivel + ' · ' + r.t; }
     const pj = ultimoPj(fq);
     const lg = LOGO[fq]; $('menu-logo').innerHTML = lg[0] + '<span>' + lg[1] + '</span>'; $('menu-lema').textContent = lg[2];
     $('btn-altar').querySelector('span').textContent = fq === 'starcraft' ? 'Bahía' : fq === 'diablo' ? 'Herrería' : 'Altar';
@@ -381,6 +384,10 @@ const UI = (() => {
       <p>Algunos héroes tienen <b>destino</b>: al nivel 10 eliges su camino (Arthas: la Luz o Frostmourne; Grom: beber o no la sangre de Mannoroth; Illidan: el Cráneo de Gul'dan; Kael'thas: la magia vil; Medivh: el Profeta o Sargeras). Otros evolucionan solos (Kel'Thuzad, Sylvanas). Cada destino llega con su <b>cinemática</b> y los diálogos originales en español (toca la pantalla para pasar de frase; se pueden saltar o apagar en Opciones).</p>
       <p>Al ganar un mapa puedes <b>seguir luchando</b>: los enemigos se vuelven más duros y al minuto 30 llega un jefe secreto…</p>
       <p>Los élites (brillo dorado) y los jefes sueltan cofres. Cada mapa dura 15 minutos y termina con un jefe; ganarlo abre el siguiente, más difícil. El oro sirve para desbloquear héroes y comprar mejoras en el Altar.</p>
+      <h3>Versión 0.22 · Guardar y salir</h3>
+      <p><b>Guardar y salir</b> (en la pausa): guarda la partida tal cual (héroe, nivel, habilidades, objetos, pociones, inventario y árbol de Diablo II, enemigos, jefes, campamentos, misiones, templos, mercader, reloj, oro y muertes) y vuelve al menú. El oro de la partida se cobra al terminarla.</p>
+      <p><b>Continuar partida</b> (en el menú): la retoma donde la dejaste, con un par de segundos de respiro. Hay una partida guardada, como en Diablo II.</p>
+      <p>Además se guarda sola cada minuto y al minimizar la app, por si el teléfono la cierra. El guardado automático no pisa otra partida que tengas guardada. Al ganar, morir o abandonar, la partida guardada se borra.</p>
       <h3>Versión 0.21 · Consolas originales de Warcraft III y StarCraft</h3>
       <p><b>Warcraft III:</b> la consola de piedra de cada raza (humanos, orcos, no-muertos y elfos nocturnos) con sus proporciones del juego: minimapa con los enemigos, los jefes y lo que ves; retrato animado del héroe con su vida y su maná debajo; ficha con nivel, experiencia, daño, armadura y velocidad; el inventario de 6 casillas con las pociones; y la tarjeta de órdenes 4×3 con las habilidades (con su recarga) y la definitiva abajo a la derecha. Arriba, la barra original: oro, muertes, reloj y nivel; «Menú» abre la pausa.</p>
       <p><b>StarCraft:</b> el panel de StarCraft Remastered de cada raza (terran, protoss y zerg): minimapa, pantalla central con la silueta del héroe, su vida, su energía, la experiencia con la barra de progreso original y las 6 casillas de consumibles; retrato y tarjeta de órdenes 3×3.</p>
@@ -523,6 +530,8 @@ const UI = (() => {
   $('pausa-hud').onclick = () => { AUDIO.sfx('clic'); HUDE.entrar(); };
   $('pausa-op').onclick = () => { $('pausa').style.display = 'none'; opciones('pausa'); };
   $('pausa-salir').onclick = () => { cerrarModal('pausa'); terminar(false); };
+  $('pausa-guardar').onclick = () => PARTIDA.guardarYSalir();   // (0.22)
+  $('btn-continuar').onclick = () => PARTIDA.continuar();
   $('cofre-ok').onclick = () => cerrarModal('cofre');
   $('tienda-ok').onclick = () => cerrarModal('tienda');
   $('btn-tienda').onclick = () => abrirTienda();

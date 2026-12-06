@@ -78,5 +78,5 @@ const D2TEMPLO = (() => {
     const np = nuevaPartida; nuevaPartida = function (...a) { const r = np.apply(this, a); habAntes = 0; iniciar(); return r; };
     const ac = actualizar; actualizar = function (dt) { ac(dt); revisar(); };
   }
-  return { TIPOS, iniciar, activar, activo, dibujar, get lista() { return L; } };
+  return { TIPOS, iniciar, activar, activo, dibujar, get lista() { return L; }, set lista(v) { L = v || []; } };
 })();

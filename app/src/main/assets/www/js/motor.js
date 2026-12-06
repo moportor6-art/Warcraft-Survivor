@@ -789,6 +789,7 @@ function actualizar(dt) {
   p.habs = p.habs.filter(h => !(h.temporal != null && (h.temporal -= dt) <= 0));
   D2.actualizar(dt);
   RECURSOS.actualizar(dt);
+  PARTIDA.auto(dt);   // (0.22) guardado automático cada minuto
   // (0.13.1) invisibilidad: se activa al dejar de atacar; al atacar reapareces
   p.atkT = (p.atkT || 0) + dt;
   if (p.invis && p.invisT != null && (p.invisT -= dt) <= 0) revelar();
@@ -1272,6 +1273,7 @@ function registrarVictoria() {
 function terminar(gano) {
   if (G.fin) return;
   G.fin = true;
+  PARTIDA.alTerminar();   // (0.22) la partida guardada de esta carrera ya no vale
   gano = gano || !!G.gano;
   const oro = Math.round((G.oroPartida + G.kills / 8 + G.t / 60 * 6 + (gano ? 120 + G.mapa.orden * 120 : 0)) * (DIFICULTADES[G.dif] || DIFICULTADES.normal).oro);
   sumarMoneda(G.mapa.fq, oro);

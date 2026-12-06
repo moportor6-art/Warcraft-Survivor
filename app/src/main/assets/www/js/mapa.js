@@ -217,5 +217,5 @@ const MAPA = (() => {
   const unidades = () => (M && M.unidades) || [];
   // (0.21) minimapa horneado: assets/mapas/<id>/mini.webp cubre todas las losetas (nx·T × ny·T)
   function mini() { if (!M) return null; const e = G / M.k; return { id: idMapa, w: M.nx * M.T * e, h: M.ny * M.T * e, ancho, alto }; }
-  return { mini, objetoCerca, quitarObjeto, unidades, objetos, dibujarObjeto, hay, cargar, bloqueado, alcanzable, libre, mover, inicio, puntoAparicion, actualizarFlujo, direccion, dibujarSuelo, limites, desatascar, get activo() { return !!M; }, get sc() { return SC; }, get d2() { return !!(M && M.d2); }, get G() { return G; } };
+  return { todos: () => objs, mini, objetoCerca, quitarObjeto, unidades, objetos, dibujarObjeto, hay, cargar, bloqueado, alcanzable, libre, mover, inicio, puntoAparicion, actualizarFlujo, direccion, dibujarSuelo, limites, desatascar, get activo() { return !!M; }, get sc() { return SC; }, get d2() { return !!(M && M.d2); }, get G() { return G; } };
 })();

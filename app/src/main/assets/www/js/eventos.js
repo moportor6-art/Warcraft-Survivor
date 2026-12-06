@@ -511,6 +511,6 @@ const EVENTOS = (() => {
   // íconos de lo comprado (junto a los objetos del HUD)
   const comprados = () => E ? Object.entries(E.comprados).filter(([id]) => ITEMS[id].t === 'equipo') : [];
 
-  return { iniciar, actualizar, despertar, muere, progreso, comprar, precio, articulos, dibujarSuelo, dibujarEncima, dibujarHud, comprados, misionesHechas,
+  return { ponerEstado: e => { E = e; }, iniciar, actualizar, despertar, muere, progreso, comprar, precio, articulos, dibujarSuelo, dibujarEncima, dibujarHud, comprados, misionesHechas,
     get activo() { return !!E; }, get estado() { return E; } };
 })();

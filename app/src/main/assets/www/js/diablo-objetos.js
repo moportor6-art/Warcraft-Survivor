@@ -542,6 +542,6 @@ const D2OBJ = (() => {
     const [c, f] = BRILLO[a.q], n = (a.props || []).length;
     return { c, a: Math.min(1, f + n * 0.03), r: 2 + Math.min(3, n * 0.4), b: 1.2 + f * 0.4 };
   }
-  return { soltarSuelo: it => soltarObj(G.p.x, G.p.y, it), lineas, nivelPocion, brillo, reduccionPlana, conCalidad, unico, deConjunto, raro, magico, textoProp, equiparMejor, valor, etiquetas, iniciar, stats, reduccion, bonoNivel, botin, tipoPocionSuelta, nivelMapa, recoger, dibujarSuelo, pintar, beberCol, curaDe, codPocion, rellenarCinto, filasCinto,
+  return { get sigId() { return sigId; }, set sigId(v) { sigId = Math.max(sigId, v); }, soltarSuelo: it => soltarObj(G.p.x, G.p.y, it), lineas, nivelPocion, brillo, reduccionPlana, conCalidad, unico, deConjunto, raro, magico, textoProp, equiparMejor, valor, etiquetas, iniciar, stats, reduccion, bonoNivel, botin, tipoPocionSuelta, nivelMapa, recoger, dibujarSuelo, pintar, beberCol, curaDe, codPocion, rellenarCinto, filasCinto,
     equipar, meter, base, hechizo, pocion, cumple, get sel() { return sel; }, set sel(v) { sel = v; } };
 })();

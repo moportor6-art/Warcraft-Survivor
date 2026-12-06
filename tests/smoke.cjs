@@ -448,6 +448,28 @@ async function main() {
     return out;
   });
   if (run.length) fail.push('Runas y templos: ' + run.join(' · '));
+  // 0.22: guardar y salir / continuar partida
+  const gs = await page.evaluate(async () => {
+    const out = []; AJ.autoAprender = true; const espera = ms => new Promise(r => setTimeout(r, ms));
+    PERFIL.d2vistos = Object.assign(PERFIL.d2vistos || {}, { video_d2intro: 1, cementerio: 1 });
+    PARTIDA.borrar();
+    for (const [pj, mid] of [['jaina', 'lordaeron'], ['d2_hechicera', 'cementerio'], ['sc_marine', 'mar_sara']]) {
+      nuevaPartida(pj, Math.max(0, MAPAS.findIndex(m => m.id === mid)), 'normal'); UI.pantalla(null); G.modal = null; G.pausa = false; G.p.inmune = 99;
+      for (let i = 0; i < 4; i++) ganarXp(G.p.xpSig); G.modal = null; G.pausa = false;
+      await espera(1500); if (CINE.activa()) CINE.saltar(); G.modal = null; G.pausa = false;
+      const firma = () => JSON.stringify([G.pj, G.p.nivel, Math.round(G.p.x), Math.round(G.p.vida), G.kills, G.en.length, G.p.habs.map(h => h.id + h.lvl), G.p.poc, G.p.d2 && G.p.d2.inv]);
+      const a = firma();
+      UI.botonPausa(); if (!PARTIDA.guardarYSalir()) out.push(pj + ': no guarda');
+      if (G || document.getElementById('btn-continuar').style.display === 'none') out.push(pj + ': no vuelve al menú con «Continuar»');
+      if (!PARTIDA.continuar()) out.push(pj + ': no continúa');
+      if (firma() !== a) out.push(pj + ': la partida cargada no es igual');
+      const t0 = G.t; G.p.inmune = 99; await espera(1500); if (!(G.t > t0) || G.pausa) out.push(pj + ': no sigue tras cargar');
+    }
+    terminar(false); if (PARTIDA.hay()) out.push('no se borra al terminar');
+    AJ.autoAprender = false; G.modal = null; G.pausa = false; UI.menu();
+    return out;
+  });
+  if (gs.length) fail.push('Guardar: ' + gs.join(' · '));
   // 0.21: consolas originales de Warcraft III y StarCraft con las 6 casillas
   const con = await page.evaluate(async () => {
     const out = []; AJ.autoAprender = true;

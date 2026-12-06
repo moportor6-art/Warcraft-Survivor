@@ -203,5 +203,5 @@ const D2TIENDA = (() => {
     const ac = actualizar;
     actualizar = function (dt) { ac(dt); revisar(); };
   }
-  return { iniciar, revisar, dibujar, abrir, cerrar, precio, venta, apostar, reponer, get estado() { return T; } };
+  return { iniciar, revisar, dibujar, abrir, cerrar, precio, venta, apostar, reponer, get estado() { return T; }, set estado(v) { T = v; } };
 })();

@@ -356,3 +356,7 @@ body .d2 .pestana.sel { border-color: #d0a850 !important; color: #ffe0a0 !import
 .d2t-art.caro b { color: #ff5050; } .d2t-art.sel { outline: 2px solid #d8b464; }
 .d2t-lado { flex: 1; min-width: 0; }
 .d2t-lado .d2o-det { max-height: 44vh; }
+
+/* (0.22) continuar partida guardada */
+#btn-continuar { display: flex; flex-direction: column; align-items: center; gap: 0; margin: 0 auto 6px; font-size: 16px; padding: 5px 18px; min-height: 0; line-height: 1.15; }
+#btn-continuar small { font-size: 10px; font-weight: normal; opacity: .85; }
