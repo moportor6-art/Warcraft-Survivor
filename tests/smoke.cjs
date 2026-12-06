@@ -448,6 +448,30 @@ async function main() {
     return out;
   });
   if (run.length) fail.push('Runas y templos: ' + run.join(' · '));
+  // 0.21: consolas originales de Warcraft III y StarCraft con las 6 casillas
+  const con = await page.evaluate(async () => {
+    const out = []; AJ.autoAprender = true;
+    const espera = ms => new Promise(r => setTimeout(r, ms));
+    for (const [pj, mid, t] of [['jaina', 'lordaeron', 'wc,humano'], ['thrall', 'lordaeron', 'wc,orco'], ['sc_marine', 'mar_sara', 'sc,terran'], ['sc_alto_templario', 'aiur', 'sc,protoss'], ['sc_hidralisco', 'char', 'sc,zerg']]) {
+      nuevaPartida(pj, Math.max(0, MAPAS.findIndex(m => m.id === mid)), 'normal'); UI.pantalla(null); G.modal = null; G.pausa = false; G.p.inmune = 99;
+      await espera(400);
+      if (String(CONSOLA.tipo()) !== t) out.push(pj + ': consola ' + CONSOLA.tipo());
+      if (!(CONSOLA.alto > 40)) out.push(pj + ': la consola no se dibuja');
+      if (!HUDE.caja('consola')) out.push(pj + ': consola sin registrar en el editor');
+    }
+    // tocar una poción en la consola la bebe
+    nuevaPartida('jaina', 0, 'normal'); UI.pantalla(null); G.modal = null; G.pausa = false; G.p.inmune = 99; await espera(400);
+    G.p.vida = G.p.vidaMax * 0.5; G.p.pocT = 0; const n0 = G.p.poc[0].n;
+    const cv = document.querySelector('canvas'), kx = Math.min((VW - (window.SA_L || 0) - (window.SA_R || 0)) / 1600, VH * 0.3 / (328 * 1.24)), ky = kx * 1.24;
+    const x0 = (window.SA_L || 0) + (VW - (window.SA_L || 0) - (window.SA_R || 0) - 1600 * kx) / 2, y0 = VH - (window.SA_B || 0) - 328 * ky;
+    tocarPantalla(x0 + (1028 + 34) * kx, y0 + (100 + 34) * ky);
+    if (!(G.p.poc[0] == null || G.p.poc[0].n < n0)) out.push('tocar la casilla no bebe la poción');
+    AJ.consola = false; await espera(100); if (CONSOLA.activa()) out.push('no se puede desactivar'); AJ.consola = true;
+    nuevaPartida('d2_hechicera', 0, 'normal'); UI.pantalla(null); if (CONSOLA.activa()) out.push('Diablo II con consola de Warcraft');
+    AJ.autoAprender = false; G.modal = null; G.pausa = false; UI.menu();
+    return out;
+  });
+  if (con.length) fail.push('Consolas: ' + con.join(' · '));
   // 0.20: maná (Warcraft), energía (StarCraft) y pociones en casillas
   const rec = await page.evaluate(async () => {
     const out = []; AJ.autoAprender = true;

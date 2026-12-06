@@ -1255,6 +1255,7 @@ function tocarOveja(o) {
 function tocarPantalla(sx, sy) {
   if (D2.tocar(sx, sy)) return true;   // cinturón y árbol de Diablo II
   if (RECURSOS.tocar(sx, sy)) return true;   // (0.20) casillas de pociones
+  if (CONSOLA.tocar(sx, sy)) return true;   // (0.21) consola: pociones, definitiva y menú
   if (!G || G.pausa || G.fin || !G.ovejas || !G.ovejas.length) return false;
   const wx = G.cam.x - VW / ZOOM / 2 + sx / ZOOM, wy = G.cam.y - VH / ZOOM / 2 + sy / ZOOM;
   let mejor = null, md = 34 * 34;

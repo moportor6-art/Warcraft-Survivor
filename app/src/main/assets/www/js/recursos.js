@@ -130,7 +130,7 @@ const RECURSOS = (() => {
   }
   let zonas = [];
   function hud(x, sl) {
-    if (!ok()) return;
+    if (!ok() || CONSOLA.activa()) return;
     const p = G.p, est = estetica(), s = 26, y = VH - 34 - s - 6;
     zonas = [];
     HUDE.ini(x, 'pociones', 'Pociones y maná', [sl, y - 12, CASILLAS * (s + 2) + 60, s + 14]);
@@ -156,7 +156,7 @@ const RECURSOS = (() => {
     HUDE.fin(x);
   }
   function tocar(sx, sy) {
-    if (!ok() || !zonas.length) return false;
+    if (!ok() || !zonas.length || CONSOLA.activa()) return false;
     const [px, py] = HUDE.punto('pociones', sx, sy);
     const z = zonas.find(z => px >= z.x && px <= z.x + z.w && py >= z.y && py <= z.y + z.h);
     if (!z) return false;
@@ -169,5 +169,6 @@ const RECURSOS = (() => {
     if (!k || !ok()) return false;
     return guardar(k);
   }
-  return { tipoDe, iniciar, coste, puede, pagar, beber, guardar, recoger, soltarPocion, actualizar, dibujarSuelo, barraMundo, hud, tocar, comprarPocion, datos, POC };
+  const icono = k => img(datos(k)[1]);
+  return { icono, CASILLAS, MAX_N, tipoDe, iniciar, coste, puede, pagar, beber, guardar, recoger, soltarPocion, actualizar, dibujarSuelo, barraMundo, hud, tocar, comprarPocion, datos, POC };
 })();

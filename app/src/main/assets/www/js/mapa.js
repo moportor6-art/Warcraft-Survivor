@@ -215,5 +215,7 @@ const MAPA = (() => {
     for (let y = Math.max(1, y0); y <= Math.min(gh - 2, y1); y++) for (let x = Math.max(1, x0); x <= Math.min(gw - 2, x1); x++) rej[y * gw + x] = 0;
   }
   const unidades = () => (M && M.unidades) || [];
-  return { objetoCerca, quitarObjeto, unidades, objetos, dibujarObjeto, hay, cargar, bloqueado, alcanzable, libre, mover, inicio, puntoAparicion, actualizarFlujo, direccion, dibujarSuelo, limites, desatascar, get activo() { return !!M; }, get sc() { return SC; }, get d2() { return !!(M && M.d2); }, get G() { return G; } };
+  // (0.21) minimapa horneado: assets/mapas/<id>/mini.webp cubre todas las losetas (nx·T × ny·T)
+  function mini() { if (!M) return null; const e = G / M.k; return { id: idMapa, w: M.nx * M.T * e, h: M.ny * M.T * e, ancho, alto }; }
+  return { mini, objetoCerca, quitarObjeto, unidades, objetos, dibujarObjeto, hay, cargar, bloqueado, alcanzable, libre, mover, inicio, puntoAparicion, actualizarFlujo, direccion, dibujarSuelo, limites, desatascar, get activo() { return !!M; }, get sc() { return SC; }, get d2() { return !!(M && M.d2); }, get G() { return G; } };
 })();

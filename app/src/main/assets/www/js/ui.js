@@ -257,7 +257,7 @@ const UI = (() => {
     volverOpciones = desde || 'menu';
     pantalla('opciones');
     $('op-sfx').checked = AJ.sfx; $('op-mus').checked = AJ.musica; $('op-volsfx').value = AJ.volSfx; $('op-volmus').value = AJ.volMus;
-    $('op-num').checked = AJ.numeros; $('op-autoult').checked = AJ.autoUlt; $('op-autoaprender').checked = !!AJ.autoAprender; $('op-vib').checked = AJ.vibrar; $('op-joy').checked = AJ.joyFijo; $('op-cine').checked = AJ.cine !== false;
+    $('op-num').checked = AJ.numeros; $('op-autoult').checked = AJ.autoUlt; $('op-autoaprender').checked = !!AJ.autoAprender; $('op-vib').checked = AJ.vibrar; $('op-joy').checked = AJ.joyFijo; $('op-cine').checked = AJ.cine !== false; $('op-consola').checked = AJ.consola !== false;
     $('op-sombras').checked = AJ.sombras; $('op-zoom').value = String(AJ.zoom); $('op-fps').value = String(AJ.fps);
     let info = {};
     try { info = NATIVO ? JSON.parse(NATIVO.updInfo()) : {}; } catch (e) { info = {}; }
@@ -266,7 +266,7 @@ const UI = (() => {
   }
   function guardarOpciones() {
     AJ.sfx = $('op-sfx').checked; AJ.musica = $('op-mus').checked; AJ.volSfx = +$('op-volsfx').value; AJ.volMus = +$('op-volmus').value;
-    AJ.numeros = $('op-num').checked; AJ.autoUlt = $('op-autoult').checked; AJ.autoAprender = $('op-autoaprender').checked; AJ.vibrar = $('op-vib').checked; AJ.joyFijo = $('op-joy').checked; AJ.cine = $('op-cine').checked;
+    AJ.numeros = $('op-num').checked; AJ.autoUlt = $('op-autoult').checked; AJ.autoAprender = $('op-autoaprender').checked; AJ.vibrar = $('op-vib').checked; AJ.joyFijo = $('op-joy').checked; AJ.cine = $('op-cine').checked; AJ.consola = $('op-consola').checked;
     AJ.sombras = $('op-sombras').checked; AJ.zoom = +$('op-zoom').value; AJ.fps = +$('op-fps').value;
     guardarAjustes(); AUDIO.volumen(); ajustarPantalla(); aplicarFps();
   }
@@ -381,6 +381,10 @@ const UI = (() => {
       <p>Algunos héroes tienen <b>destino</b>: al nivel 10 eliges su camino (Arthas: la Luz o Frostmourne; Grom: beber o no la sangre de Mannoroth; Illidan: el Cráneo de Gul'dan; Kael'thas: la magia vil; Medivh: el Profeta o Sargeras). Otros evolucionan solos (Kel'Thuzad, Sylvanas). Cada destino llega con su <b>cinemática</b> y los diálogos originales en español (toca la pantalla para pasar de frase; se pueden saltar o apagar en Opciones).</p>
       <p>Al ganar un mapa puedes <b>seguir luchando</b>: los enemigos se vuelven más duros y al minuto 30 llega un jefe secreto…</p>
       <p>Los élites (brillo dorado) y los jefes sueltan cofres. Cada mapa dura 15 minutos y termina con un jefe; ganarlo abre el siguiente, más difícil. El oro sirve para desbloquear héroes y comprar mejoras en el Altar.</p>
+      <h3>Versión 0.21 · Consolas originales de Warcraft III y StarCraft</h3>
+      <p><b>Warcraft III:</b> la consola de piedra de cada raza (humanos, orcos, no-muertos y elfos nocturnos) con sus proporciones del juego: minimapa con los enemigos, los jefes y lo que ves; retrato animado del héroe con su vida y su maná debajo; ficha con nivel, experiencia, daño, armadura y velocidad; el inventario de 6 casillas con las pociones; y la tarjeta de órdenes 4×3 con las habilidades (con su recarga) y la definitiva abajo a la derecha. Arriba, la barra original: oro, muertes, reloj y nivel; «Menú» abre la pausa.</p>
+      <p><b>StarCraft:</b> el panel de StarCraft Remastered de cada raza (terran, protoss y zerg): minimapa, pantalla central con la silueta del héroe, su vida, su energía, la experiencia con la barra de progreso original y las 6 casillas de consumibles; retrato y tarjeta de órdenes 3×3.</p>
+      <p>Las habilidades sin maná o energía suficiente se ven azuladas, como en el original. Las consolas se pueden mover, escalar y hacer transparentes en el editor de HUD, y desactivar en Opciones («Consola original») para volver al HUD sencillo. Las clases de Diablo II siguen con su panel.</p>
       <h3>Versión 0.20 · Maná, energía y pociones en Warcraft y StarCraft</h3>
       <p><b>Maná (Warcraft III):</b> todos los héroes y las unidades lanzadoras (sacerdote, hechicera, chamán, necromante, banshee, druidas y dríada). Sube con el nivel. Cada habilidad que no es el ataque básico, ni pasiva, ni aura gasta maná; si no llega, espera a tenerlo.</p>
       <p><b>Energía (StarCraft):</b> solo los lanzadores, como en el original (médico, fantasma, espectro, crucero, nave de ciencia, reina, profanador, alto templario, arconte oscuro, árbitro, corsario y los héroes que lo son: Kerrigan, Stukov, Duran, Mengsk, DuGalle, Tassadar, Aldaris y Raszagal). Máximo 200. Los demás (marine, zerg, fanático…) no gastan nada.</p>

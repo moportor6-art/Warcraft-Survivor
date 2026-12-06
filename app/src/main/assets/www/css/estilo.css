@@ -12,7 +12,7 @@ h1, h2, h3 { margin: 0; font-weight: bold; }
 #btn-pausa { position: fixed; top: calc(14px + var(--sa-t)); right: calc(12px + var(--sa-r)); width: 44px; height: 44px; border-radius: 10px; border: 2px solid var(--borde); background: rgba(20,14,8,.8); font-weight: bold; font-size: 16px; display: none; z-index: 6; }
 #btn-ult { position: fixed; right: calc(22px + var(--sa-r)); bottom: calc(26px + var(--sa-b)); width: 76px; height: 76px; border-radius: 50%; border: 3px solid var(--borde);
   background: conic-gradient(rgba(255,210,90,.55) var(--c, 0%), rgba(20,14,8,.85) 0); display: none; align-items: center; justify-content: center; font-size: 32px; z-index: 6; }
-#btn-tienda { position: fixed; right: calc(22px + var(--sa-r)); bottom: calc(112px + var(--sa-b)); height: 54px; padding: 0 12px 0 6px; border-radius: 10px; border: 2px solid var(--oro2); background: rgba(20,14,8,.88); color: #ffe8b0; display: none; align-items: center; gap: 8px; font: bold 13px FrizQT, serif; z-index: 6; box-shadow: 0 0 14px rgba(255,200,80,.45); animation: latido 1.4s infinite; }
+#btn-tienda { position: fixed; right: calc(22px + var(--sa-r)); bottom: max(calc(112px + var(--sa-b)), calc(var(--con-h, 0px) + 10px)); height: 54px; padding: 0 12px 0 6px; border-radius: 10px; border: 2px solid var(--oro2); background: rgba(20,14,8,.88); color: #ffe8b0; display: none; align-items: center; gap: 8px; font: bold 13px FrizQT, serif; z-index: 6; box-shadow: 0 0 14px rgba(255,200,80,.45); animation: latido 1.4s infinite; }
 #btn-tienda img { width: 40px; height: 40px; border: 1px solid #000; }
 .tienda-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px; max-height: calc(100vh - 215px); overflow-y: auto; width: 100%; box-sizing: border-box; padding: 2px; margin-bottom: 8px; }
 #tienda .caja { max-height: 96vh; } #tienda h2 { margin: 2px 0; } #tienda .nota { margin: 2px 0 6px; font-size: 11px; }
@@ -344,7 +344,7 @@ body .d2 .pestana.sel { border-color: #d0a850 !important; color: #ffe0a0 !import
 .d2o-cint .d2i-col b { font-size: 12px !important; }
 .d2o-det .verde { color: #00ff00; } .d2o-det .oro { color: #c7b377; }
 /* (0.18) Mercaderes de Santuario */
-#btn-d2tienda { position: fixed; right: calc(22px + var(--sa-r)); bottom: calc(172px + var(--sa-b)); height: 54px; padding: 0 12px 0 6px; border-radius: 2px; border: 2px solid #8a7040; background: rgba(20,14,8,.9); color: #e8d8a0; display: none; align-items: center; gap: 8px; font: 15px Georgia, serif; z-index: 20; }
+#btn-d2tienda { position: fixed; right: calc(22px + var(--sa-r)); bottom: max(calc(172px + var(--sa-b)), calc(var(--con-h, 0px) + 70px)); height: 54px; padding: 0 12px 0 6px; border-radius: 2px; border: 2px solid #8a7040; background: rgba(20,14,8,.9); color: #e8d8a0; display: none; align-items: center; gap: 8px; font: 15px Georgia, serif; z-index: 20; }
 #btn-d2tienda img { width: 34px; height: 34px; object-fit: contain; }
 .d2t-caja { width: min(940px, 97vw) !important; max-width: none !important; max-height: 96vh; overflow-y: auto; padding: 8px 12px !important; }
 .d2t-caja h2 { margin: 0 !important; font-size: 18px !important; }
