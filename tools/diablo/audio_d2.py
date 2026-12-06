@@ -18,11 +18,17 @@ MUS = {
     'alcantarillas': ['act2/sewer', 'act2/harem'], 'tumba': ['act2/tombs', 'act2/lair'],
     'jefe_d2': ['act1/denofevilaction'], 'jefe_catacumbas': ['act1/andarielaction'], 'jefe_tumba': ['act2/horadricaction'],
     'jefe_alcantarillas': ['act2/taintedsunaction'],
+    # (0.15) actos III–V
+    'travincal': ['act3/kurast', 'act3/jungle'], 'durance': ['act3/kurastsewer', 'act3/spider'], 'llanuras': ['act4/mesa'],
+    'santuario_caos': ['act4/diablo', 'act4/mesa'], 'cumbre': ['x:act5/siege', 'x:act5/icecaves'], 'piedra': ['x:act5/baal', 'x:act5/xtemple'],
+    'jefe_travincal': ['act3/orbaction'], 'jefe_durance': ['act3/mefdeathaction'], 'jefe_llanuras': ['act4/izualaction'],
+    'jefe_santuario_caos': ['x:act4/diabloaction'], 'jefe_cumbre': ['x:act5/shenkmusic'], 'jefe_piedra': ['x:act5/baalmusic'],
     'victoria_d2': ['act1/bloodravenresolution', 'act2/radamentresolution'], 'derrota_d2': ['act1/town1'],
 }
 musica = {}
 for k, l in MUS.items():
-    musica[k] = [ogg(os.path.join(D, 'music/data/global/music', f + '.wav'), 'musica/d2/' + f.replace('/', '_') + '.ogg', '4') for f in l]
+    musica[k] = [ogg(os.path.join(D, 'xmusic/data/global/music', f[2:] + '.wav') if f.startswith('x:') else os.path.join(D, 'music/data/global/music', f + '.wav'),
+                     'musica/d2/' + f.replace('x:', '').replace('/', '_') + '.ogg', '4') for f in l]
 
 def sfx(car, pat):
     r = []
@@ -37,6 +43,14 @@ MUERTES = {
     'd2_espinoso': ('spikefiend', 'death*.wav'), 'd2_momia': ('mummy', 'death*.wav'), 'd2_desenvolvedor': ('greatermummy', 'death*.wav'),
     'd2_radament': ('greatermummy', 'death*.wav'), 'd2_vibora': ('serpentdemon', 'death*.wav'), 'd2_escarabajo': ('beetle', 'death*.wav'),
     'd2_saltador': ('leaper', 'death*.wav'), 'd2_duriel': ('duriel', 'death*.wav'), 'd2_condesa': ('countess', 'death.wav'),
+    # (0.15)
+    'd2_fetiche': ('pygmy', 'death*.wav'), 'd2_zelote': ('zakarumzealot', 'death*.wav'), 'd2_hierofante': ('zakarumpriest', 'death*.wav'),
+    'd2_consejero': ('zakarumhighpriest', 'death*.wav'), 'd2_senor_sangre': ('vampire', 'death*.wav'), 'd2_mefisto': ('mephisto', 'death.wav'),
+    'd2_caballero': ('undeadhorror', 'death*.wav'), 'd2_senor_veneno': ('megademon', 'death*.wav'), 'd2_izual': ('izual', 'death.wav'),
+    'd2_diablo': ('diablo', 'death.wav'), 'd2_escupidor': ('regurgitator', 'death*.wav'), 'd2_horror': ('frozenhorror', 'death*.wav'),
+    'd2_sucubo': ('succubus', 'death*.wav'), 'd2_esbirro': ('minion', 'death*.wav'), 'd2_horda': ('reanimatedhorde', 'death*.wav'),
+    'd2_bestia': ('siegebeast', 'death*.wav'), 'd2_supervisor': ('overseer', 'death*.wav'), 'd2_esbirro_baal': ('baalminion', 'death*.wav'),
+    'd2_baal': ('baal', 'death.wav'),
 }
 muertes = {}
 for look, (car, pat) in MUERTES.items():

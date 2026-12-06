@@ -17,6 +17,7 @@ import (
 
 	"github.com/OpenDiablo2/OpenDiablo2/d2common/d2enum"
 	"github.com/OpenDiablo2/OpenDiablo2/d2common/d2fileformats/d2cof"
+	"github.com/OpenDiablo2/OpenDiablo2/d2common/d2fileformats/d2dc6"
 	"github.com/OpenDiablo2/OpenDiablo2/d2common/d2fileformats/d2dcc"
 )
 
@@ -86,8 +87,16 @@ func main() {
 	for i := 0; i < 256; i++ {
 		paleta[i] = color.RGBA{palB[i*3+2], palB[i*3+1], palB[i*3], 255}
 	}
-	// capas DCC
-	dccs := map[d2enum.CompositeType]*d2dcc.DCC{}
+	// capas DCC (o DC6 en algunos monstruos, como Mefisto)
+	type cuadro struct {
+		x, y, w, h int
+		px         []byte
+	}
+	type capa struct {
+		dirs  int
+		frame func(dir, f int) *cuadro
+	}
+	lay := map[d2enum.CompositeType]*capa{}
 	transp := map[d2enum.CompositeType]bool{}
 	for _, l := range cof.CofLayers {
 		n := nombres[l.Type]
@@ -104,39 +113,77 @@ func main() {
 		if b == nil && armad[n] == "" {
 			b = cualquiera(raices, dir, T+n, M+wc+".dcc")
 		}
-		if b == nil {
-			fmt.Fprintln(os.Stderr, "falta capa", n, a, M, wc)
-			continue
+		if b != nil {
+			d, err := d2dcc.Load(b)
+			if err != nil {
+				fmt.Fprintln(os.Stderr, "dcc", n, err)
+				continue
+			}
+			lay[l.Type] = &capa{dirs: d.NumberOfDirections, frame: func(di, f int) *cuadro {
+				dd := d.Directions[di]
+				if f >= len(dd.Frames) {
+					return nil
+				}
+				return &cuadro{dd.Box.Left, dd.Box.Top, dd.Box.Width, dd.Box.Height, dd.Frames[f].PixelData}
+			}}
+		} else {
+			b = buscar(raices, dir+T+n+a+M+wc+".dc6")
+			if b == nil && armad[n] == "" {
+				b = cualquiera(raices, dir, T+n, M+wc+".dc6")
+			}
+			if b == nil {
+				fmt.Fprintln(os.Stderr, "falta capa", n, a, M, wc)
+				continue
+			}
+			d, err := d2dc6.Load(b)
+			if err != nil {
+				fmt.Fprintln(os.Stderr, "dc6", n, err)
+				continue
+			}
+			fpd := int(d.FramesPerDirection)
+			cache := map[int]*cuadro{}
+			lay[l.Type] = &capa{dirs: int(d.Directions), frame: func(di, f int) *cuadro {
+				if f >= fpd {
+					return nil
+				}
+				i := di*fpd + f
+				if c, ok := cache[i]; ok {
+					return c
+				}
+				fr := d.Frames[i]
+				c := &cuadro{int(fr.OffsetX), int(fr.OffsetY) - int(fr.Height), int(fr.Width), int(fr.Height), d.DecodeFrame(i)}
+				cache[i] = c
+				return c
+			}}
 		}
-		d, err := d2dcc.Load(b)
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "dcc", n, err)
-			continue
-		}
-		dccs[l.Type] = d
 		transp[l.Type] = l.Transparent && !*sinTransp
 	}
 	nf := cof.FramesPerDirection
-	// caja común a todas las direcciones y capas
+	// caja común a todas las direcciones, cuadros y capas
 	minx, miny, maxx, maxy := 1<<30, 1<<30, -(1 << 30), -(1 << 30)
-	for _, d := range dccs {
-		for _, dd := range d.Directions {
-			b := dd.Box
-			if b.Left < minx {
-				minx = b.Left
-			}
-			if b.Top < miny {
-				miny = b.Top
-			}
-			if b.Left+b.Width > maxx {
-				maxx = b.Left + b.Width
-			}
-			if b.Top+b.Height > maxy {
-				maxy = b.Top + b.Height
+	for _, c := range lay {
+		for di := 0; di < c.dirs; di++ {
+			for f := 0; f < nf; f++ {
+				q := c.frame(di, f)
+				if q == nil || q.w == 0 {
+					continue
+				}
+				if q.x < minx {
+					minx = q.x
+				}
+				if q.y < miny {
+					miny = q.y
+				}
+				if q.x+q.w > maxx {
+					maxx = q.x + q.w
+				}
+				if q.y+q.h > maxy {
+					maxy = q.y + q.h
+				}
 			}
 		}
 	}
-	if len(dccs) == 0 {
+	if len(lay) == 0 || maxx <= minx {
 		fmt.Fprintln(os.Stderr, "sin capas")
 		os.Exit(2)
 	}
@@ -147,24 +194,22 @@ func main() {
 		cd := d2cof.Dir64ToCof(d64, cof.NumberOfDirections)
 		for f := 0; f < nf; f++ {
 			for _, ct := range cof.Priority[cd][f] {
-				d, ok := dccs[ct]
+				c, ok := lay[ct]
 				if !ok {
 					continue
 				}
-				dd := d.Directions[d2dcc.Dir64ToDcc(d64, d.NumberOfDirections)]
-				if f >= len(dd.Frames) {
+				q := c.frame(d2dcc.Dir64ToDcc(d64, c.dirs), f)
+				if q == nil {
 					continue
 				}
-				px := dd.Frames[f].PixelData
-				b := dd.Box
-				for y := 0; y < b.Height; y++ {
-					for x := 0; x < b.Width; x++ {
-						c := px[x+y*b.Width]
-						if c == 0 {
+				for y := 0; y < q.h; y++ {
+					for x := 0; x < q.w; x++ {
+						ci := q.px[x+y*q.w]
+						if ci == 0 {
 							continue
 						}
-						X, Y := f*w+(b.Left-minx)+x, fila*h+(b.Top-miny)+y
-						col := paleta[c]
+						X, Y := f*w+(q.x-minx)+x, fila*h+(q.y-miny)+y
+						col := paleta[ci]
 						if transp[ct] {
 							o := img.RGBAAt(X, Y)
 							col = color.RGBA{uint8((int(o.R) + int(col.R)) / 2), uint8((int(o.G) + int(col.G)) / 2), uint8((int(o.B) + int(col.B)) / 2), func() uint8 { if o.A > 160 { return o.A }; return 160 }()}

@@ -19,6 +19,13 @@ MAPAS = {
     'catacumbas':   ('act1/catacomb/andy3.ds1', 1, (4, 28), (18, 6)),
     'alcantarillas': (ALCANTARILLA, 2, (32, 4), (19, 32)),
     'tumba':        ('act2/tomb/duriel.ds1', 2, (8, 44), (18, 14)),
+    # (0.15) actos III–V: inicio/jefe None = el punto de entrada del propio DS1
+    'travincal':    ('act3/travincal/travn.ds1@0,0;act3/travincal/travs.ds1@0,32', 3, None, None),
+    'durance':      ('act3/travincal/mephcomp.ds1', 3, None, None),
+    'llanuras':     ('act4/mesa/mid24x24_0.ds1@0,0;act4/mesa/mid08x08izual.ds1@24,8', 4, None, None),
+    'santuario_caos': ('act4/diab/wingn1.ds1@24,0;act4/diab/wingw1.ds1@0,24;act4/diab/heart.ds1@24,24;act4/diab/winge1.ds1@48,24;act4/diab/entry1.ds1@24,48', 4, None, None),
+    'cumbre':       ('expansion/mountaintop/mtntop.ds1', 5, None, None),
+    'piedra':       ('expansion/baallair/wstone01.ds1', 5, None, None),
 }
 G = 1.3   # px del juego por px del mapa (los sprites de Diablo II se ven a 1.3)
 T = 512
@@ -48,8 +55,9 @@ for mid, (ds1, acto, ini, jefe) in MAPAS.items():
                     lab[ny * gw + nx] = lab[s0]; q.append(ny * gw + nx)
         tam.append(n)
     prin = max(range(len(tam)), key=lambda i: tam[i])
-    def punto(tx, ty):   # baldosa → celda libre de la componente principal más cercana (en px del mapa)
-        px, py = j['ox'] + (tx - ty) * 80, j['oy'] + (tx + ty) * 40 + 40
+    def punto(tx, ty=None):   # baldosa (o px del mapa si ty es None) → celda libre de la componente principal más cercana
+        if ty is None: px, py = tx
+        else: px, py = j['ox'] + (tx - ty) * 80, j['oy'] + (tx + ty) * 40 + 40
         gx, gy = int(px // cel), int(py // cel)
         mejor, md = None, 1e18
         for c in range(gw * gh):
@@ -71,7 +79,7 @@ for mid, (ds1, acto, ini, jefe) in MAPAS.items():
     for i in range(gw * gh):
         if rej[i]: bits[i >> 3] |= 1 << (i & 7)
     META[mid] = {'sc': 1, 'd2': 1, 'g': G, 'fuente': ds1.split(';')[0], 'tileset': 'd2_acto%d' % acto, 'k': 1, 'hd': 1, 'T': T, 'nx': nx, 'ny': ny,
-                 'W': w, 'H': h, 'ancho': w, 'alto': h, 'gw': gw, 'gh': gh, 'cel': cel, 'inicio': punto(*ini), 'jefe': punto(*jefe),
+                 'W': w, 'H': h, 'ancho': w, 'alto': h, 'gw': gw, 'gh': gh, 'cel': cel, 'inicio': punto(*ini) if ini else punto(j['inicio']), 'jefe': punto(*jefe) if jefe else punto(j['inicio']),
                  'proyectada': 1, 'rejilla': base64.b64encode(bytes(bits)).decode()}
     print('✓', mid, '%dx%d px' % (w, h), '%dx%d losetas' % (nx, ny), '%d KB' % kb, 'libres', tam[prin], 'inicio', META[mid]['inicio'], 'jefe', META[mid]['jefe'])
 open(SAL, 'w', encoding='utf-8').write('// Generado por tools/diablo/hacer_mapas_d2.py: mapas de Santuario (Diablo II) horneados\nObject.assign(MAPAS_META, ' + json.dumps(META, separators=(',', ':')) + ');\n')

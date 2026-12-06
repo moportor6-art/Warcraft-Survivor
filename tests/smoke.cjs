@@ -171,7 +171,7 @@ async function main() {
     await new Promise(r => setTimeout(r, 1500));
     out.push('lobos:' + (G.en.length > 0));
     G.p.inmune = 0; danarJugador(5); out.push('vidas:' + G.p.vida);
-    G.t = SHEEPTAG.duracion + 1; await new Promise(r => setTimeout(r, 400)); out.push('gana:' + (G.fin && G.gano));
+    G.t = SHEEPTAG.duracion + 1; for (let i = 0; i < 20 && !G.fin; i++) await new Promise(r => setTimeout(r, 150)); out.push('gana:' + (G.fin && G.gano));
     return out.join(' ');
   });
   if (f2 !== 'rana:true deambula:true bum:true mitico:true oveja:true granja:1 lobos:true vidas:2 gana:true') fail.push('fase 2: ' + f2);
@@ -364,7 +364,7 @@ async function main() {
     if (FRANQ.diablo.proximamente) out.push('Diablo sigue en «próximamente»');
     const guarda = JSON.stringify(PERFIL.pjs); PERFIL.pjs = {};
     if (pjDesbloqueado('d2_amazona') || !pjDesbloqueado('d2_hechicera') || !pjDesbloqueado('d2_barbaro')) out.push('bloqueo de clases mal');
-    PERFIL.d2vistos = { video_d2intro: 1, video_act02start: 1 };
+    PERFIL.d2vistos = { video_d2intro: 1, video_act02start: 1, video_act03start: 1, video_act04start: 1, video_d2x_intro: 1, video_act04end: 1, video_d2x_out: 1 };
     for (const m of MAPAS.filter(m => m.fq === 'diablo')) {
       if (!MAPAS_META[m.id]) { out.push('sin mapa ' + m.id); continue; }
       for (const [, l] of m.oleadas) for (const t of l) if (!EN[t] || !SPRITES_META[EN[t].look]) out.push(m.id + ': falta ' + t);
@@ -377,11 +377,14 @@ async function main() {
       document.getElementById('d2dlg-saltar').click();
       if (G.pausa) out.push(m.id + ': el diálogo no se cierra');
       for (let i = 0; i < 6; i++) generarEnemigo();
-      const e = generarJefe(m.jefes[2][1]); e.vida = 1; golpear(e, 10, { crit: false });
+      generarJefe(m.jefes[2][1]);
+      for (const o of G.en.filter(o => o.jefe && o.vida > 0)) { o.vida = 1; golpear(o, 10, { crit: false }); }
       await new Promise(r => setTimeout(r, 1700));
       if (G.modal !== 'd2dlg') out.push(m.id + ': no sale el diálogo al vencer al jefe');
       document.getElementById('d2dlg-saltar').click();
       if (m.id === 'cementerio' && !PERFIL.pjs.d2_amazona) out.push('vencer a Cuervo Sangriento no desbloquea a la Amazona');
+      const CLASE = { alcantarillas: 'd2_nigromante', travincal: 'd2_asesina', durance: 'd2_paladin', cumbre: 'd2_druida' };
+      if (CLASE[m.id] && !PERFIL.pjs[CLASE[m.id]]) out.push(m.id + ': no desbloquea ' + CLASE[m.id]);
     }
     PERFIL.pjs = JSON.parse(guarda);
     UI.menu();
