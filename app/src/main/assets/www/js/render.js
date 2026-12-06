@@ -61,6 +61,7 @@ function dibujar() {
   // recogidos
   for (const g of G.gemas) {
     if (g.tipo === 'pocion' || g.tipo === 'objd2') { if (D2.dibujarGema(x, g)) continue; }
+    if (g.tipo === 'pocwc') { RECURSOS.dibujarSuelo(x, g); continue; }
     if (g.x < x0 - 20 || g.x > x0 + ancho + 20 || g.y < y0 - 20 || g.y > y0 + alto + 20) continue;
     if (g.tipo === 'xp') {
       const c = g.v >= 10 ? '#ff5050' : g.v >= 3 ? '#50e070' : '#60a0ff', s = g.v >= 10 ? 6 : g.v >= 3 ? 5 : 4;
@@ -263,6 +264,7 @@ function dibujar() {
   x.globalAlpha = 1;
   // vida del jugador debajo
   barra(x, p.x, p.y + 8, 36, p.vida / p.vidaMax, p.vida / p.vidaMax < 0.3 ? '#ff4040' : '#50d050');
+  RECURSOS.barraMundo(x, p);
   // flechas hacia los objetivos de la misión
   if (G.obj) for (const o of G.obj.cosas) if (o.vida > 0 && !o.tomado && !o.oculto && !visible(o, -20)) {
     const a = Math.atan2(o.y - camY, o.x - camX);
@@ -374,6 +376,7 @@ function hud() {
   for (const [id, l] of Object.entries(p.objs)) pinta(OBJ[id].ico, l, MAX_OBJ_NIVEL, '#a0a0a0', null, ICO.img('obj', id));
   for (const [id, n] of EVENTOS.comprados()) pinta('◆', Math.min(n, 3), 3, '#ffd040', null, ICO.img('item', id));   // objetos comprados en las tiendas
   HUDE.fin(x);
+  RECURSOS.hud(x, sl);   // (0.20) maná / energía y pociones
   // botón de la definitiva
   const btn = document.getElementById('btn-ult');
   if (p.ult) {

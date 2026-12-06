@@ -448,6 +448,28 @@ async function main() {
     return out;
   });
   if (run.length) fail.push('Runas y templos: ' + run.join(' · '));
+  // 0.20: maná (Warcraft), energía (StarCraft) y pociones en casillas
+  const rec = await page.evaluate(async () => {
+    const out = []; AJ.autoAprender = true;
+    document.querySelectorAll('.pantalla.modal').forEach(m => (m.style.display = 'none'));
+    nuevaPartida('jaina', 0, 'normal'); UI.pantalla(null); G.modal = null; G.pausa = false; G.p.inmune = 99;
+    if (!G.p.rec || G.p.rec.tipo !== 'mana') out.push('Jaina sin maná');
+    const v = G.p.habs.find(h => h.id === 'ventisca') || { id: 'ventisca', lvl: 1, t: 0 }; if (!RECURSOS.coste(v)) out.push('Ventisca no cuesta maná');
+    if (RECURSOS.coste(G.p.habs[0])) out.push('el ataque básico gasta maná');
+    G.p.rec.val = 0; if (RECURSOS.puede(v)) out.push('se lanza sin maná');
+    for (let i = 0; i < 8; i++) RECURSOS.guardar('pv1');
+    if (G.p.poc.filter(c => c && c.k === 'pv1').reduce((s, c) => s + c.n, 0) !== 10 || G.p.poc.some(c => c && c.n > 5)) out.push('las pociones no se apilan de 5 en 5');
+    G.p.vida = G.p.vidaMax * 0.2; G.p.inmune = 0; G.p.pocT = 0; RECURSOS.actualizar(0.016);
+    if (G.p.vida <= G.p.vidaMax * 0.2) out.push('no se bebe sola la poción de vida');
+    nuevaPartida('sc_marine', MAPAS.findIndex(m => m.id === 'mar_sara'), 'normal'); UI.pantalla(null);
+    if (G.p.rec) out.push('el marine tiene energía');
+    nuevaPartida('sc_alto_templario', MAPAS.findIndex(m => m.id === 'mar_sara'), 'normal'); UI.pantalla(null);
+    if (!G.p.rec || G.p.rec.tipo !== 'energia' || G.p.rec.max !== 200) out.push('el alto templario sin 200 de energía');
+    nuevaPartida('d2_hechicera', 0, 'normal'); UI.pantalla(null); if (G.p.rec) out.push('la hechicera usa el maná de Warcraft');
+    AJ.autoAprender = false; G.modal = null; G.pausa = false; UI.menu();
+    return out;
+  });
+  if (rec.length) fail.push('Recursos: ' + rec.join(' · '));
   // 0.14: Santuario, actos I y II — mapas originales, monstruos, jefes, diálogo de misión y clases por misión
   const san = await page.evaluate(async () => {
     const out = [];

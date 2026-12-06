@@ -113,6 +113,7 @@ function nuevaPartida(pjId, mapaIdx, modo) {
   D2.iniciar(p);   // (0.13) clases de Diablo II: árbol, ranuras, maná y cinturón
   if (d.rasgo) p.habs.push({ id: d.rasgo, lvl: 1, t: 0, prestado: true });
   recalcular(); p.vida = p.vidaMax;
+  RECURSOS.iniciar();   // (0.20) maná / energía y pociones de Warcraft y StarCraft
   if (p.d2) p.d2.mana = p.d2.manaMax;
   PERFIL.ultimoPj = pjId; PERFIL.ultimoMapa = mapa.id; PERFIL.partidas++; guardarPerfil();
   const looksMapa = [d.look, lookSkin(d.look, pjId)].concat(...mapa.oleadas.map(o => o[1]).flat().map(t => EN[t].look));
@@ -228,6 +229,7 @@ function matar(e, o) {
   const dm = ARTE.tieneSprite(e.look) ? Math.min(2.2, ARTE.duracion(e.look, 'death') + 0.5) : 0.35;
   EVENTOS.muere(e);   // misiones secundarias, campamentos y edificios
   D2.alMorir(e);      // cadáveres (Explosión de Cadáver, Revivir) y pociones
+  RECURSOS.soltarPocion(e);   // (0.20) pociones de Warcraft / StarCraft
   if (!e.edifMapa && (G.fx.length < 160 || e.jefe || e.elite)) G.fx.push({ tipo: 'muerte', x: e.x, y: e.y, look: e.look, izq: e.izq, ang: e.ang ?? Math.PI / 2, esc: e.escS || e.esc, t: dm, dur: dm });
   if (e.jefe) jefeMuerto(e);
   AUDIO.muerte(e.look);
@@ -786,6 +788,7 @@ function actualizar(dt) {
   if (cambio) { p.buffs = p.buffs.filter(b => b.t > 0); recalcular(); }
   p.habs = p.habs.filter(h => !(h.temporal != null && (h.temporal -= dt) <= 0));
   D2.actualizar(dt);
+  RECURSOS.actualizar(dt);
   // (0.13.1) invisibilidad: se activa al dejar de atacar; al atacar reapareces
   p.atkT = (p.atkT || 0) + dt;
   if (p.invis && p.invisT != null && (p.invisT -= dt) <= 0) revelar();
@@ -803,8 +806,9 @@ function actualizar(dt) {
     h.t -= dt;
     if (h.t <= 0) {
       if (p.d2 && !D2.puedePagar(h)) { h.t = 0.3; continue; }   // sin maná
+      if (!p.d2 && p.rec && !RECURSOS.puede(h)) { h.t = 0.3; continue; }   // (0.20) sin maná / energía
       const cd = val(h, 'cd') * p.mCd, n0 = G.pr.length;
-      if (usar(h)) { h.t = cd; animUso(d, cd); AUDIO.hab(h.id); atacado(); if (p.d2) { D2.pagar(h); D2.trasUsar(h, d, n0); } } else h.t = 0.25;
+      if (usar(h)) { h.t = cd; animUso(d, cd); AUDIO.hab(h.id); atacado(); if (p.d2) { D2.pagar(h); D2.trasUsar(h, d, n0); } else if (p.rec) RECURSOS.pagar(h); } else h.t = 0.25;
     }
   }
   // definitiva
@@ -977,6 +981,15 @@ function actualizar(dt) {
   // gemas y recogidos
   for (const g of G.gemas) {
     const d2 = (g.x - p.x) ** 2 + (g.y - p.y) ** 2;
+    if (g.tipo === 'pocwc') {   // (0.20) pociones de Warcraft / StarCraft: si no caben, se quedan en el suelo
+      if (p.d2 || (g.rechazo && G.t - g.rechazo < 3)) continue;
+      if (g.atrae || d2 < p.iman * p.iman) {
+        g.atrae = true; const l = Math.sqrt(d2) || 1, s = 380 + (g.vel = (g.vel || 0) + dt * 600);
+        g.x += (p.x - g.x) / l * s * dt; g.y += (p.y - g.y) / l * s * dt;
+        if (l < 16) { if (RECURSOS.recoger(g)) g.tomada = true; else { g.atrae = false; g.vel = 0; g.rechazo = G.t; } }
+      }
+      continue;
+    }
     if (g.tipo === 'objd2') {   // (0.16) objetos de Diablo II: el equipo se queda en el suelo hasta que pasas encima; si no cabe, sigue ahí
       if (!p.d2 || (g.rechazo && G.t - g.rechazo < 3)) continue;
       if (g.v.k !== 'poc') { if (d2 < 22 * 22) { if (D2OBJ.recoger(g)) g.tomada = true; else g.rechazo = G.t; } continue; }
@@ -1241,6 +1254,7 @@ function tocarOveja(o) {
 // Toque en la pantalla (coordenadas de la pantalla): ¿hay una oveja ahí?
 function tocarPantalla(sx, sy) {
   if (D2.tocar(sx, sy)) return true;   // cinturón y árbol de Diablo II
+  if (RECURSOS.tocar(sx, sy)) return true;   // (0.20) casillas de pociones
   if (!G || G.pausa || G.fin || !G.ovejas || !G.ovejas.length) return false;
   const wx = G.cam.x - VW / ZOOM / 2 + sx / ZOOM, wy = G.cam.y - VH / ZOOM / 2 + sy / ZOOM;
   let mejor = null, md = 34 * 34;

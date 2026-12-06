@@ -444,8 +444,12 @@ const EVENTOS = (() => {
     if (it.req && misionesHechas() < it.req) return false;
     const pr = precio(id);
     if (G.oroPartida < pr) return false;
+    // (0.20) las pociones de Warcraft / StarCraft van a sus casillas (si caben)
+    const aCasilla = /^pocion_(vida|mana|rest)$/.test(ef) && !p.d2 && G.modo !== 'sheeptag' && (ef !== 'pocion_mana' || p.rec);
+    if (aCasilla && !RECURSOS.comprarPocion(ef)) { UI.anunciar('Casillas llenas', 'Bebe alguna poción antes'); return false; }
     G.oroPartida -= pr;
     E.comprados[id] = (E.comprados[id] || 0) + 1;
+    if (aCasilla) { AUDIO.sfx('objeto'); progreso('compra', 1); return true; }
     if (it.t === 'equipo') { if (it.st) p.extraSt.push(Object.assign({}, it.st)); if (it.llamas) E.llamas += it.llamas; recalcular(); }
     else if (it.t === 'merc') for (let i = 0; i < (id === 'merc_marines' ? 3 : 1); i++) crearAliado(id, p.x, p.y, 120, 'mercenario', 1 + Math.floor(G.t / 300));
     else if (ef === 'zapador') { (E.zapadores = E.zapadores || []).push({ x: p.x, y: p.y, t: 6, dano: (120 + p.nivel * 12) * p.mDano, obj: null }); }
