@@ -188,9 +188,30 @@ body.en-cine #btn-pausa, body.en-cine #btn-ult, body.en-cine #joy { display: non
 .fq-btn small { font-size: 10px; color: #b8a888; }
 .fq-btn.sel { border-color: var(--oro2); box-shadow: 0 0 10px var(--oro2); background: rgba(60,40,10,.7); }
 .fq-btn.bloq { opacity: .45; }
-.fq-btn.fq-ro, body.fq-starcraft .fq-btn.fq-ro { border-color: #c89a4a; background: linear-gradient(rgba(70,40,90,.75), rgba(20,10,30,.8)); }
-.fq-btn.fq-ro b { color: #ffd27a; }
-.fq-btn.fq-ro small { color: #e0c8ff; }
+.tile.ro { border-color: #c89a4a; }
+/* (0.24) Ragnarok: ventanas claras con borde azul, como su interfaz */
+body.fq-ragnarok { --oro: #2a4a9a; --oro2: #ffd27a; --fondo: #1a2238; --caja: #f4f6fb; --borde: #7f8bb8; --texto: #f2f4ff; font-family: Verdana, Tahoma, sans-serif; }
+body.fq-ragnarok .pantalla:not(.modal) { background: linear-gradient(rgba(10,16,40,.55), rgba(10,16,40,.8)), url('../ro/assets/ui/inicio.webp') center / cover; }
+body.fq-ragnarok .caja, body.fq-ragnarok .carta { background: linear-gradient(#ffffff, #dfe4f2); color: #1c2a5c; border: 1px solid #7f8bb8; outline: none; box-shadow: 0 2px 10px rgba(0,0,0,.5); }
+body.fq-ragnarok .caja h2, body.fq-ragnarok .caja h3, body.fq-ragnarok .carta b { color: #1c2a5c; }
+body.fq-ragnarok .btn { background: linear-gradient(#ffffff, #d4d9ea); border: 1px solid #7f8bb8; box-shadow: none; color: #1c2a5c; text-shadow: none; border-radius: 3px; }
+body.fq-ragnarok .btn:active { background: linear-gradient(#d4d9ea, #ffffff); }
+body.fq-ragnarok .btn.rojo { background: linear-gradient(#ffdede, #e8a0a0); color: #5a1010; border-color: #b06060; }
+body.fq-ragnarok .logo { color: #ffffff; text-shadow: 0 3px 0 #2a4a9a, 0 0 18px rgba(120,160,255,.7); letter-spacing: 4px; }
+body.fq-ragnarok .logo span { color: #ffd27a; }
+body.fq-ragnarok .tile, body.fq-ragnarok .chip, body.fq-ragnarok .fq-btn { border-color: #7f8bb8; background: rgba(240,244,255,.9); color: #1c2a5c; }
+body.fq-ragnarok .fq-btn small { color: #4a5a8a; }
+body.fq-ragnarok .fq-btn.sel { border-color: #ffd27a; box-shadow: 0 0 10px #ffd27a; background: #ffffff; }
+body.fq-ragnarok .mapa, body.fq-ragnarok .modo, body.fq-ragnarok .pj, body.fq-ragnarok .pestana { border-color: #9aa6cc; background: rgba(244,246,251,.92); color: #1c2a5c; }
+body.fq-ragnarok .mapa.sel, body.fq-ragnarok .modo.sel, body.fq-ragnarok .pj.sel, body.fq-ragnarok .pestana.sel { border-color: #2a4a9a; box-shadow: 0 0 8px rgba(42,74,154,.6); }
+body.fq-ragnarok .nota, body.fq-ragnarok .lema { color: #e8ecff; }
+body.fq-ragnarok .prep-der { background: rgba(14,22,48,.88); color: #e8ecff; border-color: #7f8bb8; }
+body.fq-ragnarok .prep-der h3 { color: #ffd27a; }
+body.fq-ragnarok .kit .sec { color: #9fc0ff; }
+body.fq-ragnarok .prep-der small { color: #c8d4ff; }
+body.fq-ragnarok .pantalla h3 { color: #ffd27a; text-shadow: 0 1px 2px #000; }
+body.fq-ragnarok .mapa .dif { text-shadow: 0 0 2px #000, 0 1px 2px #000; }
+body.fq-ragnarok .pjs .pj small, body.fq-ragnarok .pestana small { color: #4a5a8a; }
 .mapa .obj { display: block; font-size: 10px; color: #9fe0ff; }
 #prep-cruce { display: block; margin: 4px 0 6px; }
 

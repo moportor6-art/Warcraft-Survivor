@@ -1,13 +1,14 @@
 'use strict';
 // ═══════════════════════════════════════════════════════════════════════════
-//  MAPA: los mapas originales de Warcraft III horneados (mapas-datos.js + assets/mapas/<id>/i_j.webp).
+//  MAPA: los mapas originales horneados de StarCraft (starcraft-datos.js), Diablo II (diablo-mapas-datos.js) y, desde la 0.24,
+//  Ragnarok Online (ragnarok-datos.js, sus losetas y hojas de objetos están en ro/assets/mapas/<id>/).
 //  Suelo por losetas, rejilla de paso (acantilados, agua, árboles, edificios) y campo de flujo
 //  para que los enemigos rodeen los obstáculos.
 //  Coordenadas del juego: x = (wx - izquierda) · G ; y = (arriba - wy) · G · sen(56°)
 // ═══════════════════════════════════════════════════════════════════════════
 const MAPA = (() => {
   const G0 = 0.275;                      // píxeles del juego por unidad de Warcraft III (igual que los sprites)
-  let G = G0, SC = false;                // en los mapas de StarCraft: px del juego por px del mapa (sin perspectiva)
+  let G = G0, SC = false, RO = false;    // StarCraft, Diablo II y Ragnarok: px del juego por px del mapa (sin perspectiva)
   const SINP = Math.sin(56 * Math.PI / 180);
   const META = typeof MAPAS_META !== 'undefined' ? MAPAS_META : {};
   let M = null, rej = null, gw = 0, gh = 0, cw = 1, ch = 1, ancho = 0, alto = 0, comp = null;
@@ -20,7 +21,7 @@ const MAPA = (() => {
     M = META[id] || null; idMapa = id;
     losetas.clear();
     if (!M) return false;
-    SC = !!M.sc; G = SC ? M.g : G0;
+    RO = !!M.ro; SC = !!M.sc || RO; G = SC ? M.g : G0;
     gw = M.gw; gh = M.gh;
     if (SC) { cw = ch = M.cel * G; ancho = M.ancho * G; alto = M.alto * G; }
     else { cw = 32 * G; ch = 32 * G * SINP; ancho = M.ancho * G; alto = M.alto * G * SINP; }
@@ -32,7 +33,14 @@ const MAPA = (() => {
     componentes();
     // árboles, rocas y edificios recortados del suelo: se dibujan ordenados con los personajes
     objs = []; cubos = new Map(); imgsObj = new Map();
-    if (M.objetos) {
+    if (RO && M.objetosRO) {   // (0.24) Ragnarok: [hoja, x en la hoja, y, ancho, alto, x en el mapa, y, base]
+      for (const q of M.objetosRO) {
+        const o = { obj: true, ro: q, x: (q[5] + q[3] / 2) * G, y: q[7] * G, x0: q[5] * G, y0: q[6] * G, w: q[3] * G, h: q[4] * G };
+        objs.push(o);
+        const c = Math.floor(o.x / 256) + ',' + Math.floor(o.y / 256);
+        (cubos.get(c) || cubos.set(c, []).get(c)).push(o);
+      }
+    } else if (M.objetos) {
       const t = M.objetos.tipos, p = M.objetos.pos;
       for (let i = 0; i < p.length; i += 4) {
         const o = { obj: true, t: p[i], x: p[i + 1] * G, y: p[i + 2] * G, s: p[i + 3] || 1 };
@@ -163,11 +171,11 @@ const MAPA = (() => {
     const i0 = Math.max(0, Math.floor(x0 / T)), i1 = Math.min(M.nx - 1, Math.floor((x0 + w) / T));
     const j0 = Math.max(0, Math.floor(y0 / T)), j1 = Math.min(M.ny - 1, Math.floor((y0 + h) / T));
     ctx.fillStyle = '#000'; ctx.fillRect(x0 - 2, y0 - 2, w + 4, h + 4);
-    if (SC && !M.hd) ctx.imageSmoothingEnabled = false;
+    if (SC && !M.hd && !RO) ctx.imageSmoothingEnabled = false;
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const k = i + '_' + j;
       let im = losetas.get(k);
-      if (!im) { im = new Image(); im.decoding = 'async'; im.src = 'assets/mapas/' + id + '/' + k + '.webp'; im.uso = 0; losetas.set(k, im); }
+      if (!im) { im = new Image(); im.decoding = 'async'; im.src = (RO ? 'ro/assets/mapas/' + M.src : 'assets/mapas/' + id) + '/' + k + '.webp'; im.uso = 0; losetas.set(k, im); }
       im.uso = performance.now();
       if (im.complete && im.naturalWidth) ctx.drawImage(im, i * T, j * T, T + 0.6, T + 0.6);
     }
@@ -189,6 +197,15 @@ const MAPA = (() => {
     return lista;
   }
   function dibujarObjeto(ctx, o, alfa) {
+    if (o.ro) {   // (0.24) Ragnarok: el objeto es un trozo de una de sus hojas
+      const q = o.ro; let im = imgsObj.get('h' + q[0]);
+      if (!im) { im = new Image(); im.decoding = 'async'; im.src = 'ro/assets/mapas/' + M.src + '/h' + q[0] + '.webp'; imgsObj.set('h' + q[0], im); }
+      if (!im.complete || !im.naturalWidth) return;
+      if (alfa != null && alfa < 1) ctx.globalAlpha = alfa;
+      ctx.drawImage(im, q[1], q[2], q[3], q[4], o.x0, o.y0, o.w, o.h);
+      if (alfa != null && alfa < 1) ctx.globalAlpha = 1;
+      return;
+    }
     let im = imgsObj.get(o.t);
     if (!im) { im = new Image(); im.decoding = 'async'; im.src = 'assets/mapas/' + idMapa + '/o' + o.t + '.webp'; imgsObj.set(o.t, im); }
     if (!im.complete || !im.naturalWidth) return;
@@ -216,6 +233,10 @@ const MAPA = (() => {
   }
   const unidades = () => (M && M.unidades) || [];
   // (0.21) minimapa horneado: assets/mapas/<id>/mini.webp cubre todas las losetas (nx·T × ny·T)
-  function mini() { if (!M) return null; const e = G / M.k; return { id: idMapa, w: M.nx * M.T * e, h: M.ny * M.T * e, ancho, alto }; }
-  return { todos: () => objs, mini, objetoCerca, quitarObjeto, unidades, objetos, dibujarObjeto, hay, cargar, bloqueado, alcanzable, libre, mover, inicio, puntoAparicion, actualizarFlujo, direccion, dibujarSuelo, limites, desatascar, get activo() { return !!M; }, get sc() { return SC; }, get d2() { return !!(M && M.d2); }, get G() { return G; } };
+  function mini() {
+    if (!M) return null;
+    if (RO) return { id: idMapa, src: 'ro/assets/ui/minimapas/' + M.src + '.webp', w: ancho, h: alto, ancho, alto };
+    const e = G / M.k; return { id: idMapa, src: 'assets/mapas/' + idMapa + '/mini.webp', w: M.nx * M.T * e, h: M.ny * M.T * e, ancho, alto };
+  }
+  return { todos: () => objs, mini, objetoCerca, quitarObjeto, unidades, objetos, dibujarObjeto, hay, cargar, bloqueado, alcanzable, libre, mover, inicio, puntoAparicion, actualizarFlujo, direccion, dibujarSuelo, limites, desatascar, get activo() { return !!M; }, get sc() { return SC && !RO; }, get ro() { return RO; }, get d2() { return !!(M && M.d2); }, get G() { return G; } };
 })();

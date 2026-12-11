@@ -7,6 +7,8 @@ const FX_MISIL = {};
 const FX_AREA = {};
 const FX_NOVA = {};
 const FX_ORBITA = {};
+// (0.24) golpe cuerpo a cuerpo con su efecto original (Ragnarok): [sprite, escala]
+const FX_GOLPE = {};
 // Pone un efecto animado (se reproduce entero en 'dur' segundos)
 function fxSpr(look, x, y, esc, dur) {
   if (!ARTE.tieneSprite(look) || G.fx.length > 180) return;

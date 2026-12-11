@@ -13,7 +13,7 @@ const UI = (() => {
   function tema(fq) {   // estilo de la interfaz según la franquicia
     for (const k of Object.keys(FRANQ)) document.body.classList.toggle('fq-' + k, k === (fq || fqAct()));
   }
-  const LOGO = { starcraft: ['STARCRAFT', 'SURVIVOR', 'Terran, Zerg y Protoss contra el Enjambre.'], diablo: ['DIABLO', 'SURVIVOR', 'Los héroes de Santuario contra los Males Menores.'] };
+  const LOGO = { ragnarok: ['RAGNAROK', 'SURVIVOR', 'Las clases de Rune-Midgard, también en Koprulu y Santuario.'], starcraft: ['STARCRAFT', 'SURVIVOR', 'Terran, Zerg y Protoss contra el Enjambre.'], diablo: ['DIABLO', 'SURVIVOR', 'Los héroes de Santuario contra los Males Menores.'] };
   // Retrato animado de StarCraft (los .smk del juego) en un canvas; si no hay, el sprite
   const animRet = new Map();
   function retratoGrande(canvas, look) {
@@ -63,8 +63,8 @@ const UI = (() => {
       if (r) $('continuar-info').textContent = r.n + ' · ' + r.mapa + ' · Nv ' + r.nivel + ' · ' + r.t; }
     const pj = ultimoPj(fq);
     const lg = LOGO[fq]; $('menu-logo').innerHTML = lg[0] + '<span>' + lg[1] + '</span>'; $('menu-lema').textContent = lg[2];
-    $('btn-altar').querySelector('span').textContent = fq === 'diablo' ? 'Herrería' : 'Bahía';
-    $('btn-altar').querySelector('i').textContent = fq === 'diablo' ? '⚒' : '🔧';
+    $('btn-altar').querySelector('span').textContent = fq === 'diablo' ? 'Herrería' : fq === 'ragnarok' ? 'Kafra' : 'Bahía';
+    $('btn-altar').querySelector('i').textContent = fq === 'diablo' ? '⚒' : fq === 'ragnarok' ? '💰' : '🔧';
     const mf = $('menu-fq'); mf.innerHTML = '';
     for (const [id, f] of Object.entries(FRANQ)) {
       const b = document.createElement('button'); b.className = 'fq-btn' + (id === fq ? ' sel' : '') + (f.proximamente ? ' bloq' : '');
@@ -72,18 +72,13 @@ const UI = (() => {
       b.onclick = () => { if (f.proximamente) return anunciar(f.n, f.roster ? 'Los mapas de Santuario llegan en la 0.14: sus 7 clases ya se juegan en Koprulu (Preparar → filtro Diablo)' : 'Llega en una próxima versión'); AUDIO.init(); AUDIO.sfx('clic'); PERFIL.fq = id; guardarPerfil(); prepRaza = null; menu(); };
       mf.appendChild(b);
     }
-    { // (0.24) Ragnarok Survivor: su juego completo, tal cual, en ro/ (tools/ragnarok/traer.sh). «Salir» allí vuelve aquí.
-      const b = document.createElement('button'); b.className = 'fq-btn fq-ro';
-      b.innerHTML = '<b>Ragnarok</b><small>Rune-Midgard</small>';
-      b.onclick = () => { AUDIO.init(); AUDIO.sfx('clic'); AUDIO.musicaPara(); location.href = 'ro/index.html'; };
-      mf.appendChild(b);
-    }
+    $('btn-ro').style.display = fq === 'ragnarok' ? '' : 'none';   // (0.24) Ragnarok Survivor completo (ro/)
     retratoGrande($('menu-retrato'), PJ[pj].look);
     $('menu-pj-n').textContent = PJ[pj].n; $('menu-pj-s').textContent = PJ[pj].sub;
     const delFq = MAPAS.filter(m => m.fq === fq);
     $('menu-pie').textContent = `Partidas: ${PERFIL.partidas} · Enemigos derrotados: ${PERFIL.matados} · Mapas ganados (${FRANQ[fq].n}): ${delFq.filter(m => PERFIL.ganados[m.id]).length}/${delFq.length}`;
     $('m-sfx').textContent = AJ.sfx ? '🔊' : '🔇'; $('m-mus').style.opacity = AJ.musica ? 1 : 0.4;
-    AUDIO.musicaInicia(fq === 'diablo' ? 'menu_d2' : 'menu_sc');
+    AUDIO.musicaInicia(fq === 'diablo' ? 'menu_d2' : fq === 'ragnarok' ? 'menu_ro' : 'menu_sc');
   }
 
   // ─── Preparar ───
@@ -391,11 +386,12 @@ const UI = (() => {
       <p>Algunos héroes de StarCraft tienen <b>destino</b> con su cinemática: Raynor sube a su buitre, Kerrigan pasa de Fantasma a Reina de Espadas, Fénix renace como Dragón, Tassadar elige entre Arconte y Templario Tétrico, Stukov y Duran muestran lo que de verdad son. Las 7 clases de Diablo II crecen con su árbol de habilidades, sus atributos y su equipo.</p>
       <p>Al ganar un mapa puedes <b>seguir luchando</b>: los enemigos se vuelven más duros y llegan más jefes.</p>
       <p>Los élites (brillo dorado) y los jefes sueltan cofres. Cada mapa dura 15 minutos y termina con un jefe; ganarlo abre el siguiente, más difícil. Los minerales (StarCraft) y el oro de Tristán (Diablo) sirven para desbloquear personajes y comprar mejoras en la Bahía de Ingeniería o la Herrería de Griswold.</p>
-      <h3>Versión 0.24 · Ragnarok Survivor, dentro</h3>
-      <p><b>Ragnarok</b> aparece en el menú junto a StarCraft y Diablo: abre <b>Ragnarok Survivor 0.55.1 completo</b>, tal cual se juega en su app (48 clases, 136 habilidades, 126 monstruos, 10 mundos, Prontera, Kafra, cartas, refinado, monturas, casino, Emperium, modo clásico…).</p>
-      <p>Para volver, el botón <b>◀ StarCraft · Diablo</b> de su menú, «Salir», o el botón atrás de Android en su menú. Ragnarok guarda aparte sus personajes y opciones.</p>
-      <p><b>Tus personajes de la app de Ragnarok:</b> cada app guarda por separado, así que pásalos con <i>Exportar</i> en la app de Ragnarok e <i>Importar</i> aquí, dentro de Ragnarok. Ya funcionan también la vibración y el exportar/importar del guardado.</p>
-      <p>Ragnarok se sigue haciendo en su propio repositorio; cada versión nueva se trae aquí y pasa su propia prueba completa antes de publicarse.</p>
+      <h3>Versión 0.24 · Llega Ragnarok: tercera franquicia y crossover total</h3>
+      <p><b>Ragnarok</b> es la tercera franquicia del menú, junto a StarCraft y Diablo, con su interfaz, su moneda (zeny) y sus mejoras en la Kafra. Y todo cruza: las clases de Ragnarok juegan en Koprulu y en Santuario, y los héroes de StarCraft y las clases de Diablo II pelean en Rune-Midgard.</p>
+      <p><b>12 clases</b> con sus sprites, habilidades, efectos y sonidos originales: Espadachín, Mago, Arquero, Acólito, Ladrón y Mercader, más Novato, Super Novice, Taekwon, Soul Linker, Ninja y Pistolero. Cada una tiene su definitiva (Magnum Break, Fire Wall, Arrow Shower, Heal… en grande).</p>
+      <p><b>Cambio de clase como en RO:</b> al nivel 10 eliges tu 2ª clase (Caballero o Cruzado, Wizard o Sabio, Cazador o Bardo, Sacerdote o Monje, Asesino o Pícaro, Herrero o Alquimista); al 20 pasas a trascendente (Lord Knight, High Wizard…) y al 30 a tercera clase (Rune Knight, Warlock, Ranger, Arch Bishop…). Cada paso cambia tu aspecto, suma sus habilidades y cambia la definitiva. El Novato llega a Super Novice.</p>
+      <p><b>10 mundos de Rune-Midgard</b>, con sus mapas originales, su música y sus monstruos: Campo de Prontera, Cloacas de Prontera, Bosque y Cueva de Payon, Aldea Orca, Desierto de Sograt, Costa de Comodo, Glast Heim, Pirámides de Morroc y Torre de Geffen. 93 monstruos y 31 jefes y MVP (Baphomet, Eddga, Orc Hero, Osiris, Phreeoni, Pharaoh, Dark Lord, Dracula…).</p>
+      <p><b>Ragnarok Survivor completo</b> (0.55.1) también va dentro, tal cual se juega en su app: en el menú de Ragnarok, el botón <b>Prontera</b>. Para volver, el botón <b>◀ StarCraft · Diablo</b> de su menú, «Salir», o atrás en Android. Guarda aparte sus personajes: pásalos con Exportar en la app de Ragnarok e Importar aquí. Ya funcionan también la vibración y el exportar/importar.</p>
       <h3>Versión 0.23 · Adiós a Warcraft III: solo StarCraft y Diablo II</h3>
       <p><b>Warcraft III se retira del juego.</b> Sus sprites no se veían bien en movimiento, así que se van sus 56 personajes, sus 11 mapas, sus enemigos y jefes, sus cinemáticas, sus tiendas (Mercado Goblin y compañía), su consola, su música, sus voces, el modo Sheep Tag y la Oveja Rancia. Quedan <b>StarCraft: Brood War</b> (48 personajes, 11 mapas) y <b>Diablo II</b> (7 clases, 11 mapas de Santuario), lo que mejor se ve.</p>
       <p><b>Tu perfil:</b> el oro de Azeroth que tenías se convierte en minerales (1 a 1). Las mejoras compradas se conservan. Una partida guardada de la versión anterior no se puede continuar (cambió la lista de mapas).</p>
@@ -556,6 +552,7 @@ const UI = (() => {
   $('btn-tienda').onclick = () => abrirTienda();
   $('fin-otra').onclick = () => { $('fin').style.display = 'none'; const m = G.mapaIdx, pj = G.pj, mo = G.modo; nuevaPartida(pj, m, mo); pantalla(null); };
   $('fin-menu').onclick = menu;
+  $('btn-ro').onclick = () => { AUDIO.init(); AUDIO.sfx('clic'); AUDIO.musicaPara(); location.href = 'ro/index.html'; };   // (0.24) Ragnarok Survivor completo
   $('vic-fin').onclick = () => { cerrarModal('victoria'); terminar(true); };
   $('vic-seguir').onclick = () => { cerrarModal('victoria'); G.extra = true; UI.anunciar('Sigue la batalla', 'Los enemigos se hacen más fuertes…'); };
 

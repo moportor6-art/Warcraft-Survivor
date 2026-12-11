@@ -38,7 +38,7 @@ const CONSOLA = (() => {
     const [rx, ry, rw, rh] = r; caja(x, r, null, '#000');
     const m = MAPA.mini(); if (!m) return;
     const s = Math.min(rw / m.ancho, rh / m.alto), ox = rx + (rw - m.ancho * s) / 2, oy = ry + (rh - m.alto * s) / 2;
-    const im = img('assets/mapas/' + m.id + '/mini.webp');
+    const im = img(m.src);
     x.save(); x.beginPath(); x.rect(rx, ry, rw, rh); x.clip();
     if (im) x.drawImage(im, 0, 0, im.naturalWidth * m.ancho / m.w, im.naturalHeight * m.alto / m.h, ox, oy, m.ancho * s, m.alto * s);
     const P = (wx, wy) => [ox + wx * s, oy + wy * s];

@@ -1,11 +1,17 @@
 # Warcraft Survivor
 
-Survivor tipo Vampire Survivors con los héroes de **StarCraft: Brood War** y las clases de **Diablo II** (uso personal). Android (APK) y navegador.
+Survivor tipo Vampire Survivors con los héroes de **StarCraft: Brood War**, las clases de **Diablo II** y las de **Ragnarok Online** (uso personal). Android (APK) y navegador.
 El nombre del repositorio y de la app se conserva por el actualizador; desde la **0.23** el juego ya no incluye Warcraft III
 (sus sprites no se veían bien en movimiento): se retiraron sus personajes, mapas, enemigos, jefes, cinemáticas, tiendas, consola, música, voces,
 el modo Sheep Tag y la Oveja Rancia. El oro de Warcraft de un perfil antiguo pasa a minerales.
 
 ## Franquicias
+- **Ragnarok** (0.24, zeny): 12 clases de Ragnarok Online con cambio de clase como en RO (2ª clase al nivel 10, trascendente al 20, 3ª al 30),
+  10 mundos con sus mapas, monstruos y MVP originales. Todo cruza: clases de RO en Koprulu y Santuario, y héroes de StarCraft y Diablo II en Rune-Midgard.
+  Los datos salen de `www/ro` con `tools/ragnarok/convertir.cjs` (→ `js/ragnarok-datos.js`); imágenes y sonidos se leen de `www/ro/assets`, sin copiarlos.
+- **Ragnarok Survivor completo** (su repo: moportor6-art/Rawnarok-Survivor) va dentro, en `www/ro`, y se abre desde el menú de Ragnarok (botón «Prontera»).
+  Para traer una versión nueva: `git clone --depth 1 https://github.com/moportor6-art/Rawnarok-Survivor /tmp/ro && sh tools/ragnarok/traer.sh /tmp/ro`
+  (copia el juego, le pone `survivor-puente.js` para volver al menú, copia su prueba en `tests/smoke-ro.cjs` y regenera `js/ragnarok-datos.js`).
 - **StarCraft** (minerales) y **Diablo II** (oro de Tristán), cada una con su interfaz, mapas y desbloqueos.
 - **Roster completo** en Preparar, con filtros por franquicia, tipo y raza: cualquier personaje en cualquier mapa.
 - **StarCraft**: 18 unidades y 14 héroes (7 se desbloquean venciéndolos) con sprites (9 direcciones), voces en español, íconos y retratos animados
@@ -32,4 +38,4 @@ el modo Sheep Tag y la Oveja Rancia. El oro de Warcraft de un perfil antiguo pas
 - `consolas.py` (consolas de StarCraft Remastered) y `minimapas.py` (minimapa de cada mapa para la consola).
 - `balance.cjs` + `balance_aplicar.py`: simulador de daño por personaje y factores de balance.
 
-StarCraft, Diablo II y sus personajes son de Blizzard Entertainment. Proyecto de fans sin fines de lucro.
+StarCraft, Diablo II y sus personajes son de Blizzard Entertainment; Ragnarok Online, de Gravity. Proyecto de fans sin fines de lucro.

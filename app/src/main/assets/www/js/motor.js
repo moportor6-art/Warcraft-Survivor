@@ -299,6 +299,7 @@ function usar(h) {
       });
       if (p.st.hend) cerca(p.x, p.y, r * 1.3, e => { if (!golpeados.has(e)) golpear(e, dano * Math.min(1, p.st.hend * 3), { melee: true, crit: false }); });
       G.fx.push({ tipo: 'tajo', x: p.x, y: p.y - 10, ang, r: Math.min(r, 110), c: d.c, t: 0.18, dur: 0.18, ancho: p.st.hend ? 3.6 : 2.3, fino: ARTE.tieneSprite(p.lookAct || p.look) });
+      if (FX_GOLPE[h.id]) fxSpr(FX_GOLPE[h.id][0], obj.x, obj.y - 12, FX_GOLPE[h.id][1]);   // (0.24) el golpe original (Ragnarok)
       AUDIO.sfx('tajo');
       return true;
     }
@@ -379,12 +380,14 @@ function usar(h) {
     }
     case 'escudo':
       p.inmune = Math.max(p.inmune, val(h, 'dur'));
+      if (FX_NOVA[h.id]) fxSpr(FX_NOVA[h.id][0], p.x, p.y, 1);
       G.fx.push({ tipo: 'brillo', x: p.x, y: p.y, c: d.c, t: 0.5, dur: 0.5 });
       AUDIO.sfx('luz');
       return true;
     case 'buff': {
       const dur = val(h, 'dur');
       p.buffs.push({ id: h.id, st: d.st, t: dur, crece: d.crece });
+      if (FX_NOVA[h.id]) fxSpr(FX_NOVA[h.id][0], p.x, p.y, 1);
       if (d.inmune) p.inmune = Math.max(p.inmune, d.inmune);
       if (d.salto) {   // Parpadeo: lejos del enemigo más cercano
         const e = masCercano(p.x, p.y, 300);
@@ -586,9 +589,13 @@ function revisarDestino() {
     UI.mostrarDestino(ds);
     return true;
   }
-  if (ds.etapa2 && p.destino === ds.etapa2.de && p.etapa < 2 && p.nivel >= ds.etapa2.nivel) {
-    if (ds.etapa2.cine && CINE.puede(ds.etapa2.cine)) { CINE.reproducir(ds.etapa2.cine, () => aplicarEtapa(ds.etapa2, 2)); return true; }
-    aplicarEtapa(ds.etapa2, 2);
+  // etapas 2 y 3: una sola (la de su opción) o (0.24) una lista con la que sigue a cada camino (cambios de clase de Ragnarok)
+  for (const n of [2, 3]) {
+    const l = ds['etapa' + n]; if (!l || p.etapa !== n - 1) continue;
+    const e = (Array.isArray(l) ? l : [l]).find(x => x.de === (n === 2 ? p.destino : p.etapaId));
+    if (!e || p.nivel < e.nivel) continue;
+    if (e.cine && CINE.puede(e.cine)) { CINE.reproducir(e.cine, () => aplicarEtapa(e, n)); return true; }
+    aplicarEtapa(e, n);
     return false;
   }
   return false;
@@ -601,7 +608,8 @@ function elegirDestino(op) {
 // Escenas de un personaje (para precargarlas al empezar la partida)
 function escenasDe(pj) {
   const ds = PJ[pj].destino; if (!ds) return [];
-  return [ds.cine, ...ds.opciones.map(o => o.cine), ds.etapa2 && ds.etapa2.cine].filter(Boolean);
+  const et = [ds.etapa2, ds.etapa3].flat().filter(Boolean);
+  return [ds.cine, ...ds.opciones.map(o => o.cine), ...et.map(e => e.cine)].filter(Boolean);
 }
 function aplicarDestino(op) {
   const p = G.p;
@@ -610,7 +618,7 @@ function aplicarDestino(op) {
 }
 function aplicarEtapa(op, etapa) {
   const p = G.p;
-  p.etapa = etapa;
+  p.etapa = etapa; p.etapaId = op.id;
   if (op.look) p.look = op.look;
   if (op.titulo) p.titulo = op.titulo;
   p.cambios = p.cambios || {};
@@ -675,7 +683,7 @@ function generarJefe(id) {
   G.jefe = e;
   UI.anunciar(d.n, d.final ? '¡Jefe final!' : '¡Un jefe se acerca!');
   AUDIO.sfx('jefe');
-  AUDIO.musicaJefe(G.mapa.fq === 'starcraft' ? 'jefe_sc' : G.mapa.fq === 'diablo' ? (d.final && AUDIO_META.musica['jefe_' + G.mapa.id] ? 'jefe_' + G.mapa.id : 'jefe_d2') : 'jefe_sc');
+  AUDIO.musicaJefe(G.mapa.fq === 'ragnarok' ? G.mapa.id : G.mapa.fq === 'starcraft' ? 'jefe_sc' : G.mapa.fq === 'diablo' ? (d.final && AUDIO_META.musica['jefe_' + G.mapa.id] ? 'jefe_' + G.mapa.id : 'jefe_d2') : 'jefe_sc');
   AUDIO.precargar([d.look], []);
   setTimeout(() => AUDIO.voz(d.look, 'grito') || AUDIO.voz(d.look, 'que'), 600);
   return e;

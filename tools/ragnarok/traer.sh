@@ -23,4 +23,6 @@ PY
 VER=$(sed -n "s/.*def version = '\([^']*\)'.*/\1/p" "$RO/app/build.gradle")
 SHA=$(git -C "$RO" rev-parse --short HEAD 2>/dev/null || echo '?')
 printf '{"version": "%s", "commit": "%s"}\n' "$VER" "$SHA" > "$DST/version-ro.json"
+# sus clases, monstruos y mundos, también en el motor común (crossover con StarCraft y Diablo II)
+node "$AQUI/tools/ragnarok/convertir.cjs"
 echo "Ragnarok Survivor $VER ($SHA) copiado en $DST ($(du -sh "$DST" | cut -f1))"

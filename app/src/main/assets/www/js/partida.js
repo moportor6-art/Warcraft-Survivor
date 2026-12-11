@@ -145,7 +145,7 @@ const PARTIDA = (() => {
     ARTE.precargar([...new Set(G.en.map(e => e.lookAct || e.look).concat(G.al.map(a => a.look)).filter(Boolean))]);
     recalcular();
     UI.tema(G.mapa.fq); UI.pantalla(null); UI.botonTienda(null);
-    if (G.jefe && G.jefe.vida > 0) { const d = JEFES[G.jefe.jefe] || {}; AUDIO.musicaJefe(G.mapa.fq === 'starcraft' ? 'jefe_sc' : G.mapa.fq === 'diablo' ? (d.final && AUDIO_META.musica['jefe_' + G.mapa.id] ? 'jefe_' + G.mapa.id : 'jefe_d2') : 'jefe_sc'); }
+    if (G.jefe && G.jefe.vida > 0) { const d = JEFES[G.jefe.jefe] || {}; AUDIO.musicaJefe(G.mapa.fq === 'ragnarok' ? G.mapa.id : G.mapa.fq === 'starcraft' ? 'jefe_sc' : G.mapa.fq === 'diablo' ? (d.final && AUDIO_META.musica['jefe_' + G.mapa.id] ? 'jefe_' + G.mapa.id : 'jefe_d2') : 'jefe_sc'); }
     UI.anunciar('Partida reanudada', G.p.titulo + ' · ' + G.mapa.n + ' · ' + s.res.t);
     return true;
   }

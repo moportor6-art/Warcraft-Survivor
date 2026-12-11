@@ -433,11 +433,49 @@ const ARTE = (() => {
     return lista;
   }
   function imagen(id, a) {
+    if (META[id] && META[id].at) { const at = META[id].at; if (Array.isArray(at)) { at.forEach(imagenAt); return imagenAt(at[0]); } return imagenAt(at); }
     const k = id + '/' + a.f;
     let im = imgs.get(k);
     if (!im) { im = new Image(); im.decoding = 'async'; im.src = 'assets/sprites/' + k; imgs.set(k, im); }
     return im.complete && im.naturalWidth ? im : null;
   }
+  // (0.24) atlas de Ragnarok: una imagen con todos los cuadros (META.q = [x, y, w, h, ox, oy]) y, por animación,
+  // la lista de cuadros de cada dirección (a.c[dir], las 8 de RO: 0 abajo, 1 abajo-izq, 2 izq… 6 der, 7 abajo-der)
+  function imagenAt(src) {
+    let im = imgs.get(src);
+    if (!im) { im = new Image(); im.decoding = 'async'; im.src = src; imgs.set(src, im); }
+    return im.complete && im.naturalWidth ? im : null;
+  }
+  function spriteAtlas(ctx, id, M, a, t, ang, px, py, esc, op, cruce) {
+    if (!imagenAt(Array.isArray(M.at) ? M.at[0] : M.at)) return false;
+    let dir = 0;
+    if (M.dirs === 8) { const deg = Math.atan2(Math.sin(ang), Math.cos(ang)) * 180 / Math.PI, r = ((Math.round((90 - deg) / 45) % 8) + 8) % 8; dir = (8 - r) % 8; }
+    const lista = a.c[dir] && a.c[dir].length ? a.c[dir] : a.c[0];
+    if (!lista || !lista.length) return false;
+    const fd = a.ms / 1000 / ((op && op.vel) || 1);
+    let k = Math.floor(t / fd);
+    k = (op && op.unaVez) ? Math.min(lista.length - 1, k) : ((k % lista.length) + lista.length) % lista.length;
+    const q = M.q[lista[k]]; if (!q || q[2] < 2) return true;
+    const im = Array.isArray(M.at) ? imagenAt(M.at[q[6] || 0]) : imagenAt(M.at); if (!im) return true;
+    let s = ESC_SPR * (esc || 1) * (M.esc || 1) * cruce;
+    if (M.luz && typeof VW !== 'undefined') { const lim = VW / (typeof ZOOM !== 'undefined' ? ZOOM : 1) * 0.8, mx = Math.max(q[2], q[3]) * s; if (mx > lim) s *= lim / mx; }   // como en RO: tope visual del efecto
+    const luz = M.luz && !(op && op.blanco);
+    if (luz) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; if (op && op.alfa != null) ctx.globalAlpha *= op.alfa; }
+    else if (op && (op.filtro || op.alfa != null)) { ctx.save(); if (op.filtro) ctx.filter = op.filtro; if (op.alfa != null) ctx.globalAlpha *= op.alfa; }
+    if (op && op.blanco) { ctx.save(); ctx.filter = 'brightness(2.2)'; }
+    ctx.drawImage(im, q[0], q[1], q[2], q[3], px - q[4] * s, py - q[5] * s, q[2] * s, q[3] * s);
+    if (op && op.blanco) ctx.restore();
+    if (luz || (op && (op.filtro || op.alfa != null))) ctx.restore();
+    return true;
+  }
+  // (0.24) cruce de franquicias: tamaño de un sprite según el mapa donde está (todos a una escala parecida)
+  function cruceDe(id, M, op) {
+    if (typeof MAPA === 'undefined' || !MAPA.activo || (op && op.sinCruce)) return 1;
+    if (MAPA.ro) return M.ro ? 1 : M.px || M.hd ? CRUCE.scEnRO : /^d2_|^m2_|^fx2_|^au_/.test(id) ? CRUCE.d2EnRO : 1;
+    if (M.ro) return M.luz ? 1 : MAPA.d2 ? CRUCE.roEnD2 : CRUCE.roEnSC;
+    return MAPA.d2 ? (/^d2_/.test(id) ? 1 : 0.9) : (MAPA.sc ? (M.px || M.hd ? 1 : 1.2) : (M.px || M.hd ? 0.9 : 1));
+  }
+  const CRUCE = { scEnRO: 1.35, d2EnRO: 1.3, roEnSC: 0.72, roEnD2: 0.75 };
   function tieneSprite(id) { return !!META[id]; }
   // Duración (s) de una animación a velocidad normal
   function duracion(id, tipo, alt) { const l = resolver(id, tipo, alt); return l.length ? META[id].anims[l[0]].dur / 1000 : 0; }
@@ -447,6 +485,7 @@ const ARTE = (() => {
     if (!l.length) return false;
     const nombre = l.length > 1 ? l[(op && op.variante || 0) % l.length] : l[0];
     const a = META[id].anims[nombre];
+    if (META[id].at) return spriteAtlas(ctx, id, META[id], a, t, ang, px, py, esc, op, cruceDe(id, META[id], op));
     const im = imagen(id, a);
     if (!im) {   // aún cargando: intenta con la de estar quieto
       if (tipo !== 'stand') return sprite(ctx, id, 'stand', t, ang, px, py, esc, op);
@@ -463,8 +502,7 @@ const ARTE = (() => {
     const dur = a.dur / 1000 / ((op && op.vel) || 1);
     let k = Math.floor(t / dur * a.n);
     k = (op && op.unaVez) ? Math.min(a.n - 1, k) : ((k % a.n) + a.n) % a.n;
-    // cruce de franquicias: los modelos de Warcraft se ven algo mayores en los mapas de StarCraft y al revés
-    const cruce = typeof MAPA !== 'undefined' && MAPA.activo && !(op && op.sinCruce) ? MAPA.d2 ? (/^d2_/.test(id) ? 1 : 0.9) : (MAPA.sc ? (M.px || M.hd ? 1 : 1.2) : (M.px || M.hd ? 0.9 : 1)) : 1;
+    const cruce = cruceDe(id, M, op);
     const s = ESC_SPR * (esc || 1) * (M.esc || 1) * cruce;
     const w = a.w * s, h = a.h * s;
     const pixel = M.px && ctx.imageSmoothingEnabled; if (pixel) ctx.imageSmoothingEnabled = false;   // pixel art de StarCraft: sin suavizar
@@ -493,6 +531,11 @@ const ARTE = (() => {
     const pinta = () => {
       const im = imagen(id, a); if (!im) return false;
       const x = canvas.getContext('2d'); x.clearRect(0, 0, canvas.width, canvas.height);
+      if (META[id].at) {   // atlas de RO: el primer cuadro mirando al frente
+        const q = META[id].q[a.c[0][0]], s = Math.min(canvas.width / q[2], canvas.height / q[3]) * 0.9 * (esc || 1);
+        x.drawImage(im, q[0], q[1], q[2], q[3], canvas.width / 2 - q[2] * s / 2, canvas.height - q[3] * s, q[2] * s, q[3] * s);
+        return true;
+      }
       const M = META[id], fila = (M.dirs || 5) === 1 || a.d1 || M.vuelta ? 0 : M.dirs === 9 ? 2 : 1;
       const s = Math.min(canvas.width / a.w, canvas.height / a.h) * 0.95 * (esc || 1);
       if (M.px) x.imageSmoothingEnabled = false;
@@ -500,8 +543,8 @@ const ARTE = (() => {
       x.imageSmoothingEnabled = true;
       return true;
     };
-    if (!pinta()) { retratoProc(canvas, id, esc); const im = imgs.get(id + '/' + a.f); if (im) im.addEventListener('load', pinta, { once: true }); }
+    if (!pinta()) { retratoProc(canvas, id, esc); const im = imgs.get(META[id].at || id + '/' + a.f); if (im) im.addEventListener('load', pinta, { once: true }); }
   }
 
-  return { dibujar, retrato: retratoSpr, deco, suelo, cuadro, oscur, sprite, tieneSprite, duracion, precargar, escalaBase, ESC_SPR, META };
+  return { dibujar, retrato: retratoSpr, deco, suelo, cuadro, oscur, sprite, tieneSprite, duracion, precargar, escalaBase, ESC_SPR, META, CRUCE };
 })();

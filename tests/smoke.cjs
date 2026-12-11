@@ -63,7 +63,7 @@ async function main() {
         nuevaPartida(id, 0, 'normal'); UI.pantalla(null);
         G.p.vida = G.p.vidaMax = 99999; G.p.nivel = 10;
         aplicarDestino(op);
-        if (d.destino.etapa2 && d.destino.etapa2.de === op.id) { G.p.nivel = 20; revisarDestino(); }
+        for (const n of [2, 3]) { const l = [d.destino['etapa' + n]].flat().filter(Boolean), e = l.find(x => x.de === (n === 2 ? op.id : G.p.etapaId)); if (e) { G.p.nivel = e.nivel || n * 10; revisarDestino(); if (G.p.etapa !== n) out.push(id + '/' + op.id + ': no llegó a la etapa ' + n); } }
         for (let i = 0; i < 25; i++) generarEnemigo(null, G.p.x + (Math.random() - 0.5) * 300, G.p.y + (Math.random() - 0.5) * 240);
         // todas las opciones de subida deben ser válidas
         for (let i = 0; i < 12; i++) { const ops = opcionesSubida(); if (!ops.length) out.push(id + ': sin opciones'); aplicarOpcion(ops[0]); }
@@ -86,7 +86,7 @@ async function main() {
         if (p.voz && !(await fetch('assets/audio/cine/' + p.voz + '.ogg')).ok) out.push(id + ': falta ' + p.voz);
         for (const ac of [...(p.hacer || []), ...(p.en || []).flatMap(e => e.slice(1))]) if (ac[0] === 'look' && !SPRITES_META[ac[2]]) out.push(id + ': sin modelo ' + ac[2]);
       }
-      const pj = Object.keys(PJ).find(k => { const d = PJ[k].destino; return d && (d.cine === id || d.cine === s.de || (d.etapa2 && d.etapa2.cine === id)); });
+      const pj = Object.keys(PJ).find(k => { const d = PJ[k].destino; return d && (d.cine === id || d.cine === s.de || [d.etapa2, d.etapa3].flat().some(e => e && e.cine === id)); });
       nuevaPartida(pj, 3, 'normal'); UI.pantalla(null); G.p.vida = G.p.vidaMax = 99999;
       let fin = false; CINE.reproducir(id, () => { fin = true; });
       for (let i = 0; i < 6000 && !fin; i++) { CINE.actualizar(0.05); if (i % 25 === 0) CINE.dibujar(); }
@@ -154,7 +154,7 @@ async function main() {
   // Fase 3: rejilla proyectada y objetos de cada mapa, íconos, efectos, proyectiles y órbitas originales
   const f3 = await page.evaluate(async () => {
     const out = [];
-    for (const m of MAPAS) { const M = MAPAS_META[m.id]; if (!M || !M.proyectada) out.push(m.id + ': rejilla sin proyectar'); if (!M || (!M.d2 && (!M.objetos || !M.objetos.pos.length))) out.push(m.id + ': sin objetos'); }   // Diablo II: paredes horneadas en el suelo
+    for (const m of MAPAS) { const M = MAPAS_META[m.id]; if (!M || !M.proyectada) out.push(m.id + ': rejilla sin proyectar'); if (!M || (!M.d2 && (M.ro ? !(M.objetosRO || []).length : (!M.objetos || !M.objetos.pos.length)))) out.push(m.id + ': sin objetos'); }   // Diablo II: paredes horneadas en el suelo
     for (const t of [FX_MISIL, FX_AREA, FX_NOVA, FX_ORBITA]) for (const v of Object.values(t)) { const id = Array.isArray(v) ? v[0] : v; if (!SPRITES_META[id]) out.push('sin sprite ' + id); }
     for (const k of Object.keys(H)) if (!ICONOS.hab[k]) out.push('sin ícono ' + k);
     for (const f of [ICO.archivo('hab', 'tormenta_psi'), ICO.archivo('obj', 'botas'), ICO.archivo('mej', 'revivir')]) if (!f || !(await fetch(f)).ok) out.push('falta ' + f);
@@ -565,9 +565,45 @@ async function main() {
   });
   console.log('FPS con horda (navegador de prueba, sin GPU):', fps);
   await shot('10-horda');
-  // 0.24: Ragnarok Survivor va dentro (www/ro): el botón del menú lo abre y su botón «◀ StarCraft · Diablo» vuelve
-  await page.evaluate(() => { document.querySelectorAll('.pantalla.modal').forEach(m => (m.style.display = 'none')); UI.menu(); });
-  await page.click('.fq-btn.fq-ro');
+  // 0.24: Ragnarok en el motor común: cada mundo de RO carga, sus clases cambian de clase hasta la 3ª
+  // y todo cruza (clases de RO en Koprulu y Santuario, héroes de StarCraft y Diablo II en Rune-Midgard)
+  const ro = await page.evaluate(async () => {
+    const out = [], espera = ms => new Promise(r => setTimeout(r, ms)); AJ.cine = false;
+    PERFIL.d2vistos = Object.assign(PERFIL.d2vistos || {}, { video_d2intro: 1, cementerio: 1 });
+    const cerrar = () => { document.querySelectorAll('.pantalla.modal').forEach(m => (m.style.display = 'none')); G.modal = null; G.pausa = false; };
+    const roMapas = MAPAS.filter(m => m.fq === 'ragnarok');
+    if (roMapas.length < 10) out.push('solo ' + roMapas.length + ' mundos de Ragnarok');
+    for (const m of roMapas) {
+      nuevaPartida('ro_swordman', MAPAS.indexOf(m), 'normal'); UI.pantalla(null); cerrar(); G.p.vida = G.p.vidaMax = 1e7;
+      if (!MAPA.activo || !MAPA.ro) { out.push(m.id + ': el mapa no carga'); continue; }
+      if (!MAPA.alcanzable(G.p.x, G.p.y)) out.push(m.id + ': inicio bloqueado');
+      for (const [, l] of m.oleadas) for (const t of l) if (!EN[t] || !SPRITES_META[EN[t].look]) out.push(m.id + ': falta ' + t);
+      for (const [, j] of m.jefes) if (!JEFES[j] || !SPRITES_META[JEFES[j].look]) out.push(m.id + ': falta jefe ' + j);
+    }
+    // cambios de clase: Espadachín → Caballero (10) → Lord Knight (20) → Rune Knight (30)
+    nuevaPartida('ro_swordman', MAPAS.indexOf(roMapas[0]), 'normal'); UI.pantalla(null); cerrar(); G.p.vida = G.p.vidaMax = 1e7;
+    aplicarDestino(PJ.ro_swordman.destino.opciones.find(o => o.id === 'knight'));
+    G.p.nivel = 20; revisarDestino(); G.p.nivel = 30; revisarDestino();
+    if (G.p.look !== 'ro_runeknight' || G.p.etapa !== 3) out.push('el Espadachín no llegó a Rune Knight (' + G.p.look + ')');
+    // cruces: un Mago en Char, un Bárbaro en Glast Heim, Raynor en el Campo de Prontera y un Arquero en el Cementerio
+    for (const [pj, mid] of [['ro_mage', 'char'], ['d2_barbaro', 'ro_glast_01'], ['raynor', 'ro_prt_fild08'], ['ro_archer', 'cementerio']]) {
+      nuevaPartida(pj, MAPAS.findIndex(m => m.id === mid), 'normal'); UI.pantalla(null); cerrar(); G.p.vida = G.p.vidaMax = 1e7; G.p.inmune = 99;
+      for (let k = 0; k < 15; k++) generarEnemigo(null, G.p.x + (Math.random() - 0.5) * 200, G.p.y + (Math.random() - 0.5) * 150);
+      await espera(1800); cerrar();
+      if (!G.danoHecho) out.push('cruce: ' + pj + ' no pelea en ' + mid);
+    }
+    // la moneda de Ragnarok (zeny) y sus mejoras en la Kafra
+    PERFIL.fq = 'ragnarok'; UI.menu();
+    if (!document.body.classList.contains('fq-ragnarok')) out.push('sin tema de Ragnarok');
+    if (document.getElementById('btn-ro').style.display === 'none') out.push('no se ve el botón del juego completo');
+    AJ.cine = true;
+    return out;
+  });
+  if (ro.length) fail.push('Ragnarok: ' + ro.slice(0, 14).join(' · '));
+  await shot('11a-ragnarok-menu');
+  // 0.24: Ragnarok Survivor completo va dentro (www/ro): el botón «Prontera» lo abre y su botón «◀ StarCraft · Diablo» vuelve
+  await page.evaluate(() => { document.querySelectorAll('.pantalla.modal').forEach(m => (m.style.display = 'none')); const v = document.getElementById('d2vid'); if (v) v.style.display = 'none'; PERFIL.fq = 'ragnarok'; UI.menu(); });
+  await page.click('#btn-ro');
   if (!(await page.waitForSelector('#m-jugar', { state: 'visible', timeout: 30000 }).catch(() => null))) fail.push('Ragnarok no abre desde el menú');
   else {
     await sleep(800); await shot('11-ragnarok');
@@ -576,5 +612,5 @@ async function main() {
   }
   await b.close(); srv.close();
   if (fail.length) { console.error('FALLÓ:\n' + [...new Set(fail)].join('\n')); process.exit(1); }
-  console.log('OK: menú, preparar, ' + ids.length + ' personajes, 7 clases de Diablo II, destinos (' + dest.length + '), cinemáticas (' + nCines + '), jefes (' + jefes.length + '), victoria, derrota, mejoras y opciones.');
+  console.log('OK: menú, preparar, ' + ids.length + ' personajes, 7 clases de Diablo II, destinos (' + dest.length + '), cinemáticas (' + nCines + '), jefes (' + jefes.length + '), victoria, derrota, mejoras, opciones y Ragnarok (10 mundos, cambios de clase y cruces).');
 }
