@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<script src="survivor-puente.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Ragnarok Survivor</title>
+<link rel="icon" href="icono.png">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<canvas id="lienzo"></canvas>
+<div id="fps"></div>
+<div id="juego"></div>
+<div id="teclas-ayuda">WASD/flechas: moverse · Esc: pausa</div>
+<div id="joy"><div id="joy-pomo"></div></div>
+
+<div id="hud">
+  <div id="h-exp-barra"><div id="h-exp"></div></div>
+  <div id="h-izq" class="ro-ventana">
+    <div class="ro-titulo" id="h-nivel"></div>
+    <div class="ro-cuerpo">
+      <div class="ro-fila"><b>HP</b><div class="ro-gauge"><div id="h-vida" class="ro-lleno"></div></div><span id="h-vida-txt"></span></div>
+      <div class="ro-fila"><b>SP</b><div class="ro-gauge"><div id="h-sp" class="ro-lleno sp"></div></div><span id="h-sp-txt"></span></div>
+      <div class="ro-fila"><b>Base</b><div class="ro-gauge"><div id="h-base" class="ro-lleno exp"></div></div><span id="h-base-txt"></span></div>
+      <div class="ro-fila"><b>Job</b><div class="ro-gauge"><div id="h-job" class="ro-lleno exp"></div></div><span id="h-job-txt"></span></div>
+      <div class="ro-fila"><b>Salida</b><div class="ro-gauge"><div id="h-exp2" class="ro-lleno exp"></div></div><span id="h-exp-txt"></span></div>
+    </div>
+  </div>
+  <div id="h-atajos"></div>
+  <div id="h-tiempo">00:00</div>
+  <div id="h-der"><span class="zeny"><b id="h-zeny">0</b> z</span><span>☠ <b id="h-muertes">0</b></span><button id="h-pausa" aria-label="Pausa">II</button></div>
+  <div id="h-jefe"><span id="h-jefe-nombre"></span><div class="ro-gauge"><div id="h-jefe-vida" class="ro-lleno roja"></div></div></div>
+  <div id="h-aviso"></div>
+  <div id="h-banner"></div>
+  <div id="h-obtenido"></div>
+  <canvas id="h-mini" width="120" height="120"></canvas>
+  <div id="h-bt"><button id="h-nav" aria-label="Navegación">Nav</button><button id="h-inv" aria-label="Inventario">Inv</button><button id="h-eq" aria-label="Equipo">Equip</button><button id="h-status" aria-label="Status">Stat</button><button id="h-skill" aria-label="Skill">Skill</button></div>
+  <div id="h-navinfo"><span id="h-navtxt"></span><button id="h-navx" aria-label="Quitar guía">✕</button></div>
+  <button id="h-hablar">Hablar</button>
+  <div id="h-est"></div>
+  <div id="h-mision"></div>
+  <div id="h-emo"><button id="emo-btn" title="Emoticonos"><canvas id="emo-btn-cv" width="34" height="34"></canvas></button><div id="emo-barra"></div></div>
+  <div id="h-vel"><button data-v="1">x1</button><button data-v="2">x2</button><button data-v="4">x4</button><button data-v="5">x5</button><button data-v="10">x10</button></div>
+  <div id="h-items"></div>
+</div>
+
+<div id="menu" class="ventana">
+  <div class="ro-ventana menu-caja">
+    <div class="ro-titulo"><img src="icono.png" class="m-icono" alt="">Ragnarok Survivor</div>
+    <div class="ro-cuerpo col">
+      <button id="m-jugar" data-enter>Jugar</button>
+      <button id="m-personaje">Personajes</button>
+      <button id="m-kafra">Servicios Kafra</button>
+      <button id="m-opciones">Opciones</button>
+      <button id="m-salir">Salir</button>
+      <p id="record"></p>
+    </div>
+  </div>
+</div>
+
+<div id="opciones" class="ventana"><div class="ro-ventana"><div class="ro-titulo">Opciones</div><div class="ro-cuerpo col">
+  <div class="op-tabs"><button data-op="graficos" class="activo">Gráficos</button><button data-op="sonido">Sonido</button><button data-op="controles">Controles</button><button data-op="guardado">Guardado</button><button data-op="actualizador">Actualizador</button></div>
+  <div class="op-pag" data-pag="graficos">
+    <div class="op-bloque op-preset"><label class="op-fila"><b>Calidad gráfica</b> <select id="op-preset"><option value="rendimiento">Rendimiento</option><option value="equilibrado">Equilibrado</option><option value="mejorada">Mejorada</option><option value="maxima">Máxima</option><option value="personalizado">Personalizado</option></select></label><p class="op-desc" id="op-preset-desc"></p></div>
+    <p class="op-sub">Imagen</p>
+    <div class="op-bloque"><label class="op-fila">Imagen de sprites e íconos <select id="op-calimg"><option value="clasica">Clásica</option><option value="mejorada">Mejorada 2×</option></select></label><p class="op-desc">Clásica: los recursos originales de RO tal cual. Mejorada: los mismos recursos ampliados al doble con IA (monstruos, NPC, ítems, habilidades, cartas): más nítidos al hacer zoom, pero la app pesa y carga un poco más.</p></div>
+    <div class="op-bloque"><label class="op-fila">Calidad de los mapas <select id="op-mapas"><option value="normal">Normal</option><option value="alta">Alta 1.5×</option></select></label><p class="op-desc">Alta usa los mapas dibujados de nuevo a 1.5× de resolución (suelo y objetos con más detalle). Usa más memoria; en celulares modestos puede bajar los FPS.</p></div>
+    <div class="op-bloque"><label class="op-fila">Estilo de los sprites <select id="op-nitidez"><option value="suave">Suaves</option><option value="nitida">Nítidos (píxel)</option></select></label><p class="op-desc">Suaves: los bordes se difuminan al escalar. Nítidos: se ven los píxeles como en el cliente original de RO.</p></div>
+    <p class="op-sub">Rendimiento</p>
+    <div class="op-bloque"><label class="op-fila">Resolución del lienzo <select id="op-calidad"><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja</option></select></label><p class="op-desc">Cuántos píxeles dibuja el juego. Alta usa toda la resolución de tu pantalla (hasta 2×), Media 1.5× y Baja 1×. Bájala si el juego va lento o el celular se calienta.</p></div>
+    <div class="op-bloque"><label class="op-fila">Efectos de habilidades <select id="op-efx"><option value="todos">Todos</option><option value="reducidos">Reducidos</option></select></label><p class="op-desc">Reducidos limita a 35 los efectos visuales a la vez (en vez de 90): menos destellos cuando hay muchos enemigos y más FPS.</p></div>
+    <div class="op-bloque"><label class="op-fila">Límite de FPS <select id="op-fps"><option value="0">Sin límite</option><option value="60">60</option><option value="30">30</option></select></label><p class="op-desc">Sin límite sigue la frecuencia de tu pantalla (por ejemplo 120 Hz): más fluido pero gasta más batería. 30 ahorra batería y calor.</p></div>
+    <p class="op-sub">Pantalla</p>
+    <div class="op-bloque"><label class="op-fila">Mostrar FPS <input id="op-verfps" type="checkbox"></label><p class="op-desc">Pone un contador de fotogramas por segundo arriba de la pantalla, útil para probar el rendimiento.</p></div>
+    <div class="op-bloque"><label class="op-fila">Monstruos al morir <input id="op-cadaveres" type="checkbox"></label><p class="op-desc">Muestra la animación de muerte de cada monstruo. Apagarlo ahorra dibujo cuando hay hordas enormes.</p></div>
+    <div class="op-bloque"><label class="op-fila">Números de daño <input id="op-numeros" type="checkbox"></label><p class="op-desc">Muestra el daño que haces sobre los monstruos con los dígitos originales de RO.</p></div>
+  </div>
+  <div class="op-pag" data-pag="sonido">
+    <label class="op-fila">Música <input id="op-musica" type="range" min="0" max="1" step="0.05"></label>
+    <label class="op-fila">Efectos <input id="op-efectos" type="range" min="0" max="1" step="0.05"></label>
+    <label class="op-fila">Monstruos <input id="op-monstruos" type="range" min="0" max="1" step="0.05"></label>
+    <label class="op-fila">Sonar al minimizar <input id="op-fondo" type="checkbox"></label>
+  </div>
+  <div class="op-pag" data-pag="controles">
+    <label class="op-fila">Caminar solo hacia la guía <input type="checkbox" id="op-autocamino"></label>
+    <label class="op-fila">Vibración (Android) <select id="op-vib"><option value="apagada">Apagada</option><option value="suave">Suave</option><option value="normal">Normal</option><option value="fuerte">Fuerte</option></select></label>
+    <label class="op-fila">Tamaño del joystick <select id="op-joy"><option value="chico">Chico</option><option value="normal">Normal</option><option value="grande">Grande</option></select></label>
+    <label class="op-fila">Tamaño de la interfaz <select id="op-ui"><option value="auto">Automático</option><option value="1">100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option></select></label>
+    <label class="op-fila">Zoom de la cámara <input id="op-zoom" type="range" min="0.7" max="1.6" step="0.05"></label>
+    <label class="op-fila">Tamaño del texto <select id="op-texto"><option value="pequeno">Pequeño</option><option value="normal">Normal</option><option value="grande">Grande</option><option value="enorme">Enorme</option></select></label>
+    <label class="op-fila">Fondo del menú <select id="op-fondomenu"><option value="azar">Ilustración al azar</option><option value="original">Pantalla de título original</option></select></label>
+    <label class="op-fila">Cada salida empieza de cero (nivel y clase; conservas equipo y zeny) <input id="op-reiniciar" type="checkbox"></label>
+    <label class="op-fila">Modo clásico (toca para moverte y atacar, sin oleadas) <input id="op-clasico" type="checkbox"></label>
+    <label class="op-fila">Ver teclas (PC) <input id="op-teclas" type="checkbox"></label>
+    <button id="op-tuto">Ver el tutorial otra vez</button>
+    <button id="op-hud">Editar HUD…</button>
+    <p class="op-ayuda">Teclado: WASD o flechas para moverte · rueda o +/− zoom (en el celular, pellizca) · E hablar · Esc/P pausa y atrás · Enter aceptar · 1-3 elegir mejora. Mando: stick y Start.</p>
+  </div>
+  <div class="op-pag" data-pag="guardado">
+    <p class="op-ayuda">Respaldo de tus 9 personajes y el almacén en un archivo. Importar reemplaza todo lo que hay ahora (se guarda una copia de lo anterior).</p>
+    <button id="op-exportar">Exportar guardado</button>
+    <button id="op-importar">Importar guardado</button>
+    <input id="op-archivo" type="file" accept=".json,application/json" style="display:none">
+    <p id="op-guardado-msg" class="op-ayuda"></p>
+  </div>
+  <div class="op-pag" data-pag="actualizador">
+    <p id="op-version"></p>
+    <div id="op-upd"><button id="op-buscar">Buscar actualización</button><button id="op-reset">Volver al contenido de la APK</button></div>
+  </div>
+  <button id="op-volver" data-enter>Volver</button>
+</div></div></div>
+
+<div id="seleccion" class="ventana"><div class="ro-ventana sel-caja"><div class="ro-titulo">Selecciona tu personaje</div><div class="ro-cuerpo col">
+  <div class="selector sel-pagina"><button class="flecha" id="s-ant">◀</button><span id="s-pag">1 / 3</span><button class="flecha" id="s-sig">▶</button></div>
+  <div id="s-ranuras" class="sel-ranuras"></div>
+  <div id="s-info" class="sel-info"></div>
+  <div class="fila-botones"><button id="s-jugar" data-enter>Jugar</button><button id="s-crear">Crear</button><button id="s-borrar">Borrar</button><button id="s-volver">Volver</button></div>
+  <div id="s-confirmar" class="sel-confirmar"><p>Para borrar a <b id="s-cnombre"></b> para siempre, escribe su nombre:</p><input id="s-cinput" autocomplete="off"><div class="fila-botones"><button id="s-csi">Borrar</button><button id="s-cno">Cancelar</button></div></div>
+</div></div></div>
+
+<div id="crear" class="ventana">
+  <div class="ro-ventana crear-caja">
+    <div class="ro-titulo">Crear personaje</div>
+    <div class="crear-cuerpo">
+      <div class="crear-vista"><canvas id="c-vista" width="150" height="190"></canvas>
+        <div class="selector"><button class="flecha" id="c-clase-a">◀</button><span id="c-clase"></span><button class="flecha" id="c-clase-s">▶</button></div>
+      </div>
+      <div class="crear-campos">
+        <label>Nombre <input id="c-nombre" maxlength="16" autocomplete="off"></label>
+        <div class="selector"><b>Sexo</b><button class="flecha" id="c-sexo-m">♂</button><button class="flecha" id="c-sexo-f">♀</button></div>
+        <div class="selector"><b>Peinado</b><button class="flecha" id="c-pelo-a">◀</button><span id="c-pelo"></span><button class="flecha" id="c-pelo-s">▶</button></div>
+        <div class="selector"><b>Color de pelo</b><button class="flecha" id="c-cpelo-a">◀</button><span id="c-cpelo"></span><button class="flecha" id="c-cpelo-s">▶</button></div>
+        <div class="selector"><b>Color de ropa</b><button class="flecha" id="c-ropa-a">◀</button><span id="c-ropa"></span><button class="flecha" id="c-ropa-s">▶</button></div>
+        <label class="c-meta">Clase meta <select id="c-meta"></select></label>
+        <small id="c-meta-desc" class="c-meta-desc"></small>
+        <div class="fila-botones"><button id="c-listo" data-enter>Listo</button><button id="c-volver">Volver</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="kafra" class="ventana">
+  <div class="ro-ventana kafra-caja">
+    <div class="ro-titulo" id="k-titulo">Servicios Kafra</div>
+    <div class="kafra-cuerpo">
+      <div class="kafra-izq"><img id="k-img" src="assets/ui/kafra.png" alt=""><canvas id="k-efecto" width="200" height="200"></canvas></div>
+      <div class="kafra-der">
+        <p id="k-dice"></p>
+        <div class="k-zeny">Zeny: <b id="k-zeny"></b></div>
+        <div class="k-tabs"><button data-tab="mejoras">Mejoras</button><button data-tab="refinar">Refinar</button><button data-tab="mascotas">Mascotas</button><button data-tab="renacer">Renacer</button></div>
+        <div id="k-lista"></div>
+        <button id="k-volver">Volver</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="panel" class="ventana"><div class="ro-ventana panel-caja"><div class="ro-titulo" id="pn-titulo"></div><div class="ro-cuerpo col">
+  <div id="pn-top"><canvas id="pn-ret" width="80" height="110"></canvas><p id="pn-texto"></p></div>
+  <div id="pn-cuerpo"></div><div class="fila-botones" id="pn-pie"></div></div></div></div>
+
+<div id="mundos" class="ventana">
+  <h2>Elige tu mundo</h2>
+  <div id="mundos-aviso" style="display:none"></div>
+  <label class="op-fila" id="mundos-arc-fila">Arcana <select id="mundos-arcana"></select></label>
+  <label class="op-fila" id="mundos-mald-fila">Maldición <select id="mundos-mald"><option value="0">0 · Sin maldición</option><option value="1">1 · +20% vida, +15% daño, +25% recompensas</option><option value="2">2 · +40% vida, +30% daño, +50% recompensas</option><option value="3">3 · +60% vida, +45% daño, +75% recompensas, cofres +1 premio</option><option value="4">4 · +80% vida, +60% daño, +100% recompensas, cofres +1 premio</option><option value="5">5 · +100% vida, +75% daño, +125% recompensas, cofres +2 premios</option></select></label>
+  <div id="mundos-ops" class="tarjetas mundos"></div>
+  <button id="mundos-volver">Volver</button>
+</div>
+
+<div id="subir" class="ventana"><h2 id="subir-titulo"></h2><div class="auto-barra" data-barra></div><div id="subir-ops" class="tarjetas"></div><button id="subir-cambiar">Cambiar opciones</button> <button id="subir-destierro">Descartar</button></div>
+<div id="clase" class="ventana"><h2 id="clase-titulo">Cambio de clase</h2><p id="clase-sub">Elige tu primera clase</p><div id="clase-ops" class="tarjetas"></div><div id="clase-build" class="fila-botones" style="display:none"></div><button id="clase-tarde">Más tarde</button></div>
+
+<div id="pausa" class="ventana">
+  <div class="ro-ventana"><div class="ro-titulo" id="pausa-info">Pausa</div>
+    <div class="ro-cuerpo col">
+      <div class="auto-barra" data-barra></div>
+      <div id="estado"></div>
+      <ul id="pausa-attr"></ul>
+      <ul id="pausa-lista"></ul>
+      <div class="fila-botones"><button id="p-seguir" data-enter>Seguir</button><button id="p-eq">Equipo</button><button id="p-status">Status</button><button id="p-skill">Skill</button><button id="p-logros">Logros</button><button id="p-bestiario">Enciclopedia</button><button id="p-mundos">Ir a un mundo</button><button id="p-hud">HUD</button><button id="p-opciones">Opciones</button><button id="p-guardar">Guardar y salir</button><button id="p-salir">Abandonar</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="fin" class="ventana"><div class="ro-ventana"><div class="ro-titulo" id="fin-titulo"></div><div class="ro-cuerpo col"><p id="fin-info"></p><div class="fila-botones"><button id="f-otra" data-enter>Volver a Prontera</button><button id="f-menu">Menú</button></div></div></div></div>
+
+<div id="salir" class="ventana"><div class="ro-ventana"><div class="ro-titulo">¿Salir de Ragnarok Survivor?</div><div class="ro-cuerpo col"><p id="salir-web"></p><div class="fila-botones"><button id="salir-si">Salir</button><button id="salir-no">Cancelar</button></div></div></div></div>
+
+<script src="js/opciones.js"></script>
+<script src="js/hd-datos.js"></script>
+<script src="js/hd-pj.js"></script>
+<script src="js/mapa-hd.js"></script>
+<script src="js/calidad.js"></script>
+<script src="js/guardado.js"></script>
+<script src="js/sprites-datos.js"></script>
+<script src="js/npc-datos.js"></script>
+<script src="js/pj-datos.js"></script>
+<script src="js/visual-datos.js"></script>
+<script src="js/visual-custom.js"></script>
+<script src="js/armas-datos.js"></script>
+<script src="js/personaje.js"></script>
+<script src="js/cuenta.js"></script>
+<script src="js/efectos-datos.js"></script>
+<script src="js/items-datos.js"></script>
+<script src="js/items-custom.js"></script>
+<script src="js/cartas-custom.js"></script>
+<script src="js/combate-datos.js"></script>
+<script src="js/numeros-datos.js"></script>
+<script src="js/datos.js"></script>
+<script src="js/clases2.js"></script>
+<script src="js/clases3.js"></script>
+<script src="js/mapa-prt_fild08.js"></script>
+<script src="js/mapa-prt_sewb4.js"></script>
+<script src="js/mapa-pay_fild08.js"></script>
+<script src="js/mapa-gef_fild10.js"></script>
+<script src="js/mapa-moc_fild17.js"></script>
+<script src="js/mapa-glast_01.js"></script>
+<script src="js/mapa-prontera.js"></script>
+<script src="js/mapa-geffen.js"></script>
+<script src="js/mapa-payon.js"></script>
+<script src="js/mapa-morocc.js"></script>
+<script src="js/mapa-alberta.js"></script>
+<script src="js/mapa-moc_pryd01.js"></script>
+<script src="js/mapa-moc_pryd02.js"></script>
+<script src="js/mapa-moc_pryd04.js"></script>
+<script src="js/mapa-moc_pryd06.js"></script>
+<script src="js/mapa-pay_dun00.js"></script>
+<script src="js/mapa-pay_dun01.js"></script>
+<script src="js/mapa-pay_dun02.js"></script>
+<script src="js/mapa-pay_dun04.js"></script>
+<script src="js/mapa-gef_dun00.js"></script>
+<script src="js/mapa-gef_dun01.js"></script>
+<script src="js/mapa-gef_dun02.js"></script>
+<script src="js/mapa-gef_dun03.js"></script>
+<script src="js/mapa-cmd_fild01.js"></script>
+<script src="js/mapa-payg_cas01.js"></script>
+<script src="js/mapa.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/combate.js"></script>
+<script src="js/juego.js"></script>
+<script src="js/render.js"></script>
+<script src="js/entrada.js"></script>
+<script src="js/npc.js"></script>
+<script src="js/inventario.js"></script>
+<script src="js/equipo.js"></script>
+<script src="js/servicios.js"></script>
+<script src="js/logros.js"></script>
+<script src="js/bestiario.js"></script>
+<script src="js/desbloqueos.js"></script>
+<script src="js/segador.js"></script>
+<script src="js/comportamientos.js"></script>
+<script src="js/mundial.js"></script>
+<script src="js/tintes.js"></script>
+<script src="js/materiales-datos.js"></script>
+<script src="js/artesania.js"></script>
+<script src="js/monturas.js"></script>
+<script src="js/mundo.js"></script>
+<script src="js/sinred.js"></script>
+<script src="js/casino.js"></script>
+<script src="js/temporada.js"></script>
+<script src="js/tutorial.js"></script>
+<script src="js/emoticonos-datos.js"></script>
+<script src="js/emoticonos.js"></script>
+<script src="js/navegacion.js"></script>
+<script src="js/status.js"></script>
+<script src="js/skill.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/principal.js"></script>
+</body>
+</html>

@@ -188,6 +188,9 @@ body.en-cine #btn-pausa, body.en-cine #btn-ult, body.en-cine #joy { display: non
 .fq-btn small { font-size: 10px; color: #b8a888; }
 .fq-btn.sel { border-color: var(--oro2); box-shadow: 0 0 10px var(--oro2); background: rgba(60,40,10,.7); }
 .fq-btn.bloq { opacity: .45; }
+.fq-btn.fq-ro, body.fq-starcraft .fq-btn.fq-ro { border-color: #c89a4a; background: linear-gradient(rgba(70,40,90,.75), rgba(20,10,30,.8)); }
+.fq-btn.fq-ro b { color: #ffd27a; }
+.fq-btn.fq-ro small { color: #e0c8ff; }
 .mapa .obj { display: block; font-size: 10px; color: #9fe0ff; }
 #prep-cruce { display: block; margin: 4px 0 6px; }
 

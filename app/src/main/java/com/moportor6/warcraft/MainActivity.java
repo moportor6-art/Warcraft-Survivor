@@ -3,12 +3,15 @@ package com.moportor6.warcraft;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.res.AssetManager;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.BatteryManager;
 import android.os.Build;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.os.Bundle;
 import android.view.Display;
 import android.view.View;
@@ -31,11 +34,15 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
+import org.json.JSONObject;
 import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Warcraft Survivor: juego propio (survivor tipo Vampire Survivors con héroes de Warcraft III).
+ * Warcraft Survivor: juego propio (survivor tipo Vampire Survivors con StarCraft, Diablo II y, dentro, Ragnarok Survivor).
  * El juego va dentro de la app en assets/www y se sirve en
  * https://warcraft.offline/ — así el navegador lo trata como sitio seguro y guarda la partida en el teléfono.
  * Nada del juego sale a internet: cualquier petición a otro sitio se corta aquí mismo.
@@ -169,6 +176,33 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public float currentRefreshRate() { Display d = display(); return d == null ? 60 : d.getRefreshRate(); }
         @JavascriptInterface public void setRefreshRate(final float hz) { runOnUiThread(() -> applyRefreshRate(hz)); }
+        // ─── Vibración (0.15.2): golpes recibidos, subir de nivel, jefes. js/opciones.js la apaga o la suaviza ───
+        @JavascriptInterface public void vibrar(final int ms) {
+            try {
+                Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+                if (v == null || !v.hasVibrator() || ms <= 0) return;
+                if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createOneShot(Math.min(ms, 600), VibrationEffect.DEFAULT_AMPLITUDE));
+                else v.vibrate(Math.min(ms, 600));
+            } catch (Exception e) { /* sin vibrador: nada */ }
+        }
+        // ─── Respaldo del guardado (0.10.1): el jugador elige dónde guardar o qué archivo abrir ───
+        /** Guarda el texto en un archivo que el jugador elige; responde con window.guardadoExportado(true|false). */
+        @JavascriptInterface public void exportarGuardado(final String nombre, final String texto) {
+            pendienteExportar = texto;
+            runOnUiThread(() -> {
+                Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE); i.setType("application/json"); i.putExtra(Intent.EXTRA_TITLE, nombre);
+                try { startActivityForResult(i, PEDIR_EXPORTAR); } catch (Exception e) { llamarJs("guardadoExportado", "false"); }
+            });
+        }
+        /** Abre un archivo que el jugador elige; responde con window.guardadoImportado(texto|null). */
+        @JavascriptInterface public void importarGuardado() {
+            runOnUiThread(() -> {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE); i.setType("*/*");
+                try { startActivityForResult(i, PEDIR_IMPORTAR); } catch (Exception e) { llamarJs("guardadoImportado", "null"); }
+            });
+        }
         /** Salir del juego desde el botón ⏻ del menú (la confirmación la muestra la página). */
         @JavascriptInterface public void salir() { runOnUiThread(() -> finish()); }
         /** Orientación: "auto" (gira con el teléfono), "vertical" u "horizontal" (fijas). */
@@ -181,6 +215,38 @@ public class MainActivity extends Activity {
             BatteryManager bm = (BatteryManager) getSystemService(BATTERY_SERVICE);
             if (bm == null) return "";
             return bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) + "," + (bm.isCharging() ? 1 : 0);
+        }
+    }
+
+    private static final int PEDIR_EXPORTAR = 4101, PEDIR_IMPORTAR = 4102;
+    private String pendienteExportar = null;
+
+    private void llamarJs(String fn, String arg) {
+        runOnUiThread(() -> web.evaluateJavascript("window." + fn + "&&" + fn + "(" + arg + ")", null));
+    }
+
+    @Override
+    protected void onActivityResult(int pedido, int resultado, Intent datos) {
+        super.onActivityResult(pedido, resultado, datos);
+        if (pedido != PEDIR_EXPORTAR && pedido != PEDIR_IMPORTAR) return;
+        Uri u = datos == null ? null : datos.getData();
+        if (resultado != RESULT_OK || u == null) {   // canceló
+            llamarJs(pedido == PEDIR_EXPORTAR ? "guardadoExportado" : "guardadoImportado", pedido == PEDIR_EXPORTAR ? "false" : "null");
+            return;
+        }
+        if (pedido == PEDIR_EXPORTAR) {
+            try (OutputStream o = getContentResolver().openOutputStream(u, "wt")) {
+                o.write((pendienteExportar == null ? "" : pendienteExportar).getBytes(StandardCharsets.UTF_8));
+                llamarJs("guardadoExportado", "true");
+            } catch (Exception e) { llamarJs("guardadoExportado", "false"); }
+            pendienteExportar = null;
+        } else {
+            try (InputStream in = getContentResolver().openInputStream(u)) {
+                ByteArrayOutputStream b = new ByteArrayOutputStream();
+                byte[] buf = new byte[8192]; int n;
+                while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
+                llamarJs("guardadoImportado", JSONObject.quote(new String(b.toByteArray(), StandardCharsets.UTF_8)));
+            } catch (Exception e) { llamarJs("guardadoImportado", "null"); }
         }
     }
 

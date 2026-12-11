@@ -565,6 +565,15 @@ async function main() {
   });
   console.log('FPS con horda (navegador de prueba, sin GPU):', fps);
   await shot('10-horda');
+  // 0.24: Ragnarok Survivor va dentro (www/ro): el botón del menú lo abre y su botón «◀ StarCraft · Diablo» vuelve
+  await page.evaluate(() => { document.querySelectorAll('.pantalla.modal').forEach(m => (m.style.display = 'none')); UI.menu(); });
+  await page.click('.fq-btn.fq-ro');
+  if (!(await page.waitForSelector('#m-jugar', { state: 'visible', timeout: 30000 }).catch(() => null))) fail.push('Ragnarok no abre desde el menú');
+  else {
+    await sleep(800); await shot('11-ragnarok');
+    await page.click('#survivor-volver');
+    if (!(await page.waitForSelector('#btn-jugar', { state: 'visible', timeout: 15000 }).catch(() => null))) fail.push('no se vuelve de Ragnarok al menú');
+  }
   await b.close(); srv.close();
   if (fail.length) { console.error('FALLÓ:\n' + [...new Set(fail)].join('\n')); process.exit(1); }
   console.log('OK: menú, preparar, ' + ids.length + ' personajes, 7 clases de Diablo II, destinos (' + dest.length + '), cinemáticas (' + nCines + '), jefes (' + jefes.length + '), victoria, derrota, mejoras y opciones.');

@@ -72,6 +72,12 @@ const UI = (() => {
       b.onclick = () => { if (f.proximamente) return anunciar(f.n, f.roster ? 'Los mapas de Santuario llegan en la 0.14: sus 7 clases ya se juegan en Koprulu (Preparar → filtro Diablo)' : 'Llega en una próxima versión'); AUDIO.init(); AUDIO.sfx('clic'); PERFIL.fq = id; guardarPerfil(); prepRaza = null; menu(); };
       mf.appendChild(b);
     }
+    { // (0.24) Ragnarok Survivor: su juego completo, tal cual, en ro/ (tools/ragnarok/traer.sh). «Salir» allí vuelve aquí.
+      const b = document.createElement('button'); b.className = 'fq-btn fq-ro';
+      b.innerHTML = '<b>Ragnarok</b><small>Rune-Midgard</small>';
+      b.onclick = () => { AUDIO.init(); AUDIO.sfx('clic'); AUDIO.musicaPara(); location.href = 'ro/index.html'; };
+      mf.appendChild(b);
+    }
     retratoGrande($('menu-retrato'), PJ[pj].look);
     $('menu-pj-n').textContent = PJ[pj].n; $('menu-pj-s').textContent = PJ[pj].sub;
     const delFq = MAPAS.filter(m => m.fq === fq);
@@ -385,6 +391,11 @@ const UI = (() => {
       <p>Algunos héroes de StarCraft tienen <b>destino</b> con su cinemática: Raynor sube a su buitre, Kerrigan pasa de Fantasma a Reina de Espadas, Fénix renace como Dragón, Tassadar elige entre Arconte y Templario Tétrico, Stukov y Duran muestran lo que de verdad son. Las 7 clases de Diablo II crecen con su árbol de habilidades, sus atributos y su equipo.</p>
       <p>Al ganar un mapa puedes <b>seguir luchando</b>: los enemigos se vuelven más duros y llegan más jefes.</p>
       <p>Los élites (brillo dorado) y los jefes sueltan cofres. Cada mapa dura 15 minutos y termina con un jefe; ganarlo abre el siguiente, más difícil. Los minerales (StarCraft) y el oro de Tristán (Diablo) sirven para desbloquear personajes y comprar mejoras en la Bahía de Ingeniería o la Herrería de Griswold.</p>
+      <h3>Versión 0.24 · Ragnarok Survivor, dentro</h3>
+      <p><b>Ragnarok</b> aparece en el menú junto a StarCraft y Diablo: abre <b>Ragnarok Survivor 0.55.1 completo</b>, tal cual se juega en su app (48 clases, 136 habilidades, 126 monstruos, 10 mundos, Prontera, Kafra, cartas, refinado, monturas, casino, Emperium, modo clásico…).</p>
+      <p>Para volver, el botón <b>◀ StarCraft · Diablo</b> de su menú, «Salir», o el botón atrás de Android en su menú. Ragnarok guarda aparte sus personajes y opciones.</p>
+      <p><b>Tus personajes de la app de Ragnarok:</b> cada app guarda por separado, así que pásalos con <i>Exportar</i> en la app de Ragnarok e <i>Importar</i> aquí, dentro de Ragnarok. Ya funcionan también la vibración y el exportar/importar del guardado.</p>
+      <p>Ragnarok se sigue haciendo en su propio repositorio; cada versión nueva se trae aquí y pasa su propia prueba completa antes de publicarse.</p>
       <h3>Versión 0.23 · Adiós a Warcraft III: solo StarCraft y Diablo II</h3>
       <p><b>Warcraft III se retira del juego.</b> Sus sprites no se veían bien en movimiento, así que se van sus 56 personajes, sus 11 mapas, sus enemigos y jefes, sus cinemáticas, sus tiendas (Mercado Goblin y compañía), su consola, su música, sus voces, el modo Sheep Tag y la Oveja Rancia. Quedan <b>StarCraft: Brood War</b> (48 personajes, 11 mapas) y <b>Diablo II</b> (7 clases, 11 mapas de Santuario), lo que mejor se ve.</p>
       <p><b>Tu perfil:</b> el oro de Azeroth que tenías se convierte en minerales (1 a 1). Las mejoras compradas se conservan. Una partida guardada de la versión anterior no se puede continuar (cambió la lista de mapas).</p>
