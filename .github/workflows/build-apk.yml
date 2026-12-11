@@ -76,3 +76,31 @@ jobs:
             ${{ env.APK }}
             contenido.json
             paquetes/*.zip
+        # (0.24) con ~38 archivos grandes a la vez GitHub a veces corta una subida: no falla aquí, lo arregla el paso siguiente
+        continue-on-error: true
+      # Sube lo que faltó (con reintentos) y entonces publica la versión: el actualizador solo ve versiones completas
+      - name: Completar la publicación
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: build-${{ github.run_number }}
+        run: |
+          set -e
+          REPO="${{ github.repository }}"
+          RID=$(gh api "repos/$REPO/releases?per_page=20" --jq ".[] | select(.tag_name==\"$TAG\") | .id" | head -1)
+          [ -n "$RID" ] || { echo "no existe la versión $TAG"; exit 1; }
+          for intento in 1 2 3 4 5; do
+            gh api "repos/$REPO/releases/$RID/assets?per_page=100" --jq '.[] | select(.state=="uploaded") | .name' | sort > subidos.txt
+            FALTAN=""
+            for f in "$APK" contenido.json paquetes/*.zip; do grep -qx "$(basename "$f")" subidos.txt || FALTAN="$FALTAN $f"; done
+            [ -z "$FALTAN" ] && break
+            echo "intento $intento, faltan:$FALTAN"
+            for f in $FALTAN; do
+              # quita una subida a medias con el mismo nombre y vuelve a subir
+              for a in $(gh api "repos/$REPO/releases/$RID/assets?per_page=100" --jq ".[] | select(.name==\"$(basename "$f")\") | .id"); do gh api -X DELETE "repos/$REPO/releases/assets/$a" || true; done
+              curl -sS --fail --retry 3 --max-time 1800 -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/octet-stream" \
+                --data-binary @"$f" "https://uploads.github.com/repos/$REPO/releases/$RID/assets?name=$(basename "$f")" > /dev/null || echo "falló $f"
+            done
+          done
+          [ -z "$FALTAN" ] || { echo "no se pudo subir:$FALTAN"; exit 1; }
+          gh api -X PATCH "repos/$REPO/releases/$RID" -F draft=false -f make_latest=true --jq '.html_url'
