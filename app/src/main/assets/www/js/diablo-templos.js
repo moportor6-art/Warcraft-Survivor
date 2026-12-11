@@ -28,7 +28,7 @@ const D2TEMPLO = (() => {
   const mayus = s => s[0].toUpperCase() + s.slice(1);
   function iniciar() {
     L = [];
-    if (!G || G.mapa.fq !== 'diablo' || G.modo === 'sheeptag' || !MAPA.activo) return;
+    if (!G || G.mapa.fq !== 'diablo' || !MAPA.activo) return;
     const look = 'd2_templo' + Math.min(4, G.mapa.acto || 1), n = 7;
     ARTE.precargar([look]);
     for (let i = 0; i < n * 4 && L.length < n; i++) {

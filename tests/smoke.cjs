@@ -28,14 +28,14 @@ async function main() {
   if (!(await page.evaluate(() => document.getElementById('preparar').style.display === 'flex'))) fail.push('no abrió Preparar');
   await shot('2-preparar');
   await page.click('#prep-jugar'); await sleep(1500);
-  if (!(await page.evaluate(() => G && G.pj === 'soldado' && G.en.length > 0))) fail.push('no empezó la partida');
+  if (!(await page.evaluate(() => G && G.pj === 'sc_marine' && G.en.length > 0))) fail.push('no empezó la partida');
   await shot('3-partida');
   // cada personaje: todas sus habilidades al máximo + objetos, contra una horda, 2.5 s; luego la definitiva
   const ids = await page.evaluate(() => Object.keys(PJ));
   for (const id of ids) {
     const r = await page.evaluate(async id => {
       document.querySelectorAll('.pantalla.modal').forEach(m => (m.style.display = 'none'));
-      nuevaPartida(id, fqDe(id) === 'starcraft' ? MAPAS.findIndex(m => m.fq === 'starcraft') : 0, 'normal'); UI.pantalla(null);
+      nuevaPartida(id, 0, 'normal'); UI.pantalla(null);
       const p = G.p, d = PJ[id];
       for (const k of d.kit) { const h = p.habs.find(h => h.id === k); if (h) h.lvl = 5; else p.habs.push({ id: k, lvl: 5, t: 0.1 }); }
       if (d.ult) p.ult = { id: d.ult, lvl: 3, carga: 1 };
@@ -63,7 +63,7 @@ async function main() {
         nuevaPartida(id, 0, 'normal'); UI.pantalla(null);
         G.p.vida = G.p.vidaMax = 99999; G.p.nivel = 10;
         aplicarDestino(op);
-        if (d.destino.etapa2 && d.destino.etapa2.de === op.id) { G.p.nivel = 20; revisarDestino(); }
+        for (const n of [2, 3]) { const l = [d.destino['etapa' + n]].flat().filter(Boolean), e = l.find(x => x.de === (n === 2 ? op.id : G.p.etapaId)); if (e) { G.p.nivel = e.nivel || n * 10; revisarDestino(); if (G.p.etapa !== n) out.push(id + '/' + op.id + ': no llegó a la etapa ' + n); } }
         for (let i = 0; i < 25; i++) generarEnemigo(null, G.p.x + (Math.random() - 0.5) * 300, G.p.y + (Math.random() - 0.5) * 240);
         // todas las opciones de subida deben ser válidas
         for (let i = 0; i < 12; i++) { const ops = opcionesSubida(); if (!ops.length) out.push(id + ': sin opciones'); aplicarOpcion(ops[0]); }
@@ -75,7 +75,7 @@ async function main() {
     AJ.cine = true;
     return out;
   });
-  if (dest.length < 10) fail.push('destinos incompletos: ' + dest);
+  if (dest.length < 8) fail.push('destinos incompletos: ' + dest);
   // cinemáticas: cada escena se juega entera (sin sonido, a paso rápido) sin errores, con sus modelos y audios
   const cines = await page.evaluate(async () => {
     const out = [], sfx = AJ.sfx; AJ.sfx = false;
@@ -86,7 +86,7 @@ async function main() {
         if (p.voz && !(await fetch('assets/audio/cine/' + p.voz + '.ogg')).ok) out.push(id + ': falta ' + p.voz);
         for (const ac of [...(p.hacer || []), ...(p.en || []).flatMap(e => e.slice(1))]) if (ac[0] === 'look' && !SPRITES_META[ac[2]]) out.push(id + ': sin modelo ' + ac[2]);
       }
-      const pj = Object.keys(PJ).find(k => { const d = PJ[k].destino; return d && (d.cine === id || d.cine === s.de || (d.etapa2 && d.etapa2.cine === id)); });
+      const pj = Object.keys(PJ).find(k => { const d = PJ[k].destino; return d && (d.cine === id || d.cine === s.de || [d.etapa2, d.etapa3].flat().some(e => e && e.cine === id)); });
       nuevaPartida(pj, 3, 'normal'); UI.pantalla(null); G.p.vida = G.p.vidaMax = 99999;
       let fin = false; CINE.reproducir(id, () => { fin = true; });
       for (let i = 0; i < 6000 && !fin; i++) { CINE.actualizar(0.05); if (i % 25 === 0) CINE.dibujar(); }
@@ -98,34 +98,35 @@ async function main() {
   });
   if (cines.length) fail.push('cinemáticas: ' + cines.join(' · '));
   const nCines = await page.evaluate(() => Object.keys(ESCENAS).length);
-  // al llegar a nivel 10 con Arthas: cinemática de Frostmourne y luego la ventana de destino
+  // al llegar a nivel 10 con Kerrigan: su cinemática y luego la ventana de destino con sus dos caminos
   const ventana = await page.evaluate(async () => {
-    nuevaPartida('arthas', 0, 'normal'); UI.pantalla(null); G.p.vida = G.p.vidaMax = 99999;
+    nuevaPartida('kerrigan', 0, 'normal'); UI.pantalla(null); G.p.vida = G.p.vidaMax = 99999;
     G.p.nivel = 9; G.p.xp = 0; ganarXp(G.p.xpSig + 1); G.colaSubidas = 0;
     await new Promise(r => setTimeout(r, 1500));
-    const cine = CINE.escena === 'arthas' && document.getElementById('cine').classList.contains('ver');
+    const cine = CINE.escena === PJ.kerrigan.destino.cine && document.getElementById('cine').classList.contains('ver');
     CINE.saltar();
     await new Promise(r => setTimeout(r, 300));
     return cine && document.getElementById('destino').style.display === 'flex' && document.querySelectorAll('#destino-ops .carta').length === 2;
   });
-  if (!ventana) fail.push('no apareció la cinemática o la ventana de destino de Arthas');
+  if (!ventana) fail.push('no apareció la cinemática o la ventana de destino de Kerrigan');
   await shot('5-destino');
   await page.evaluate(() => document.querySelectorAll('#destino-ops .carta')[1].click());
   await sleep(1200);
   await shot('5b-cinematica');
-  if (!(await page.evaluate(() => CINE.escena === 'arthas_muerte'))) fail.push('no empezó la cinemática de Frostmourne');
-  await page.evaluate(() => CINE.saltar());
+  const opK = await page.evaluate(() => PJ.kerrigan.destino.opciones[1]);
+  if (opK.cine && !(await page.evaluate(c => CINE.escena === c, opK.cine))) fail.push('no empezó la cinemática de ' + opK.id);
+  await page.evaluate(() => CINE.activa() && CINE.saltar());
   await sleep(300);
-  if (!(await page.evaluate(() => G.p.destino === 'muerte' && G.p.look === 'arthas_dk' && !G.modal))) fail.push('Arthas no se volvió Caballero de la Muerte');
+  if (!(await page.evaluate(o => G.p.destino === o.id && G.p.look === o.look && !G.modal, opK))) fail.push('Kerrigan no tomó el camino ' + opK.id);
   // subida de nivel con ventana de cartas
   const sub = await page.evaluate(async () => { G.colaSubidas = 1; await new Promise(r => setTimeout(r, 300)); const n = document.querySelectorAll('#cartas .carta').length; document.querySelector('#cartas .carta').click(); return n; });
   if (sub < 3) fail.push('la subida de nivel no mostró 3 cartas');
-  await shot('6-dk');
+  await shot('6-reina');
   // jefes de todos los mapas y cofre
   const jefes = await page.evaluate(async () => {
     const out = [];
     for (let m = 0; m < MAPAS.length; m++) {
-      nuevaPartida('muradin', m, 'normal'); UI.pantalla(null); G.p.vida = G.p.vidaMax = 999999;
+      nuevaPartida('raynor', m, 'normal'); UI.pantalla(null); G.p.vida = G.p.vidaMax = 999999;
       for (const [, id] of MAPAS[m].jefes) {
         const e = generarJefe(id); e.patT = 0;
         for (let i = 0; i < 4; i++) { e.patT = 0; await new Promise(r => setTimeout(r, 250)); }
@@ -137,55 +138,29 @@ async function main() {
     return out;
   });
   if (jefes.some(j => j.endsWith('false'))) fail.push('jefes: ' + jefes);
-  // la Legión: vencer a Mannoroth, Archimonde y Kil'jaeden (jefe secreto de Hyjal al minuto 20) los desbloquea
-  const legion = await page.evaluate(async () => {
-    for (const id of ['mannoroth_j', 'archimonde_j', 'kiljaeden_j']) delete PERFIL.pjs[id];
-    const out = [];
-    nuevaPartida('muradin', MAPAS.findIndex(m => m.id === 'hyjal'), 'normal'); UI.pantalla(null); G.p.vida = G.p.vidaMax = 1e7;
-    G.extra = true; G.gano = true; G.t = 20 * 60 + 1; for (const [m, id] of G.mapa.jefes) G.jefesVistos[id + m] = true;
-    await new Promise(r => setTimeout(r, 400));
-    const kj = G.en.find(e => e.jefe === 'kiljaeden');
-    out.push('kj:' + !!kj);
-    if (kj) { kj.vida = 1; golpear(kj, 1e9, { crit: false }); }
-    for (const id of ['mannoroth', 'archimonde']) { const e = generarJefe(id); e.vida = 1; golpear(e, 1e9, { crit: false }); }
-    G.modal = null; G.pausa = false;
-    out.push(['mannoroth_j', 'archimonde_j', 'kiljaeden_j'].map(pjDesbloqueado).join(','));
-    return out.join(' ');
-  });
-  if (legion !== 'kj:true true,true,true') fail.push('legión: ' + legion);
-  // Fase 2: maleficio (rana) y polimorfia (oveja) de verdad, ovejas que explotan, dificultad y Sheep Tag
+  // Fase 2: la fauna de los planetas de StarCraft explota si la tocas mucho; dificultad Mítica
   const f2 = await page.evaluate(async () => {
     const out = [];
     document.querySelectorAll('.pantalla.modal').forEach(m => (m.style.display = 'none'));
-    nuevaPartida('rokhan', 0, 'normal'); UI.pantalla(null); G.p.vida = G.p.vidaMax = 1e6;
-    const e = generarEnemigo('ogro', G.p.x + 60, G.p.y);
-    golpear(e, 1, { poli: 'rana', dur: 2 }); out.push('rana:' + (e.poli > 0 && e.poliF === 'rana'));
-    const x0 = e.x; await new Promise(r => setTimeout(r, 600)); out.push('deambula:' + (e.x !== x0 || e.poli > 0));
+    nuevaPartida('sc_marine', MAPAS.findIndex(m => m.id === 'mar_sara'), 'normal'); UI.pantalla(null); G.p.vida = G.p.vidaMax = 1e6;
+    out.push('fauna:' + !!G.critter);
     G.ovejas.push({ critter: true, x: G.p.x + 100, y: G.p.y, r: 10, ang: 0, toques: 0, t: 0, quieta: 0 });
     const ov = G.ovejas[G.ovejas.length - 1]; for (let i = 0; i < 7; i++) tocarOveja(ov);
     out.push('bum:' + !!ov.bum);
-    PERFIL.dif = 'mitico'; nuevaPartida('soldado', 0, 'normal'); UI.pantalla(null); out.push('mitico:' + (G.difM > 2)); PERFIL.dif = 'normal';
-    nuevaPartida('soldado', 0, 'sheeptag'); UI.pantalla(null);
-    out.push('oveja:' + (G.p.look === 'oveja' && G.p.vidaMax === 3));
-    G.p.ult.carga = 1; lanzarUlt(); out.push('granja:' + G.granjas.length);
-    await new Promise(r => setTimeout(r, 1500));
-    out.push('lobos:' + (G.en.length > 0));
-    G.p.inmune = 0; danarJugador(5); out.push('vidas:' + G.p.vida);
-    G.p.inmune = 99; if (CINE.activa()) CINE.saltar(); G.pausa = false; G.t = SHEEPTAG.duracion + 1; actualizar(0.016); out.push('gana:' + (G.fin && G.gano));
+    PERFIL.dif = 'mitico'; nuevaPartida('sc_marine', 0, 'normal'); UI.pantalla(null); out.push('mitico:' + (G.difM > 2)); PERFIL.dif = 'normal';
     return out.join(' ');
   });
-  if (f2 !== 'rana:true deambula:true bum:true mitico:true oveja:true granja:1 lobos:true vidas:2 gana:true') fail.push('fase 2: ' + f2);
-  await shot('7b-sheeptag');
+  if (f2 !== 'fauna:true bum:true mitico:true') fail.push('fase 2: ' + f2);
   // Fase 3: rejilla proyectada y objetos de cada mapa, íconos, efectos, proyectiles y órbitas originales
   const f3 = await page.evaluate(async () => {
     const out = [];
-    for (const m of MAPAS) { const M = MAPAS_META[m.id]; if (!M || !M.proyectada) out.push(m.id + ': rejilla sin proyectar'); if (!M || (!M.d2 && (!M.objetos || !M.objetos.pos.length))) out.push(m.id + ': sin objetos'); }   // Diablo II: paredes horneadas en el suelo
+    for (const m of MAPAS) { const M = MAPAS_META[m.id]; if (!M || !M.proyectada) out.push(m.id + ': rejilla sin proyectar'); if (!M || (!M.d2 && (M.ro ? !(M.objetosRO || []).length : (!M.objetos || !M.objetos.pos.length)))) out.push(m.id + ': sin objetos'); }   // Diablo II: paredes horneadas en el suelo
     for (const t of [FX_MISIL, FX_AREA, FX_NOVA, FX_ORBITA]) for (const v of Object.values(t)) { const id = Array.isArray(v) ? v[0] : v; if (!SPRITES_META[id]) out.push('sin sprite ' + id); }
     for (const k of Object.keys(H)) if (!ICONOS.hab[k]) out.push('sin ícono ' + k);
-    for (const f of [ICO.archivo('hab', 'ventisca'), ICO.archivo('obj', 'botas'), 'assets/ui/borde_menu.png', 'assets/fuentes/FRIZQT__.TTF']) if (!(await fetch(f)).ok) out.push('falta ' + f);
-    nuevaPartida('muradin', 0, 'normal'); UI.pantalla(null); G.p.vida = G.p.vidaMax = 1e6;
+    for (const f of [ICO.archivo('hab', 'tormenta_psi'), ICO.archivo('obj', 'botas'), ICO.archivo('mej', 'revivir')]) if (!f || !(await fetch(f)).ok) out.push('falta ' + f);
+    nuevaPartida('kerrigan', 0, 'normal'); UI.pantalla(null); G.p.vida = G.p.vidaMax = 1e6;
     for (let i = 0; i < 10; i++) generarEnemigo(null, G.p.x + (Math.random() - 0.5) * 200, G.p.y + (Math.random() - 0.5) * 150);
-    usar({ id: 'atronar', lvl: 1 }); if (!G.fx.some(f => f.tipo === 'spr' && f.look === 'fx_atronar')) out.push('atronar sin efecto');
+    usar({ id: 'onda_psi', lvl: 1 }); if (!G.fx.some(f => f.tipo === 'spr' && f.look === FX_NOVA.onda_psi[0])) out.push('onda psiónica sin efecto');
     const vis = MAPA.objetos(G.cam.x - 600, G.cam.y - 400, 1200, 800, []); if (!vis.length) out.push('no se ven objetos del mapa');
     return out;
   });
@@ -222,29 +197,30 @@ async function main() {
       await new Promise(r => setTimeout(r, 250));
       if (!SPRITES_META[JEFES[jf].look]) out.push(jf + ': sin sprite');
     }
-    // cruce de franquicias: un héroe de Warcraft en Char y una de StarCraft en Lordaeron
+    // cruce de franquicias: un bárbaro de Diablo II en Char y Zeratul en el Cementerio
     cerrar(); PERFIL.cruce = true;
-    nuevaPartida('arthas', MAPAS.findIndex(m => m.id === 'char'), 'normal'); UI.pantalla(null); G.p.vida = G.p.vidaMax = 1e6;
+    nuevaPartida('d2_barbaro', MAPAS.findIndex(m => m.id === 'char'), 'normal'); UI.pantalla(null); G.p.vida = G.p.vidaMax = 1e6; G.p.inmune = 99;
     for (let k = 0; k < 15; k++) generarEnemigo(null, G.p.x + (Math.random() - 0.5) * 200, G.p.y + (Math.random() - 0.5) * 150);
-    await new Promise(r => setTimeout(r, 1500)); if (!G.danoHecho) out.push('cruce: Arthas no pelea en Char');
-    cerrar(); nuevaPartida('zeratul', 0, 'normal'); UI.pantalla(null); G.p.vida = G.p.vidaMax = 1e6;
+    await new Promise(r => setTimeout(r, 1500)); if (!G.danoHecho) out.push('cruce: el bárbaro no pelea en Char');
+    cerrar(); PERFIL.d2vistos = Object.assign(PERFIL.d2vistos || {}, { video_d2intro: 1, cementerio: 1 });
+    nuevaPartida('zeratul', MAPAS.findIndex(m => m.id === 'cementerio'), 'normal'); UI.pantalla(null); G.p.vida = G.p.vidaMax = 1e6; G.modal = null; G.pausa = false;
     for (let k = 0; k < 15; k++) generarEnemigo(null, G.p.x + (Math.random() - 0.5) * 200, G.p.y + (Math.random() - 0.5) * 150);
-    await new Promise(r => setTimeout(r, 1500)); if (!G.danoHecho) out.push('cruce: Zeratul no pelea en Lordaeron');
+    await new Promise(r => setTimeout(r, 1500)); if (!G.danoHecho) out.push('cruce: Zeratul no pelea en el Cementerio');
     PERFIL.cruce = false;
     // moneda: los minerales se ganan en StarCraft y compran a sus héroes
-    const antes = PERFIL.oro || 0; cerrar(); G.fin = false; G.gano = false; G.modo = 'normal'; G.mapa = MAPAS.find(m => m.id === 'mar_sara'); G.mapaIdx = MAPAS.indexOf(G.mapa); terminar(false);
-    if (!(PERFIL.min > 0) || PERFIL.oro !== antes) out.push('los minerales no se ganan aparte del oro');
-    cerrar(); PERFIL.fq = 'warcraft'; UI.menu();
+    const antes = PERFIL.oroD || 0, minA = PERFIL.min || 0; cerrar(); nuevaPartida('raynor', MAPAS.findIndex(m => m.id === 'mar_sara'), 'normal'); UI.pantalla(null); G.oroPartida = 50; terminar(false);
+    if (!((PERFIL.min || 0) > minA) || (PERFIL.oroD || 0) !== antes) out.push('los minerales no se ganan aparte del oro de Tristán');
+    cerrar(); PERFIL.fq = 'starcraft'; UI.menu();
     return out;
   });
   if (sc.length) fail.push('StarCraft: ' + sc.slice(0, 14).join(' · '));
   await shot('7c-starcraft');
-  // 0.8: campamentos que duermen, edificios enemigos, lugares, tiendas con objetos de Warcraft III y misiones secundarias
+  // 0.8: campamentos que duermen, edificios enemigos, lugares, la Liga Kel-Moriana y misiones secundarias
   const ev = await page.evaluate(async () => {
     const out = [];
     document.querySelectorAll('.pantalla.modal').forEach(m => (m.style.display = 'none'));
     for (const m of MAPAS.filter(m => EVENTOS_MAPA[m.id])) {
-      nuevaPartida(m.fq === 'starcraft' ? 'raynor' : 'arthas', MAPAS.indexOf(m), 'normal'); UI.pantalla(null); G.p.vida = G.p.vidaMax = 999999;
+      nuevaPartida('raynor', MAPAS.indexOf(m), 'normal'); UI.pantalla(null); G.p.vida = G.p.vidaMax = 999999;
       const E = EVENTOS.estado;
       if (!E) { out.push(m.id + ': sin eventos'); continue; }
       if (E.mis.length < 2) out.push(m.id + ': pocas misiones (' + E.mis.length + ')');
@@ -276,8 +252,8 @@ async function main() {
       if (mi) { EVENTOS.progreso(mi.id, mi.n, mi.id === 'matar' ? { grupo: mi.grupo } : mi.id === 'heroe' ? { nombre: mi.heroe } : null); if (!mi.hecho) out.push(m.id + ': la misión ' + mi.id + ' no se completa'); }
     }
     // los objetos especiales se desbloquean con misiones
-    const antes = PERFIL.misSec; PERFIL.misSec = {}; nuevaPartida('arthas', 5, 'normal');
-    if (!EVENTOS.articulos('mercado').find(a => a.id === 'ankh').bloq) out.push('el Ankh no está bloqueado sin misiones');
+    const antes = PERFIL.misSec; PERFIL.misSec = {}; nuevaPartida('raynor', 5, 'normal');
+    if (!EVENTOS.articulos('sc_liga').find(a => a.id === 'sc_khalis').bloq) out.push('el Cristal Khalis no está bloqueado sin misiones');
     PERFIL.misSec = antes; UI.menu();
     return out;
   });
@@ -304,7 +280,7 @@ async function main() {
     nuevaPartida(pjSel, MAPAS.findIndex(m => m.id === 'mar_sara'), 'normal'); UI.pantalla(null);
     if (lookSkin(G.p.look, pjSel) !== G.p.look + '_cb') out.push('la skin no se usa en partida');
     await new Promise(r => setTimeout(r, 600));
-    PERFIL.skins = {}; PERFIL.skinAct = {}; PERFIL.min = antes; PERFIL.fq = 'warcraft'; UI.menu();
+    PERFIL.skins = {}; PERFIL.skinAct = {}; PERFIL.min = antes; PERFIL.fq = 'starcraft'; UI.menu();
     return out;
   });
   if (scr.length) fail.push('StarCraft Remastered: ' + scr.join(' · '));
@@ -347,7 +323,7 @@ async function main() {
       if (d2.cint[0].n !== n0 - 1) out.push('editor de HUD: el toque no llega al cinturón movido'); }
     AJ.hud = {};
     // Auto aprender global: sube de nivel sin ventanas y gasta los puntos solo
-    AJ.autoAprender = true; nuevaPartida('jaina', 0, 'normal'); UI.pantalla(null); G.pausa = false;
+    AJ.autoAprender = true; nuevaPartida('raynor', 0, 'normal'); UI.pantalla(null); G.pausa = false;
     for (let i = 0; i < 8; i++) ganarXp(G.p.xpSig);
     await new Promise(r => setTimeout(r, 600));
     if (G.modal) out.push('auto aprender: se abrió la ventana ' + G.modal);
@@ -399,7 +375,7 @@ async function main() {
     return out;
   });
   if (obj.length) fail.push('Objetos de Diablo II: ' + obj.join(' · '));
-  // 0.18: mercaderes de Santuario — comprar, apostar, vender, tomos y tiendas de otras franquicias
+  // 0.18: mercaderes de Santuario — comprar, apostar, vender, tomos y la tienda de Koprulu
   const merc = await page.evaluate(async () => {
     const out = [];
     document.querySelectorAll('.pantalla.modal').forEach(m => (m.style.display = 'none'));
@@ -415,10 +391,10 @@ async function main() {
     tab('Vender'); const o0 = G.oroPartida; primero(); pulsar(); if (G.oroPartida <= o0) out.push('vender no da oro');
     tab('Varios'); const ant = D2.ranuras('d2_paladin').act; [...document.querySelectorAll('#d2t-lista .d2t-art')].find(b => b.textContent.includes('activa')).click(); pulsar();
     if (D2.ranuras('d2_paladin').act !== ant + 1) out.push('el tomo no da una ranura');
-    tab('Azeroth'); const o1 = G.oroPartida; primero(); pulsar(); if (G.oroPartida >= o1) out.push('no se compra en la pestaña de Azeroth');
+    tab('Koprulu'); const o1 = G.oroPartida; primero(); pulsar(); if (G.oroPartida >= o1) out.push('no se compra en la pestaña de Koprulu');
     D2TIENDA.cerrar(); PERFIL.d2ranuras = JSON.parse(r0); guardarPerfil();
-    nuevaPartida('d2_barbaro', 0, 'normal'); UI.pantalla(null); if (!D2TIENDA.estado) out.push('Gheed no viaja a Azeroth con una clase de Diablo');
-    nuevaPartida('jaina', 0, 'normal'); UI.pantalla(null); if (D2TIENDA.estado) out.push('mercader de Santuario en Azeroth sin clase de Diablo');
+    nuevaPartida('d2_barbaro', 0, 'normal'); UI.pantalla(null); if (!D2TIENDA.estado) out.push('Gheed no viaja a Koprulu con una clase de Diablo');
+    nuevaPartida('raynor', 0, 'normal'); UI.pantalla(null); if (D2TIENDA.estado) out.push('mercader de Santuario en Koprulu sin clase de Diablo');
     G.modal = null; G.pausa = false; UI.menu();
     return out;
   });
@@ -453,7 +429,7 @@ async function main() {
     const out = []; AJ.autoAprender = true; const espera = ms => new Promise(r => setTimeout(r, ms));
     PERFIL.d2vistos = Object.assign(PERFIL.d2vistos || {}, { video_d2intro: 1, cementerio: 1 });
     PARTIDA.borrar();
-    for (const [pj, mid] of [['jaina', 'lordaeron'], ['d2_hechicera', 'cementerio'], ['sc_marine', 'mar_sara']]) {
+    for (const [pj, mid] of [['raynor', 'char'], ['d2_hechicera', 'cementerio'], ['sc_marine', 'mar_sara']]) {
       nuevaPartida(pj, Math.max(0, MAPAS.findIndex(m => m.id === mid)), 'normal'); UI.pantalla(null); G.modal = null; G.pausa = false; G.p.inmune = 99;
       for (let i = 0; i < 4; i++) ganarXp(G.p.xpSig); G.modal = null; G.pausa = false;
       await espera(1500); if (CINE.activa()) CINE.saltar(); G.modal = null; G.pausa = false;
@@ -470,11 +446,11 @@ async function main() {
     return out;
   });
   if (gs.length) fail.push('Guardar: ' + gs.join(' · '));
-  // 0.21: consolas originales de Warcraft III y StarCraft con las 6 casillas
+  // 0.21: consolas originales de StarCraft con las 6 casillas
   const con = await page.evaluate(async () => {
-    const out = []; AJ.autoAprender = true;
+    const out = []; AJ.autoAprender = true; AJ.hud = {};
     const espera = ms => new Promise(r => setTimeout(r, ms));
-    for (const [pj, mid, t] of [['jaina', 'lordaeron', 'wc,humano'], ['thrall', 'lordaeron', 'wc,orco'], ['sc_marine', 'mar_sara', 'sc,terran'], ['sc_alto_templario', 'aiur', 'sc,protoss'], ['sc_hidralisco', 'char', 'sc,zerg']]) {
+    for (const [pj, mid, t] of [['sc_marine', 'mar_sara', 'sc,terran'], ['sc_alto_templario', 'aiur', 'sc,protoss'], ['sc_hidralisco', 'char', 'sc,zerg']]) {
       nuevaPartida(pj, Math.max(0, MAPAS.findIndex(m => m.id === mid)), 'normal'); UI.pantalla(null); G.modal = null; G.pausa = false; G.p.inmune = 99;
       await espera(400);
       if (String(CONSOLA.tipo()) !== t) out.push(pj + ': consola ' + CONSOLA.tipo());
@@ -482,36 +458,33 @@ async function main() {
       if (!HUDE.caja('consola')) out.push(pj + ': consola sin registrar en el editor');
     }
     // tocar una poción en la consola la bebe
-    nuevaPartida('jaina', 0, 'normal'); UI.pantalla(null); G.modal = null; G.pausa = false; G.p.inmune = 99; await espera(400);
+    nuevaPartida('sc_alto_templario', 0, 'normal'); UI.pantalla(null); G.modal = null; G.pausa = false; G.p.inmune = 99; await espera(400);
     G.p.vida = G.p.vidaMax * 0.5; G.p.pocT = 0; const n0 = G.p.poc[0].n;
-    const cv = document.querySelector('canvas'), kx = Math.min((VW - (window.SA_L || 0) - (window.SA_R || 0)) / 1600, VH * 0.3 / (328 * 1.24)), ky = kx * 1.24;
-    const x0 = (window.SA_L || 0) + (VW - (window.SA_L || 0) - (window.SA_R || 0) - 1600 * kx) / 2, y0 = VH - (window.SA_B || 0) - 328 * ky;
-    tocarPantalla(x0 + (1028 + 34) * kx, y0 + (100 + 34) * ky);
-    if (!(G.p.poc[0] == null || G.p.poc[0].n < n0)) out.push('tocar la casilla no bebe la poción');
+    const z = CONSOLA.zonas.find(z => z.poc === 0);
+    if (!z) out.push('la consola no tiene casillas de pociones');
+    else { tocarPantalla(z.r[0] + z.r[2] / 2, z.r[1] + z.r[3] / 2); if (!(G.p.poc[0] == null || G.p.poc[0].n < n0)) out.push('tocar la casilla no bebe la poción'); }
     AJ.consola = false; await espera(100); if (CONSOLA.activa()) out.push('no se puede desactivar'); AJ.consola = true;
-    nuevaPartida('d2_hechicera', 0, 'normal'); UI.pantalla(null); if (CONSOLA.activa()) out.push('Diablo II con consola de Warcraft');
+    nuevaPartida('d2_hechicera', 0, 'normal'); UI.pantalla(null); if (CONSOLA.activa()) out.push('Diablo II con consola de StarCraft');
     AJ.autoAprender = false; G.modal = null; G.pausa = false; UI.menu();
     return out;
   });
   if (con.length) fail.push('Consolas: ' + con.join(' · '));
-  // 0.20: maná (Warcraft), energía (StarCraft) y pociones en casillas
+  // 0.20: energía (StarCraft) y pociones en casillas
   const rec = await page.evaluate(async () => {
     const out = []; AJ.autoAprender = true;
     document.querySelectorAll('.pantalla.modal').forEach(m => (m.style.display = 'none'));
-    nuevaPartida('jaina', 0, 'normal'); UI.pantalla(null); G.modal = null; G.pausa = false; G.p.inmune = 99;
-    if (!G.p.rec || G.p.rec.tipo !== 'mana') out.push('Jaina sin maná');
-    const v = G.p.habs.find(h => h.id === 'ventisca') || { id: 'ventisca', lvl: 1, t: 0 }; if (!RECURSOS.coste(v)) out.push('Ventisca no cuesta maná');
-    if (RECURSOS.coste(G.p.habs[0])) out.push('el ataque básico gasta maná');
-    G.p.rec.val = 0; if (RECURSOS.puede(v)) out.push('se lanza sin maná');
+    nuevaPartida('sc_alto_templario', MAPAS.findIndex(m => m.id === 'mar_sara'), 'normal'); UI.pantalla(null); G.modal = null; G.pausa = false; G.p.inmune = 99;
+    if (!G.p.rec || G.p.rec.tipo !== 'energia' || G.p.rec.max !== 200) out.push('el alto templario sin 200 de energía');
+    const v = G.p.habs.find(h => h.id === 'tormenta_psi') || { id: 'tormenta_psi', lvl: 1, t: 0 }; if (!RECURSOS.coste(v)) out.push('la Tormenta Psiónica no cuesta energía');
+    if (RECURSOS.coste(G.p.habs[0])) out.push('el ataque básico gasta energía');
+    G.p.rec.val = 0; if (RECURSOS.puede(v)) out.push('se lanza sin energía');
     for (let i = 0; i < 8; i++) RECURSOS.guardar('pv1');
     if (G.p.poc.filter(c => c && c.k === 'pv1').reduce((s, c) => s + c.n, 0) !== 10 || G.p.poc.some(c => c && c.n > 5)) out.push('las pociones no se apilan de 5 en 5');
     G.p.vida = G.p.vidaMax * 0.2; G.p.inmune = 0; G.p.pocT = 0; RECURSOS.actualizar(0.016);
     if (G.p.vida <= G.p.vidaMax * 0.2) out.push('no se bebe sola la poción de vida');
     nuevaPartida('sc_marine', MAPAS.findIndex(m => m.id === 'mar_sara'), 'normal'); UI.pantalla(null);
     if (G.p.rec) out.push('el marine tiene energía');
-    nuevaPartida('sc_alto_templario', MAPAS.findIndex(m => m.id === 'mar_sara'), 'normal'); UI.pantalla(null);
-    if (!G.p.rec || G.p.rec.tipo !== 'energia' || G.p.rec.max !== 200) out.push('el alto templario sin 200 de energía');
-    nuevaPartida('d2_hechicera', 0, 'normal'); UI.pantalla(null); if (G.p.rec) out.push('la hechicera usa el maná de Warcraft');
+    nuevaPartida('d2_hechicera', 0, 'normal'); UI.pantalla(null); if (G.p.rec) out.push('la hechicera usa la energía de StarCraft');
     AJ.autoAprender = false; G.modal = null; G.pausa = false; UI.menu();
     return out;
   });
@@ -555,69 +528,36 @@ async function main() {
   // el jefe final termina la partida con victoria
   const vic = await page.evaluate(async () => {
     document.querySelectorAll('.pantalla.modal').forEach(m => (m.style.display = 'none'));
-    nuevaPartida('soldado', 0, 'normal'); UI.pantalla(null); G.p.vida = G.p.vidaMax = 99999; G.p.xpSig = 1e9;
-    const e = generarJefe('hogger'); e.vida = 1; golpear(e, 10, { crit: false });
+    nuevaPartida('sc_marine', 0, 'normal'); UI.pantalla(null); G.p.vida = G.p.vidaMax = 99999; G.p.xpSig = 1e9;
+    const e = generarJefe(MAPAS[0].jefes[MAPAS[0].jefes.length - 1][1]); e.vida = 1; golpear(e, 10, { crit: false });
     G.modal = null; G.pausa = false;
     await new Promise(r => setTimeout(r, 3200));
     const ventana = document.getElementById('victoria').style.display === 'flex';
     document.getElementById('vic-fin').click();
     await new Promise(r => setTimeout(r, 200));
-    return ventana && G.fin && document.getElementById('fin').style.display === 'flex' && PERFIL.ganados.lordaeron && mapaDesbloqueado(1);
+    return ventana && G.fin && document.getElementById('fin').style.display === 'flex' && PERFIL.ganados[MAPAS[0].id] && mapaDesbloqueado(1);
   });
   if (!vic) fail.push('ganar al jefe final no dio la victoria ni abrió el siguiente mapa');
-  // seguir luchando → la Oveja Rancia al minuto 30; vencerla desbloquea a la Oveja
-  const ov = await page.evaluate(async () => {
-    document.querySelectorAll('.pantalla.modal').forEach(m => (m.style.display = 'none'));
-    nuevaPartida('muradin', 0, 'normal'); UI.pantalla(null); G.p.vida = G.p.vidaMax = 1e7;
-    G.gano = true; G.extra = true; G.t = MINUTO_OVEJA * 60 + 1; for (const [m, id] of G.mapa.jefes) G.jefesVistos[id + m] = true;
-    await new Promise(r => setTimeout(r, 400));
-    const o = G.en.find(e => e.oveja);
-    if (!o) return 'no apareció';
-    o.def = 0;
-    for (const pt of ['balido', 'explosion', 'embestida', 'invocar']) { o.pat = [pt]; o.patT = 0; await new Promise(r => setTimeout(r, 300)); }
-    golpear(o, o.vidaMax * 0.5, { crit: false }); await new Promise(r => setTimeout(r, 200));
-    golpear(o, o.vidaMax * 0.3, { crit: false }); await new Promise(r => setTimeout(r, 200));
-    const furia = o.furia;
-    o.vida = 1; golpear(o, 1e9, { crit: false });
-    for (let i = 0; i < 30 && !G.fin; i++) { G.colaSubidas = 0; if (G.modal === 'subida' || G.modal === 'cofre') { document.getElementById(G.modal).style.display = 'none'; G.pausa = false; G.modal = null; } await new Promise(r => setTimeout(r, 250)); }
-    return [furia, PERFIL.pjs.oveja === true, G.fin].join(',');
-  });
-  if (ov !== 'true,true,true') fail.push('oveja rancia: ' + ov);
-  // la Oveja como personaje: kit, definitiva (polimorfia) y destino
-  const ovj = await page.evaluate(async () => {
-    document.querySelectorAll('.pantalla.modal').forEach(m => (m.style.display = 'none'));
-    nuevaPartida('oveja', 2, 'normal'); UI.pantalla(null); G.p.vida = G.p.vidaMax = 1e6;
-    for (const k of PJ.oveja.kit) if (!G.p.habs.find(h => h.id === k)) G.p.habs.push({ id: k, lvl: 3, t: 0.1 });
-    for (let i = 0; i < 30; i++) generarEnemigo(null, G.p.x + (Math.random() - 0.5) * 300, G.p.y + (Math.random() - 0.5) * 200);
-    await new Promise(r => setTimeout(r, 1500));
-    document.querySelectorAll('.pantalla.modal').forEach(m => (m.style.display = 'none')); G.pausa = false; G.modal = null; G.colaSubidas = 0;
-    for (let i = 0; i < 10; i++) generarEnemigo(null, G.p.x + (Math.random() - 0.5) * 200, G.p.y + (Math.random() - 0.5) * 150);
-    G.p.ult = { id: 'polimorfia', lvl: 1, carga: 1 }; lanzarUlt();
-    const poli = G.en.filter(e => e.poli > 0).length;
-    G.p.nivel = 10; revisarDestino();
-    return [poli > 0, G.p.crece > 1.4, G.kills > 0].join(',');
-  });
-  if (ovj !== 'true,true,true') fail.push('personaje oveja: ' + ovj);
   await shot('8-victoria');
-  // derrota + altar + opciones
+  // derrota + mejoras permanentes + opciones
   const otras = await page.evaluate(async () => {
     UI.menu(); document.getElementById('btn-altar').click(); await new Promise(r => setTimeout(r, 100));
     const a = document.querySelectorAll('.mejora').length;
     document.getElementById('altar-volver').click(); document.getElementById('btn-opciones').click(); await new Promise(r => setTimeout(r, 100));
     const o = document.getElementById('opciones').style.display === 'flex';
     document.getElementById('op-volver').click();
-    nuevaPartida('jaina', 1, 'infinito'); UI.pantalla(null);
+    nuevaPartida('raynor', 1, 'infinito'); UI.pantalla(null);
     G.t = DURACION + 400; await new Promise(r => setTimeout(r, 500));
     G.p.vida = 1; G.p.inmune = 0; G.p.st.eva = 0; danarJugador(9999);
     await new Promise(r => setTimeout(r, 200));
     return [a, o, G.fin];
   });
-  if (otras[0] !== Object.keys(await page.evaluate(() => MEJORAS)).length || !otras[1] || !otras[2]) fail.push('altar/opciones/derrota: ' + otras);
+  if (otras[0] !== Object.keys(await page.evaluate(() => MEJORAS)).length || !otras[1] || !otras[2]) fail.push('mejoras/opciones/derrota: ' + otras);
   await shot('9-fin');
   // rendimiento: horda grande 4 s
   const fps = await page.evaluate(async () => {
     document.querySelectorAll('.pantalla.modal').forEach(m => (m.style.display = 'none'));
-    nuevaPartida('illidan', 3, 'normal'); UI.pantalla(null); G.p.vida = G.p.vidaMax = 999999; G.t = 700;
+    nuevaPartida('kerrigan', 3, 'normal'); UI.pantalla(null); G.p.vida = G.p.vidaMax = 999999; G.t = 700;
     for (let i = 0; i < 280; i++) generarEnemigo();
     let n = 0; const t0 = performance.now();
     await new Promise(r => { const f = () => { n++; if (performance.now() - t0 < 4000) requestAnimationFrame(f); else r(); }; requestAnimationFrame(f); });
@@ -625,7 +565,52 @@ async function main() {
   });
   console.log('FPS con horda (navegador de prueba, sin GPU):', fps);
   await shot('10-horda');
+  // 0.24: Ragnarok en el motor común: cada mundo de RO carga, sus clases cambian de clase hasta la 3ª
+  // y todo cruza (clases de RO en Koprulu y Santuario, héroes de StarCraft y Diablo II en Rune-Midgard)
+  const ro = await page.evaluate(async () => {
+    const out = [], espera = ms => new Promise(r => setTimeout(r, ms)); AJ.cine = false;
+    PERFIL.d2vistos = Object.assign(PERFIL.d2vistos || {}, { video_d2intro: 1, cementerio: 1 });
+    const cerrar = () => { document.querySelectorAll('.pantalla.modal').forEach(m => (m.style.display = 'none')); G.modal = null; G.pausa = false; };
+    const roMapas = MAPAS.filter(m => m.fq === 'ragnarok');
+    if (roMapas.length < 10) out.push('solo ' + roMapas.length + ' mundos de Ragnarok');
+    for (const m of roMapas) {
+      nuevaPartida('ro_swordman', MAPAS.indexOf(m), 'normal'); UI.pantalla(null); cerrar(); G.p.vida = G.p.vidaMax = 1e7;
+      if (!MAPA.activo || !MAPA.ro) { out.push(m.id + ': el mapa no carga'); continue; }
+      if (!MAPA.alcanzable(G.p.x, G.p.y)) out.push(m.id + ': inicio bloqueado');
+      for (const [, l] of m.oleadas) for (const t of l) if (!EN[t] || !SPRITES_META[EN[t].look]) out.push(m.id + ': falta ' + t);
+      for (const [, j] of m.jefes) if (!JEFES[j] || !SPRITES_META[JEFES[j].look]) out.push(m.id + ': falta jefe ' + j);
+    }
+    // cambios de clase: Espadachín → Caballero (10) → Lord Knight (20) → Rune Knight (30)
+    nuevaPartida('ro_swordman', MAPAS.indexOf(roMapas[0]), 'normal'); UI.pantalla(null); cerrar(); G.p.vida = G.p.vidaMax = 1e7;
+    aplicarDestino(PJ.ro_swordman.destino.opciones.find(o => o.id === 'knight'));
+    G.p.nivel = 20; revisarDestino(); G.p.nivel = 30; revisarDestino();
+    if (G.p.look !== 'ro_runeknight' || G.p.etapa !== 3) out.push('el Espadachín no llegó a Rune Knight (' + G.p.look + ')');
+    // cruces: un Mago en Char, un Bárbaro en Glast Heim, Raynor en el Campo de Prontera y un Arquero en el Cementerio
+    for (const [pj, mid] of [['ro_mage', 'char'], ['d2_barbaro', 'ro_glast_01'], ['raynor', 'ro_prt_fild08'], ['ro_archer', 'cementerio']]) {
+      nuevaPartida(pj, MAPAS.findIndex(m => m.id === mid), 'normal'); UI.pantalla(null); cerrar(); G.p.vida = G.p.vidaMax = 1e7; G.p.inmune = 99;
+      for (let k = 0; k < 15; k++) generarEnemigo(null, G.p.x + (Math.random() - 0.5) * 200, G.p.y + (Math.random() - 0.5) * 150);
+      await espera(1800); cerrar();
+      if (!G.danoHecho) out.push('cruce: ' + pj + ' no pelea en ' + mid);
+    }
+    // la moneda de Ragnarok (zeny) y sus mejoras en la Kafra
+    PERFIL.fq = 'ragnarok'; UI.menu();
+    if (!document.body.classList.contains('fq-ragnarok')) out.push('sin tema de Ragnarok');
+    if (document.getElementById('btn-ro').style.display === 'none') out.push('no se ve el botón del juego completo');
+    AJ.cine = true;
+    return out;
+  });
+  if (ro.length) fail.push('Ragnarok: ' + ro.slice(0, 14).join(' · '));
+  await shot('11a-ragnarok-menu');
+  // 0.24: Ragnarok Survivor completo va dentro (www/ro): el botón «Prontera» lo abre y su botón «◀ StarCraft · Diablo» vuelve
+  await page.evaluate(() => { document.querySelectorAll('.pantalla.modal').forEach(m => (m.style.display = 'none')); const v = document.getElementById('d2vid'); if (v) v.style.display = 'none'; PERFIL.fq = 'ragnarok'; UI.menu(); });
+  await page.click('#btn-ro');
+  if (!(await page.waitForSelector('#m-jugar', { state: 'visible', timeout: 30000 }).catch(() => null))) fail.push('Ragnarok no abre desde el menú');
+  else {
+    await sleep(800); await shot('11-ragnarok');
+    await page.click('#survivor-volver');
+    if (!(await page.waitForSelector('#btn-jugar', { state: 'visible', timeout: 15000 }).catch(() => null))) fail.push('no se vuelve de Ragnarok al menú');
+  }
   await b.close(); srv.close();
   if (fail.length) { console.error('FALLÓ:\n' + [...new Set(fail)].join('\n')); process.exit(1); }
-  console.log('OK: menú, preparar, ' + ids.length + ' personajes, 7 clases de Diablo II, destinos (' + dest.length + '), cinemáticas (' + nCines + '), jefes (' + jefes.length + '), victoria, derrota, altar y opciones.');
+  console.log('OK: menú, preparar, ' + ids.length + ' personajes, 7 clases de Diablo II, destinos (' + dest.length + '), cinemáticas (' + nCines + '), jefes (' + jefes.length + '), victoria, derrota, mejoras, opciones y Ragnarok (10 mundos, cambios de clase y cruces).');
 }

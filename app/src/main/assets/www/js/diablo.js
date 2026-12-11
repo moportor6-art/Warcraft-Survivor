@@ -419,7 +419,7 @@ const D2 = (() => {
     globo(30, clamp(p.vida / p.vidaMax, 0, 1), img('assets/ui/d2/globo_vida.webp'), img('assets/ui/d2/vidrio_izq.webp'));
     globo(562, clamp(d.mana / d.manaMax, 0, 1), img('assets/ui/d2/globo_mana.webp'), img('assets/ui/d2/vidrio_der.webp'));
     x.lineJoin = 'round'; x.miterLimit = 2;   // (0.17) sin picos en los contornos del texto
-    x.font = 'bold ' + Math.round(11 * Math.max(1, k)) + 'px FrizQT, sans-serif'; x.textAlign = 'center'; x.lineWidth = 3; x.strokeStyle = '#000'; x.fillStyle = '#fff';
+    x.font = 'bold ' + Math.round(11 * Math.max(1, k)) + 'px Georgia, serif'; x.textAlign = 'center'; x.lineWidth = 3; x.strokeStyle = '#000'; x.fillStyle = '#fff';
     const tv = Math.round(Math.max(0, p.vida)) + '/' + Math.round(p.vidaMax), tm = Math.round(d.mana) + '/' + Math.round(d.manaMax);
     let [tx, ty] = P(70, 12); x.strokeText(tv, tx, ty); x.fillText(tv, tx, ty);
     [tx, ty] = P(602, 12); x.strokeText(tm, tx, ty); x.fillText(tm, tx, ty);
@@ -430,8 +430,8 @@ const D2 = (() => {
     // nivel del personaje sobre la barra de la derecha
     // (0.17) dentro de los dos recuadros del original: «Nv» a la izquierda y el número a la derecha (antes pisaba la barrita y se deformaba)
     x.lineWidth = 2; x.fillStyle = '#e8d8a0';
-    x.font = 'bold ' + Math.round(7 * Math.max(1, k)) + 'px FrizQT, sans-serif'; [tx, ty] = P(525.5, 86); x.strokeText('Nv', tx, ty); x.fillText('Nv', tx, ty);
-    const tn = String(p.nivel); x.font = 'bold ' + Math.round((tn.length > 2 ? 7 : 9) * Math.max(1, k)) + 'px FrizQT, sans-serif'; [tx, ty] = P(544, 87); x.strokeText(tn, tx, ty); x.fillText(tn, tx, ty);
+    x.font = 'bold ' + Math.round(7 * Math.max(1, k)) + 'px Georgia, serif'; [tx, ty] = P(525.5, 86); x.strokeText('Nv', tx, ty); x.fillText('Nv', tx, ty);
+    const tn = String(p.nivel); x.font = 'bold ' + Math.round((tn.length > 2 ? 7 : 9) * Math.max(1, k)) + 'px Georgia, serif'; [tx, ty] = P(544, 87); x.strokeText(tn, tx, ty); x.fillText(tn, tx, ty);
     x.lineWidth = 3;
     // pasivas: en la caja alargada
     const ranu = ranuras(p.pj), ps = 16 * k;
@@ -446,10 +446,10 @@ const D2 = (() => {
       const c = d.cint[i], [bx, by] = P(nx, ny), bw = nw * k, bh = 31 * k;
       if (c.n > 0) {
         const im = img('assets/ui/d2/obj/' + D2_POCIONES[D2OBJ.codPocion(c.t, Math.max(...c.niv))].ico + '.webp'); if (im) x.drawImage(im, bx + bw * 0.08, by + bh * 0.08, bw * 0.84, bh * 0.84);
-        x.font = 'bold ' + Math.round(10 * Math.max(1, k)) + 'px FrizQT, sans-serif'; x.textAlign = 'right'; x.fillStyle = '#fff';
+        x.font = 'bold ' + Math.round(10 * Math.max(1, k)) + 'px Georgia, serif'; x.textAlign = 'right'; x.fillStyle = '#fff';
         x.strokeText(c.n, bx + bw - 2, by + bh - 2); x.fillText(c.n, bx + bw - 2, by + bh - 2);
       }
-      x.font = Math.round(8 * Math.max(1, k)) + 'px FrizQT, sans-serif'; x.textAlign = 'left'; x.fillStyle = '#c8b070'; x.fillText(i + 1, bx + 2, by + 8 * k);
+      x.font = Math.round(8 * Math.max(1, k)) + 'px Georgia, serif'; x.textAlign = 'left'; x.fillStyle = '#c8b070'; x.fillText(i + 1, bx + 2, by + 8 * k);
       zonas.push({ x: bx, y: by, w: bw, h: bh, f: () => beber(i) });
     });
     // minipanel original en su ventana: Personaje, Inventario, Árbol, Menú
@@ -467,7 +467,7 @@ const D2 = (() => {
       const [bx, by] = P(nx, 18);
       x.globalAlpha = activo ? 0.75 + 0.25 * Math.sin(G.t * 5) : 0.85;
       if (lv) x.drawImage(lv, bx, by, bt, bt); else { x.fillStyle = '#5a3020'; x.fillRect(bx, by, bt, bt); }
-      x.globalAlpha = 1; x.font = 'bold ' + Math.round(10 * Math.max(1, k)) + 'px FrizQT, sans-serif'; x.textAlign = 'center'; x.fillStyle = activo ? '#ffe060' : '#d0c0a0';
+      x.globalAlpha = 1; x.font = 'bold ' + Math.round(10 * Math.max(1, k)) + 'px Georgia, serif'; x.textAlign = 'center'; x.fillStyle = activo ? '#ffe060' : '#d0c0a0';
       x.strokeText(txt, bx + bt / 2, by - 3); x.fillText(txt, bx + bt / 2, by - 3);
       zonas.push({ x: bx, y: by - 12, w: bt, h: bt + 12, f: fn });
     };
@@ -487,7 +487,7 @@ const D2 = (() => {
         const hd = H[id], cd = hd.t === 'aura2' || hd.t === 'orbita' ? 0 : clamp(h.t / Math.max(0.01, val(h, 'cd') * p.mCd), 0, 1);
         if (cd > 0) { x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(ix, ry, ic, ic * cd); }
         if (coste(h) > d.mana) { x.fillStyle = 'rgba(30,40,160,.45)'; x.fillRect(ix, ry, ic, ic); }
-        x.font = 'bold 10px FrizQT, sans-serif'; x.textAlign = 'right'; x.fillStyle = '#ffe070'; x.strokeText(h.lvl, ix + ic - 2, ry + ic - 2); x.fillText(h.lvl, ix + ic - 2, ry + ic - 2);
+        x.font = 'bold 10px Georgia, serif'; x.textAlign = 'right'; x.fillStyle = '#ffe070'; x.strokeText(h.lvl, ix + ic - 2, ry + ic - 2); x.fillText(h.lvl, ix + ic - 2, ry + ic - 2);
       }
       x.strokeStyle = '#8a7444'; x.lineWidth = 1; x.strokeRect(ix + 0.5, ry + 0.5, ic - 1, ic - 1);
     }

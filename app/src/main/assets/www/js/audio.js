@@ -1,5 +1,5 @@
 'use strict';
-// Sonido original de Warcraft III (audio-datos.js + assets/audio): música por mapa, efectos de cada habilidad,
+// Sonido original de StarCraft y Diablo II (audio-datos.js, starcraft-datos.js, diablo-audio-datos.js + assets/audio): música por mapa, efectos de cada habilidad,
 // golpes, muertes de cada unidad, interfaz y voces en español de los personajes.
 const AUDIO = (() => {
   const M = typeof AUDIO_META !== 'undefined' ? AUDIO_META : { musica: {}, sfx: {}, hab: {}, voces: {}, muertes: {} };
@@ -41,16 +41,16 @@ const AUDIO = (() => {
     s.connect(g); g.connect(salida || sfxG); s.start();
   }
   // Efectos con nombre (interfaz y algunos de combate)
-  const ALIAS = { nivel: 'nivel', oro: 'oro', cofre: 'cofre', clic: 'clic', destino: 'destino', jefe: 'aviso', oveja: 'oveja', dano: 'golpe', objeto: 'objeto', secreto: 'secreto', mision: 'mision' };
+  const ALIAS = { nivel: 'nivel', oro: 'oro', cofre: 'cofre', clic: 'clic', destino: 'destino', jefe: 'aviso', fauna: 'fauna', dano: 'golpe', objeto: 'objeto', secreto: 'secreto', mision: 'mision' };
   function sfx(n) {
     const k = ALIAS[n];
-    if (!k) return;   // los sonidos de habilidades salen de hab(); recoger experiencia no suena en Warcraft III
+    if (!k) return;   // los sonidos de habilidades salen de hab(); recoger experiencia no suena
     sonar(M.sfx[k], n === 'dano' ? 0.35 : n === 'clic' ? 0.6 : 0.9, null, n === 'dano' ? 250 : n === 'oro' ? 90 : 60);
   }
   function hab(id) { const k = M.hab[id]; if (k) sonar(M.sfx[k], 0.75, null, 70, 'h:' + k); }
   function muerte(look) { look = String(look).replace(/_cb$/, ''); const l = M.muertes[look]; if (l) sonar(l, 0.55, null, 140, 'muerte'); }
   // Voces en español: listo · si · que · ataque · grito · enfado
-  const VOZ_DE = { arthas_rey: 'arthas_dk', medivh_vil: 'medivh', rey_exanime: 'arthas_dk' };   // formas que hablan como su base
+  const VOZ_DE = {};   // formas que hablan como su base
   function voz(look, cat) {
     look = String(look).replace(/_cb$/, '');   // las skins hablan con la voz de su personaje
     const v = M.voces[look] || M.voces[VOZ_DE[look]]; if (!v) return false;
@@ -63,7 +63,7 @@ const AUDIO = (() => {
     if (!ctx) return;
     for (const lk of looks) { for (const l of Object.values(M.voces[lk] || {})) for (const f of l) cargar(f); for (const f of M.muertes[lk] || []) cargar(f); }
     for (const h of habs) for (const f of M.sfx[M.hab[h]] || []) cargar(f);
-    for (const k of ['golpe', 'oveja']) for (const f of M.sfx[k] || []) cargar(f);
+    for (const k of ['golpe', 'fauna']) for (const f of M.sfx[k] || []) cargar(f);
   }
   // Música: temas originales del mapa (se van alternando)
   function musicaInicia(cual) {

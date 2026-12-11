@@ -100,7 +100,6 @@ function dibujar() {
   if (G.obj) for (const o of G.obj.cosas) if (o.vida > 0 && !o.tomado && visible(o, 120)) lista.push(o);
   lista.push(p);
   // Inmolación de Illidan: las llamas verdes originales a sus pies
-  if (p.habs.some(h => h.id === 'inmolacion')) { x.globalAlpha = 0.85; ARTE.sprite(x, 'fx_inmolacion', 'stand', G.t, Math.PI / 2, p.x, p.y + 6, 1.6, {}); x.globalAlpha = 1; }
   D2.dibujarDebajo(x);   // auras de Diablo II a los pies
   for (const h of p.habs) { const lk = FX_AURA[h.id]; if (lk && !H[h.id].ult) ARTE.sprite(x, lk, 'stand', G.t, Math.PI / 2, p.x, p.y + 4, 1, { alfa: 0.85 }); }
   lista.sort((a, b) => a.y - b.y);
@@ -120,7 +119,7 @@ function dibujar() {
       continue;
     }
     if (e.critter) {  // oveja suelta
-      ARTE.sprite(x, G.critter || 'oveja', e.mov ? 'walk' : 'stand', G.t + e.t, e.ang, e.x, e.y, e.toques >= 5 ? 1.15 : 1, { blanco: e.quieta > 0.6 && e.toques > 0 });
+      ARTE.sprite(x, G.critter, e.mov ? 'walk' : 'stand', G.t + e.t, e.ang, e.x, e.y, e.toques >= 5 ? 1.15 : 1, { blanco: e.quieta > 0.6 && e.toques > 0 });
       continue;
     }
     if (e.edifMapa) continue;   // edificio enemigo: ya se dibuja como parte del mapa
@@ -321,24 +320,24 @@ function hud() {
     x.fillStyle = 'rgba(255,255,255,.25)'; x.fillRect(0, 0, VW * (p.xp / p.xpSig), 3);
     HUDE.fin(x);
   }
-  x.font = 'bold 13px FrizQT, sans-serif'; x.textAlign = 'left'; x.fillStyle = '#fff'; x.strokeStyle = '#000'; x.lineWidth = 3;
+  x.font = 'bold 13px Georgia, serif'; x.textAlign = 'left'; x.fillStyle = '#fff'; x.strokeStyle = '#000'; x.lineWidth = 3;
   const t = Math.floor(G.t), tx = String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
   const sl = 10 + sa;
   HUDE.ini(x, 'titulo', 'Nivel, personaje y misiones', [sl - 4, 12 + T0, 270, 34 + 14 * 5]);
   x.save(); x.translate(0, T0);
   x.strokeText('Nv ' + p.nivel, sl, 26); x.fillText('Nv ' + p.nivel, sl, 26);
   // título del personaje
-  x.textAlign = 'left'; x.font = '11px FrizQT, sans-serif'; x.fillStyle = '#ffd890';
+  x.textAlign = 'left'; x.font = '11px Georgia, serif'; x.fillStyle = '#ffd890';
   x.strokeText(p.titulo, sl, 41); x.fillText(p.titulo, sl, 41);
   EVENTOS.dibujarHud(x, sl);
   x.restore();
   HUDE.fin(x);
-  if (!(conA && CONSOLA.tipo()[0] === 'wc')) {   // en Warcraft el reloj, el oro y las muertes van en la barra superior
+  {
   HUDE.ini(x, 'tiempo', 'Reloj', [VW / 2 - 34, 12, 68, 24]);
-  x.font = 'bold 18px FrizQT, sans-serif'; x.textAlign = 'center'; x.fillStyle = '#fff';
+  x.font = 'bold 18px Georgia, serif'; x.textAlign = 'center'; x.fillStyle = '#fff';
   x.strokeText(tx, VW / 2, 30); x.fillText(tx, VW / 2, 30);
   HUDE.fin(x);
-  x.font = 'bold 13px FrizQT, sans-serif'; x.textAlign = 'right';
+  x.font = 'bold 13px Georgia, serif'; x.textAlign = 'right';
   const der = VW - 64;
   const txt = '☠ ' + G.kills + '   ' + FRANQ[G.mapa.fq].icoMoneda + ' ' + Math.round(G.oroPartida);
   const anT = x.measureText(txt).width;
@@ -348,7 +347,7 @@ function hud() {
   }
   // objetivo de la misión
   if (G.obj && G.obj.texto) {
-    x.font = 'bold 12px FrizQT, sans-serif'; x.textAlign = 'center'; x.fillStyle = G.obj.hecho ? '#80ff80' : '#9fe0ff';
+    x.font = 'bold 12px Georgia, serif'; x.textAlign = 'center'; x.fillStyle = G.obj.hecho ? '#80ff80' : '#9fe0ff';
     const ty = (G.jefe && G.jefe.vida > 0 ? 78 : 50) + T0, aw = x.measureText('◆ ' + G.obj.texto).width;
     HUDE.ini(x, 'objetivo', 'Objetivo de la misión', [VW / 2 - aw / 2 - 4, ty - 14, aw + 8, 20]);
     x.strokeText('◆ ' + G.obj.texto, VW / 2, ty); x.fillText('◆ ' + G.obj.texto, VW / 2, ty);
@@ -360,10 +359,10 @@ function hud() {
     HUDE.ini(x, 'jefe', 'Vida del jefe', [bx - 2, 36 + T0, w + 4, 30]);
     x.fillStyle = 'rgba(0,0,0,.7)'; x.fillRect(bx - 2, 38 + T0, w + 4, 12);
     x.fillStyle = '#c02020'; x.fillRect(bx, 40 + T0, w * G.jefe.vida / G.jefe.vidaMax, 8);
-    x.font = 'bold 11px FrizQT, sans-serif'; x.textAlign = 'center'; x.fillStyle = '#fff'; x.strokeText(G.jefe.nombre, VW / 2, 62 + T0); x.fillText(G.jefe.nombre, VW / 2, 62 + T0);
+    x.font = 'bold 11px Georgia, serif'; x.textAlign = 'center'; x.fillStyle = '#fff'; x.strokeText(G.jefe.nombre, VW / 2, 62 + T0); x.fillText(G.jefe.nombre, VW / 2, 62 + T0);
   }
   if (p.d2 && D2.hud(x)) { document.getElementById('btn-ult').style.display = 'none'; return; }   // (0.13) panel de Diablo II
-  if (CONSOLA.hud(x)) { document.getElementById('btn-ult').style.display = 'none'; return; }   // (0.21) consolas de Warcraft III y StarCraft
+  if (CONSOLA.hud(x)) { document.getElementById('btn-ult').style.display = 'none'; return; }   // (0.21) consolas de StarCraft
   // iconos de habilidades y objetos (abajo a la izquierda)
   let ix = sl, iy = VH - 34;
   const nIco = p.habs.filter(h => h.temporal == null).length + Object.keys(p.objs).length + EVENTOS.comprados().length;

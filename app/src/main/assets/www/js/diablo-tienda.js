@@ -6,8 +6,8 @@
 //    y los Tomos de habilidad (+1 ranura activa o pasiva para siempre en esa clase).
 //  · Apostar: objetos sin identificar que pueden salir mágicos, raros, de conjunto o únicos.
 //  · Vender lo que llevas en el inventario.
-//  · Tienda entre franquicias: el mercader trae también lo de Azeroth (Mercado Goblin) y Koprulu (Liga Kel-Moriana);
-//    y si juegas con una clase de Diablo en Azeroth o Koprulu, Gheed viaja contigo.
+//  · Tienda entre franquicias: el mercader trae también lo de Koprulu (Liga Kel-Moriana);
+//    y si juegas con una clase de Diablo en Koprulu, Gheed viaja contigo.
 //  Todo se paga con el oro de la partida.
 // ═══════════════════════════════════════════════════════════════════════════
 const D2TIENDA = (() => {
@@ -21,9 +21,9 @@ const D2TIENDA = (() => {
   const es = () => !!(G && G.p && G.p.d2);
   function iniciar() {
     T = null; ocultarBoton();
-    if (!G || G.modo === 'sheeptag') return;
+    if (!G) return;
     const diablo = G.mapa.fq === 'diablo';
-    if (!diablo && !es()) return;   // en Azeroth y Koprulu, solo si juegas con una clase de Diablo
+    if (!diablo && !es()) return;   // en Koprulu, solo si juegas con una clase de Diablo
     const [look, n] = MERC[diablo ? G.mapa.acto || 1 : 1];
     const q = MAPA.activo ? MAPA.puntoAparicion(G.p.x, G.p.y, 190) : null;
     T = { x: q ? q[0] : G.p.x + 170, y: q ? q[1] : G.p.y - 40, look, n: diablo ? n : n + ' (de viaje)', cerca: false, stock: null, apuestas: null };
@@ -112,14 +112,14 @@ const D2TIENDA = (() => {
     if (!T || !G || G.fin || G.modal) return;
     crearVentana();
     if (!T.stock) reponer();
-    tab = es() ? (tab || 'armas') : 'azeroth'; if (!es() && !/azeroth|koprulu/.test(tab)) tab = 'azeroth';
+    tab = es() ? (tab || 'armas') : 'koprulu'; if (!es() && tab !== 'koprulu') tab = 'koprulu';
     sel = null; pintar(); UI.modal('d2tienda');
     AUDIO.voz(T.look, 'si');
   }
   function cerrar(sinVoz) { UI.cerrarModal('d2tienda'); if (!sinVoz && T) AUDIO.voz(T.look, 'listo'); }
   function tabs() {
     const l = es() ? [['armas', 'Armas'], ['armaduras', 'Armaduras'], ['varios', 'Varios'], ['apostar', 'Apostar'], ['vender', 'Vender']] : [];
-    return l.concat([['azeroth', 'Azeroth'], ['koprulu', 'Koprulu']]);
+    return l.concat([['koprulu', 'Koprulu']]);
   }
   function tarjeta(ico, nombre, col, pr, caro, fn, esSel) {
     const b = document.createElement('button'); b.className = 'd2t-art' + (caro ? ' caro' : '') + (esSel ? ' sel' : '');
@@ -170,15 +170,15 @@ const D2TIENDA = (() => {
         det.innerHTML = `<b style="color:${sel.col}">${sel.n}</b><div>${D2OBJ.lineas(sel).join('<br>')}</div>`;
         boton(`Vender (+${venta(sel)})`, () => { d.inv.items = d.inv.items.filter(o => o.it !== sel); G.oroPartida += venta(sel); AUDIO.sfx('oro'); recalcular(); sel = null; pintar(); });
       } else det.innerHTML = '<div class="gris">Toca lo que quieras vender.</div>';
-    } else {   // tiendas de las otras franquicias (los objetos de Warcraft III y StarCraft)
-      const tipo = tab === 'azeroth' ? 'mercado' : 'sc_liga';
+    } else {   // la tienda de la otra franquicia (los objetos de StarCraft)
+      const tipo = 'sc_liga';
       for (const a of EVENTOS.articulos(tipo)) {
         if (a.bloq) continue;
         const pr = EVENTOS.precio(a.id);
         l.appendChild(tarjeta('assets/iconos/' + a.it.btn + '.webp', a.it.n, '#e0e0e0', ico + ' ' + pr, oro < pr, () => { sel = a; pintar(); }, sel === a));
       }
       if (sel) { det.innerHTML = `<b>${sel.it.n}</b><div>${sel.it.d}</div>`; boton(`Comprar (${ico} ${EVENTOS.precio(sel.id)})`, () => { if (EVENTOS.comprar(sel.id)) pintar(); else AUDIO.sfx('aviso'); }); }
-      else det.innerHTML = `<div class="gris">${tab === 'azeroth' ? 'Lo que trae del Mercado Goblin de Azeroth.' : 'Lo que trae de la Liga Kel-Moriana de Koprulu.'} Sirve para cualquier héroe.</div>`;
+      else det.innerHTML = `<div class="gris">Lo que trae de la Liga Kel-Moriana de Koprulu. Sirve para cualquier héroe.</div>`;
     }
   }
   function comprar(it, pr) {

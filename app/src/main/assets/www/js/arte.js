@@ -2,95 +2,13 @@
 // ═══════════════════════════════════════════════════════════════════════════
 //  ARTE: personajes, enemigos y decorado dibujados por código.
 //  Cada "look" se pinta una vez por cuadro de animación y se guarda en caché.
-//  Cuando haya sprites renderizados de Warcraft III, SPRITES (datos.js) los sustituye.
+//  Los sprites originales (StarCraft, Diablo II) sustituyen a estas figuras; quedan solo como reserva.
 // ═══════════════════════════════════════════════════════════════════════════
 
 // f: h humanoide · b bestia · a araña · v volador · e elemental · c centauro
 // cab: normal · hocico · pez · calavera · casco · capucha · tauren · oso · demonio · insecto
-const LOOKS = {
-  // ── Unidades ──
-  soldado:   { f: 'h', piel: '#f0c8a0', ropa: '#3a62c0', ropa2: '#c0c8d8', cab: 'casco', casco: '#c0c8d8', arma: 'espada', escudo: '#3a62c0' },
-  fusilero:  { f: 'h', tam: 0.85, piel: '#e8b890', ropa: '#3a62c0', ropa2: '#8a6a40', cab: 'casco', casco: '#a08050', barba: '#c06030', arma: 'fusil' },
-  grunt:     { f: 'h', tam: 1.1, piel: '#6aa04a', ropa: '#8a3020', ropa2: '#606060', cab: 'normal', pelo: '#202020', arma: 'hacha', colmillos: true },
-  cazador:   { f: 'h', piel: '#5aa0a0', ropa: '#8a3020', ropa2: '#c0a060', cab: 'normal', pelo: '#d04030', arma: 'lanza', colmillos: true },
-  necrofago: { f: 'h', tam: 0.95, piel: '#a0a890', ropa: '#5a4a6a', ropa2: '#404040', cab: 'calavera', arma: 'garras', encorvado: true, ojos: '#ff4040' },
-  necromante:{ f: 'h', piel: '#d0c8c0', ropa: '#3a2a4a', ropa2: '#7a5aa0', cab: 'capucha', capucha: '#2a1a3a', tunica: true, arma: 'baston', orbe: '#a070ff', ojos: '#c080ff' },
-  arquera:   { f: 'h', piel: '#b0a0e0', ropa: '#2a5a6a', ropa2: '#c0d0e0', cab: 'normal', pelo: '#e0e8ff', orejas: true, arma: 'arco' },
-  driada:    { f: 'c', piel: '#a0d080', ropa: '#5a8a3a', ropa2: '#c0e090', cab: 'normal', pelo: '#e0a040', orejas: true, arma: 'lanza', cuerpo: '#8ab060' },
-  // ── Héroes ──
-  arthas_paladin: { f: 'h', tam: 1.1, piel: '#f0c8a0', ropa: '#c0c8d8', ropa2: '#ffd040', capa: '#3060c0', cab: 'normal', pelo: '#f0e080', arma: 'martillo', aura: '#fff0a0' },
-  arthas_supremo: { f: 'h', tam: 1.15, piel: '#f0c8a0', ropa: '#f0e8c0', ropa2: '#ffd040', capa: '#f0f0ff', cab: 'normal', pelo: '#fff0a0', arma: 'martillo', aura: '#ffffa0', halo: true },
-  arthas_dk:  { f: 'h', tam: 1.15, piel: '#d0d8e0', ropa: '#404858', ropa2: '#8ab0d0', capa: '#202838', cab: 'casco', casco: '#505868', cuernos: '#8090a0', arma: 'runa', ojos: '#80e0ff', aura: '#80c0ff' },
-  rey_exanime:{ f: 'h', tam: 1.25, piel: '#d0e0f0', ropa: '#3a4a60', ropa2: '#a0d0f0', capa: '#1a2840', cab: 'casco', casco: '#6080a0', corona: '#a0e0ff', arma: 'runa', ojos: '#a0f0ff', aura: '#a0e0ff' },
-  jaina:     { f: 'h', piel: '#f0d0b0', ropa: '#f0f0ff', ropa2: '#5a7ad0', cab: 'normal', pelo: '#f8e070', tunica: true, arma: 'baston', orbe: '#c0a0ff', capa: '#5a7ad0' },
-  muradin:   { f: 'h', tam: 0.95, piel: '#e8b890', ropa: '#6080a0', ropa2: '#c0a040', cab: 'casco', casco: '#c0a040', barba: '#b04020', arma: 'martillo', ancho: 1.3 },
-  kael:      { f: 'h', piel: '#f0d0b0', ropa: '#c03030', ropa2: '#ffd040', capa: '#ffd040', cab: 'normal', pelo: '#f8e8a0', orejas: true, tunica: true, arma: 'baston', orbe: '#80ff80' },
-  kael_vil:  { f: 'h', piel: '#e0d0b0', ropa: '#6a2a2a', ropa2: '#80ff60', capa: '#2a6a2a', cab: 'normal', pelo: '#f8e8a0', orejas: true, tunica: true, arma: 'baston', orbe: '#60ff40', ojos: '#80ff60', aura: '#60ff40' },
-  grom:      { f: 'h', tam: 1.05, piel: '#6aa04a', ropa: '#5a3a20', ropa2: '#c0c0c0', cab: 'normal', pelo: '#202020', arma: 'katana', colmillos: true },
-  grom_sangre:{ f: 'h', tam: 1.1, piel: '#a03a2a', ropa: '#3a1a10', ropa2: '#ff4030', cab: 'normal', pelo: '#101010', arma: 'katana', colmillos: true, ojos: '#ff3020', aura: '#ff3020' },
-  thrall:    { f: 'h', tam: 1.1, piel: '#6aa04a', ropa: '#5a5a70', ropa2: '#c0c0d0', capa: '#8a3020', cab: 'normal', pelo: '#202020', arma: 'martillo', colmillos: true, aura: '#a0e0ff' },
-  cairne:    { f: 'h', tam: 1.35, piel: '#8a6a4a', ropa: '#a08050', ropa2: '#e0e0d0', cab: 'tauren', cuernos: '#e8e0c0', arma: 'totem', ancho: 1.2 },
-  rokhan:    { f: 'h', tam: 1.05, piel: '#5aa0b0', ropa: '#4a2a1a', ropa2: '#c0ff80', cab: 'mascara', pelo: '#e04020', arma: 'lanza', colmillos: true },
-  kelthuzad_vivo:{ f: 'h', piel: '#e0c8b0', ropa: '#2a1a3a', ropa2: '#8a6aa0', cab: 'capucha', capucha: '#3a2a4a', tunica: true, arma: 'baston', orbe: '#a0e0ff', barba: '#d0d0d0' },
-  kelthuzad: { f: 'h', tam: 1.15, piel: '#e0e8f0', ropa: '#3a2a5a', ropa2: '#a0e0ff', capa: '#5a3a7a', cab: 'calavera', tunica: true, flota: true, arma: 'baston', orbe: '#a0f0ff', ojos: '#80f0ff', aura: '#a0e0ff' },
-  tichondrius:{ f: 'h', tam: 1.2, piel: '#5a4a7a', ropa: '#3a2a4a', ropa2: '#a080c0', cab: 'demonio', cuernos: '#2a2a2a', alas: '#3a2a4a', arma: 'garras', ojos: '#80ff60', cola: '#5a4a7a' },
-  anubarak:  { f: 'a', tam: 1.3, piel: '#4a5a3a', ropa: '#6a7a4a', ropa2: '#c0d080', ojos: '#a0ff60' },
-  sylvanas_viva:{ f: 'h', piel: '#f0d0b0', ropa: '#2a5a3a', ropa2: '#c0a060', capa: '#2a5a3a', cab: 'capucha', capucha: '#2a5a3a', pelo: '#f8e8a0', orejas: true, arma: 'arco' },
-  sylvanas_banshee:{ f: 'h', piel: '#c0d8e8', ropa: '#8ab0c8', ropa2: '#e0f0ff', cab: 'normal', pelo: '#e0f0ff', orejas: true, tunica: true, flota: true, alpha: 0.7, ojos: '#e0f8ff', arma: 'arco' },
-  sylvanas_oscura:{ f: 'h', tam: 1.1, piel: '#a0a8c0', ropa: '#2a2a3a', ropa2: '#8040a0', capa: '#3a1a4a', cab: 'capucha', capucha: '#2a1a3a', pelo: '#e0e0f0', orejas: true, arma: 'arco', ojos: '#ff4060', aura: '#8040a0' },
-  illidan:   { f: 'h', tam: 1.1, piel: '#9080c0', ropa: '#3a2a3a', ropa2: '#80ff60', cab: 'normal', pelo: '#101010', orejas: true, venda: true, cuernos: '#3a3a3a', arma: 'gujas', tatuajes: '#80ff60' },
-  illidan_demonio:{ f: 'h', tam: 1.3, piel: '#4a3a5a', ropa: '#2a1a2a', ropa2: '#80ff60', cab: 'demonio', cuernos: '#2a2a2a', alas: '#3a2a4a', venda: true, arma: 'gujas', aura: '#80ff60', tatuajes: '#80ff60' },
-  tyrande:   { f: 'h', piel: '#b8a8e8', ropa: '#e0e8ff', ropa2: '#7080c0', cab: 'normal', pelo: '#4a6ab0', orejas: true, arma: 'arco', montura: '#e0e8ff' },
-  malfurion: { f: 'c', tam: 1.15, piel: '#9080c0', ropa: '#4a7a3a', ropa2: '#c0a060', cab: 'normal', pelo: '#3a6a3a', barba: '#3a6a3a', cuernos: '#a08060', orejas: true, arma: 'baston', orbe: '#a0ff90', cuerpo: '#6a5a40' },
-  maiev:     { f: 'h', tam: 1.05, piel: '#a090d0', ropa: '#3a3a5a', ropa2: '#a0b0e0', capa: '#2a2a4a', cab: 'casco', casco: '#5a5a7a', arma: 'guja' },
-  vashj:     { f: 'h', tam: 1.15, piel: '#5ab0a0', ropa: '#2a6a6a', ropa2: '#e0c060', cab: 'normal', pelo: '#2a4a8a', orejas: true, cola: '#4a9a8a', sinPiernas: true, arma: 'arco', brazos4: true },
-  chen:      { f: 'h', tam: 1.15, piel: '#f0f0f0', ropa: '#a04020', ropa2: '#e0c060', cab: 'oso', pelo: '#2a2a2a', arma: 'baston', ancho: 1.3, barril: true },
-  rexxar:    { f: 'h', tam: 1.25, piel: '#7a9a5a', ropa: '#6a4a2a', ropa2: '#c0a080', cab: 'normal', pelo: '#2a2a2a', barba: '#2a2a2a', colmillos: true, arma: 'hacha', ancho: 1.15 },
-  magtheridon:{ f: 'h', tam: 1.4, piel: '#b04030', ropa: '#4a2a1a', ropa2: '#ffb040', cab: 'demonio', cuernos: '#3a2a1a', alas: '#6a2a1a', arma: 'hacha', ancho: 1.4, ojos: '#ffe040', cola: '#b04030' },
-  tinker:    { f: 'h', tam: 0.8, piel: '#8ac060', ropa: '#6a6a70', ropa2: '#e0a040', cab: 'casco', casco: '#a08040', orejas: true, arma: 'llave', gafas: true },
-  firelord:  { f: 'e', tam: 1.2, piel: '#ff7020', ropa: '#4a2010', ropa2: '#ffd040', ojos: '#ffff80' },
-  alquimista:{ f: 'h', tam: 1.35, piel: '#c0a080', ropa: '#8a5a3a', ropa2: '#a0ff40', cab: 'normal', pelo: '#3a2a1a', arma: 'puno', ancho: 1.4, jinete: '#8ac060' },
-  // ── Enemigos ──
-  kobold:    { f: 'h', tam: 0.75, piel: '#8a6a4a', ropa: '#5a4a3a', ropa2: '#ffe060', cab: 'hocico', arma: 'pico', vela: true },
-  gnoll:     { f: 'h', tam: 0.95, piel: '#b09060', ropa: '#6a4a2a', ropa2: '#c0c0c0', cab: 'hocico', arma: 'garrote', encorvado: true },
-  gnoll_arq: { f: 'h', tam: 0.95, piel: '#a08050', ropa: '#4a5a2a', ropa2: '#c0c0c0', cab: 'hocico', arma: 'arco', encorvado: true },
-  lobo:      { f: 'b', piel: '#7a7a80', ropa2: '#5a5a60' },
-  murloc:    { f: 'h', tam: 0.75, piel: '#5aa06a', ropa: '#4a8a5a', ropa2: '#e0e070', cab: 'pez', arma: 'lanza' },
-  bandido:   { f: 'h', piel: '#e0b090', ropa: '#5a4a3a', ropa2: '#8a2020', cab: 'capucha', capucha: '#3a3a3a', arma: 'espada' },
-  ogro:      { f: 'h', tam: 1.5, piel: '#b08a6a', ropa: '#6a4a2a', ropa2: '#8a8a8a', cab: 'normal', arma: 'garrote', ancho: 1.5, colmillos: true },
-  zombi:     { f: 'h', piel: '#9ab08a', ropa: '#6a5a4a', ropa2: '#4a3a3a', cab: 'normal', pelo: '#4a3a2a', encorvado: true, ojos: '#e0ff80' },
-  esqueleto: { f: 'h', piel: '#e8e4d8', ropa: '#e8e4d8', ropa2: '#a09a8a', cab: 'calavera', arma: 'espada', huesos: true, ojos: '#ff6040' },
-  acolito:   { f: 'h', piel: '#e0c0b0', ropa: '#3a2a4a', ropa2: '#a070ff', cab: 'capucha', capucha: '#2a1a3a', tunica: true, arma: 'baston', orbe: '#b080ff' },
-  abominacion:{ f: 'h', tam: 1.6, piel: '#c0c8a8', ropa: '#a0a890', ropa2: '#802020', cab: 'calavera', arma: 'gancho', ancho: 1.8, puntos: true },
-  gargola:   { f: 'v', piel: '#6a6a7a', ropa: '#4a4a5a', ojos: '#ff4040' },
-  arana_cripta:{ f: 'a', piel: '#3a4a3a', ropa: '#5a6a3a', ojos: '#a0ff60' },
-  satiro:    { f: 'h', piel: '#a06040', ropa: '#5a3a2a', ropa2: '#80ff60', cab: 'demonio', cuernos: '#3a2a1a', cabra: true, arma: 'garras' },
-  satiro_br: { f: 'h', piel: '#8a5a4a', ropa: '#3a2a2a', ropa2: '#80ff60', cab: 'demonio', cuernos: '#2a2a1a', cabra: true, arma: 'baston', orbe: '#80ff60' },
-  furbolg:   { f: 'h', tam: 1.35, piel: '#6a4a2a', ropa: '#5a3a1a', ropa2: '#c0a060', cab: 'oso', pelo: '#6a4a2a', arma: 'garrote', ancho: 1.4 },
-  centauro:  { f: 'c', tam: 1.1, piel: '#c09070', ropa: '#6a4a2a', ropa2: '#c0a080', cab: 'normal', pelo: '#2a1a1a', arma: 'arco', cuerpo: '#8a6a4a' },
-  cazador_vil:{ f: 'b', tam: 1.1, piel: '#a04030', ropa2: '#80ff60', ojos: '#80ff60' },
-  nerubiano: { f: 'a', tam: 0.9, piel: '#3a3a4a', ropa: '#5a5a7a', ojos: '#c0a0ff' },
-  wendigo:   { f: 'h', tam: 1.35, piel: '#e0e8f0', ropa: '#c0c8d0', ropa2: '#8090a0', cab: 'oso', pelo: '#f0f4f8', cuernos: '#a0a0a0', arma: 'garras', ancho: 1.3 },
-  lobo_escarcha:{ f: 'b', piel: '#d0e0f0', ropa2: '#a0c0e0', ojos: '#80e0ff' },
-  gigante:   { f: 'h', tam: 2, piel: '#8ab0d0', ropa: '#5a7a9a', ropa2: '#c0e0ff', cab: 'normal', pelo: '#e0f0ff', barba: '#e0f0ff', arma: 'garrote', ancho: 1.5 },
-  wyrm:      { f: 'v', tam: 1.5, piel: '#a0c8e0', ropa: '#e0f0ff', ojos: '#80f0ff', dragon: true },
-  guardia_vil:{ f: 'h', tam: 1.3, piel: '#a03a2a', ropa: '#3a3a3a', ropa2: '#80ff60', cab: 'casco', casco: '#4a4a4a', cuernos: '#2a2a2a', arma: 'hacha', ancho: 1.3, ojos: '#80ff60' },
-  infernal:  { f: 'e', tam: 1.4, piel: '#4a4a3a', ropa: '#2a2a20', ropa2: '#80ff40', ojos: '#80ff40', roca: true },
-  apocaliptico:{ f: 'h', tam: 1.7, piel: '#8a2a2a', ropa: '#2a1a1a', ropa2: '#ff6030', cab: 'demonio', cuernos: '#1a1a1a', alas: '#4a1a1a', arma: 'espada', ancho: 1.4, ojos: '#ffd040', cola: '#8a2a2a' },
-  archimonde:{ f: 'h', tam: 2.2, piel: '#4a5a9a', ropa: '#2a2a4a', ropa2: '#80ff60', cab: 'demonio', cuernos: '#2a2a3a', arma: 'puno', ancho: 1.5, ojos: '#80ff60', aura: '#80ff60', tatuajes: '#80ff60' },
-  // ── Invocaciones ──
-  el_agua:   { f: 'e', piel: '#4a90e0', ropa: '#2a60b0', ropa2: '#c0e8ff', ojos: '#e0ffff', agua: true },
-  fenix:     { f: 'v', tam: 1.3, piel: '#ff8030', ropa: '#ffd040', ojos: '#ffff80', ave: true },
-  lobo_esp:  { f: 'b', piel: '#9ad0ff', ropa2: '#c0e8ff', alpha: 0.75, ojos: '#e0ffff' },
-  serpiente: { f: 'e', tam: 0.8, piel: '#5aa040', ropa: '#3a7020', ropa2: '#e0e060', ojos: '#ffff60', serp: true },
-  escarabajo:{ f: 'a', tam: 0.55, piel: '#3a4a2a', ropa: '#6a8a3a', ojos: '#c0ff60' },
-  treant:    { f: 'h', tam: 1.2, piel: '#6a4a2a', ropa: '#5a3a1a', ropa2: '#5a9a3a', cab: 'arbol', arma: 'puno', ancho: 1.2 },
-  vengadora: { f: 'h', tam: 1.6, piel: '#a0b0ff', ropa: '#5060a0', ropa2: '#e0e8ff', cab: 'casco', casco: '#7080c0', arma: 'guja', alpha: 0.75, aura: '#a0b0ff' },
-  panda:     { f: 'h', tam: 1.1, piel: '#f0f0f0', ropa: '#4060c0', ropa2: '#ffd040', cab: 'oso', pelo: '#2a2a2a', arma: 'baston', ancho: 1.3, aura: '#a0d0ff' },
-  oso:       { f: 'b', tam: 1.4, piel: '#6a4a2a', ropa2: '#4a3a1a' },
-  puercoespin:{ f: 'b', tam: 0.8, piel: '#8a7050', ropa2: '#e0d0b0', puas: true },
-  goblin_mec:{ f: 'h', tam: 0.6, piel: '#a0a0a8', ropa: '#6a6a70', ropa2: '#ffc040', cab: 'casco', casco: '#8a8a90', arma: 'llave', ojos: '#ff4040' },
-  engendro:  { f: 'e', tam: 0.75, piel: '#ff6020', ropa: '#4a2010', ropa2: '#ffd040', ojos: '#ffff80' },
+const LOOKS = {   // (0.23) sin las figuras de Warcraft III: solo una genérica por si falta el sprite de algo
+  generico: { f: 'h', piel: '#c8b8a0', ropa: '#4a5a6a', ropa2: '#a0a8b0', cab: 'casco', casco: '#8090a0', arma: 'espada' },
 };
 
 const ARTE = (() => {
@@ -371,7 +289,7 @@ const ARTE = (() => {
     const k = id + '|' + fr + '|' + (izq ? 1 : 0);
     let c = cache.get(k);
     if (c) return c;
-    const L = LOOKS[id] || LOOKS.soldado;
+    const L = LOOKS[id] || LOOKS.generico;
     const t = (L.tam || 1) * (L.ancho || 1);
     const w = Math.ceil(64 * Math.max(1, t)), h = Math.ceil(72 * (L.tam || 1) + 20);
     c = document.createElement('canvas'); c.width = w * SC; c.height = h * SC;
@@ -481,7 +399,7 @@ const ARTE = (() => {
     return c;
   }
 
-  // ── Sprites renderizados de los modelos de Warcraft III (sprites-datos.js + assets/sprites/<id>/aN.webp) ──
+  // ── Sprites originales (starcraft-datos.js, diablo-datos.js + assets/sprites/<id>/aN.webp) ──
   const META = typeof SPRITES_META !== 'undefined' ? SPRITES_META : {};
   const imgs = new Map(), resol = new Map();
   const ESC_SPR = 0.5;   // tamaño en el juego de 1 píxel del render
@@ -515,11 +433,49 @@ const ARTE = (() => {
     return lista;
   }
   function imagen(id, a) {
+    if (META[id] && META[id].at) { const at = META[id].at; if (Array.isArray(at)) { at.forEach(imagenAt); return imagenAt(at[0]); } return imagenAt(at); }
     const k = id + '/' + a.f;
     let im = imgs.get(k);
     if (!im) { im = new Image(); im.decoding = 'async'; im.src = 'assets/sprites/' + k; imgs.set(k, im); }
     return im.complete && im.naturalWidth ? im : null;
   }
+  // (0.24) atlas de Ragnarok: una imagen con todos los cuadros (META.q = [x, y, w, h, ox, oy]) y, por animación,
+  // la lista de cuadros de cada dirección (a.c[dir], las 8 de RO: 0 abajo, 1 abajo-izq, 2 izq… 6 der, 7 abajo-der)
+  function imagenAt(src) {
+    let im = imgs.get(src);
+    if (!im) { im = new Image(); im.decoding = 'async'; im.src = src; imgs.set(src, im); }
+    return im.complete && im.naturalWidth ? im : null;
+  }
+  function spriteAtlas(ctx, id, M, a, t, ang, px, py, esc, op, cruce) {
+    if (!imagenAt(Array.isArray(M.at) ? M.at[0] : M.at)) return false;
+    let dir = 0;
+    if (M.dirs === 8) { const deg = Math.atan2(Math.sin(ang), Math.cos(ang)) * 180 / Math.PI, r = ((Math.round((90 - deg) / 45) % 8) + 8) % 8; dir = (8 - r) % 8; }
+    const lista = a.c[dir] && a.c[dir].length ? a.c[dir] : a.c[0];
+    if (!lista || !lista.length) return false;
+    const fd = a.ms / 1000 / ((op && op.vel) || 1);
+    let k = Math.floor(t / fd);
+    k = (op && op.unaVez) ? Math.min(lista.length - 1, k) : ((k % lista.length) + lista.length) % lista.length;
+    const q = M.q[lista[k]]; if (!q || q[2] < 2) return true;
+    const im = Array.isArray(M.at) ? imagenAt(M.at[q[6] || 0]) : imagenAt(M.at); if (!im) return true;
+    let s = ESC_SPR * (esc || 1) * (M.esc || 1) * cruce;
+    if (M.luz && typeof VW !== 'undefined') { const lim = VW / (typeof ZOOM !== 'undefined' ? ZOOM : 1) * 0.8, mx = Math.max(q[2], q[3]) * s; if (mx > lim) s *= lim / mx; }   // como en RO: tope visual del efecto
+    const luz = M.luz && !(op && op.blanco);
+    if (luz) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; if (op && op.alfa != null) ctx.globalAlpha *= op.alfa; }
+    else if (op && (op.filtro || op.alfa != null)) { ctx.save(); if (op.filtro) ctx.filter = op.filtro; if (op.alfa != null) ctx.globalAlpha *= op.alfa; }
+    if (op && op.blanco) { ctx.save(); ctx.filter = 'brightness(2.2)'; }
+    ctx.drawImage(im, q[0], q[1], q[2], q[3], px - q[4] * s, py - q[5] * s, q[2] * s, q[3] * s);
+    if (op && op.blanco) ctx.restore();
+    if (luz || (op && (op.filtro || op.alfa != null))) ctx.restore();
+    return true;
+  }
+  // (0.24) cruce de franquicias: tamaño de un sprite según el mapa donde está (todos a una escala parecida)
+  function cruceDe(id, M, op) {
+    if (typeof MAPA === 'undefined' || !MAPA.activo || (op && op.sinCruce)) return 1;
+    if (MAPA.ro) return M.ro ? 1 : M.px || M.hd ? CRUCE.scEnRO : /^d2_|^m2_|^fx2_|^au_/.test(id) ? CRUCE.d2EnRO : 1;
+    if (M.ro) return M.luz ? 1 : MAPA.d2 ? CRUCE.roEnD2 : CRUCE.roEnSC;
+    return MAPA.d2 ? (/^d2_/.test(id) ? 1 : 0.9) : (MAPA.sc ? (M.px || M.hd ? 1 : 1.2) : (M.px || M.hd ? 0.9 : 1));
+  }
+  const CRUCE = { scEnRO: 1.35, d2EnRO: 1.3, roEnSC: 0.72, roEnD2: 0.75 };
   function tieneSprite(id) { return !!META[id]; }
   // Duración (s) de una animación a velocidad normal
   function duracion(id, tipo, alt) { const l = resolver(id, tipo, alt); return l.length ? META[id].anims[l[0]].dur / 1000 : 0; }
@@ -529,6 +485,7 @@ const ARTE = (() => {
     if (!l.length) return false;
     const nombre = l.length > 1 ? l[(op && op.variante || 0) % l.length] : l[0];
     const a = META[id].anims[nombre];
+    if (META[id].at) return spriteAtlas(ctx, id, META[id], a, t, ang, px, py, esc, op, cruceDe(id, META[id], op));
     const im = imagen(id, a);
     if (!im) {   // aún cargando: intenta con la de estar quieto
       if (tipo !== 'stand') return sprite(ctx, id, 'stand', t, ang, px, py, esc, op);
@@ -545,8 +502,7 @@ const ARTE = (() => {
     const dur = a.dur / 1000 / ((op && op.vel) || 1);
     let k = Math.floor(t / dur * a.n);
     k = (op && op.unaVez) ? Math.min(a.n - 1, k) : ((k % a.n) + a.n) % a.n;
-    // cruce de franquicias: los modelos de Warcraft se ven algo mayores en los mapas de StarCraft y al revés
-    const cruce = typeof MAPA !== 'undefined' && MAPA.activo && !(op && op.sinCruce) ? MAPA.d2 ? (/^d2_/.test(id) ? 1 : 0.9) : (MAPA.sc ? (M.px || M.hd ? 1 : 1.2) : (M.px || M.hd ? 0.9 : 1)) : 1;
+    const cruce = cruceDe(id, M, op);
     const s = ESC_SPR * (esc || 1) * (M.esc || 1) * cruce;
     const w = a.w * s, h = a.h * s;
     const pixel = M.px && ctx.imageSmoothingEnabled; if (pixel) ctx.imageSmoothingEnabled = false;   // pixel art de StarCraft: sin suavizar
@@ -575,6 +531,11 @@ const ARTE = (() => {
     const pinta = () => {
       const im = imagen(id, a); if (!im) return false;
       const x = canvas.getContext('2d'); x.clearRect(0, 0, canvas.width, canvas.height);
+      if (META[id].at) {   // atlas de RO: el primer cuadro mirando al frente
+        const q = META[id].q[a.c[0][0]], s = Math.min(canvas.width / q[2], canvas.height / q[3]) * 0.9 * (esc || 1);
+        x.drawImage(im, q[0], q[1], q[2], q[3], canvas.width / 2 - q[2] * s / 2, canvas.height - q[3] * s, q[2] * s, q[3] * s);
+        return true;
+      }
       const M = META[id], fila = (M.dirs || 5) === 1 || a.d1 || M.vuelta ? 0 : M.dirs === 9 ? 2 : 1;
       const s = Math.min(canvas.width / a.w, canvas.height / a.h) * 0.95 * (esc || 1);
       if (M.px) x.imageSmoothingEnabled = false;
@@ -582,8 +543,8 @@ const ARTE = (() => {
       x.imageSmoothingEnabled = true;
       return true;
     };
-    if (!pinta()) { retratoProc(canvas, id, esc); const im = imgs.get(id + '/' + a.f); if (im) im.addEventListener('load', pinta, { once: true }); }
+    if (!pinta()) { retratoProc(canvas, id, esc); const im = imgs.get(META[id].at || id + '/' + a.f); if (im) im.addEventListener('load', pinta, { once: true }); }
   }
 
-  return { dibujar, retrato: retratoSpr, deco, suelo, cuadro, oscur, sprite, tieneSprite, duracion, precargar, escalaBase, ESC_SPR, META };
+  return { dibujar, retrato: retratoSpr, deco, suelo, cuadro, oscur, sprite, tieneSprite, duracion, precargar, escalaBase, ESC_SPR, META, CRUCE };
 })();

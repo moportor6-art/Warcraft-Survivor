@@ -41,6 +41,7 @@ window.psBack = () => {
 window.juegoSilencio = si => { AUDIO.silencio(si); if (si && G && !G.fin && !G.modal) UI.botonPausa(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden && G && !G.fin && !G.modal) UI.botonPausa(); });
 
+migrarSinWarcraft();   // (0.23)
 UI.menu();
 UI.aplicarFps();
 try { NATIVO && NATIVO.updBooted(); } catch (e) { /* nada */ }   // el actualizador sabe que esta versión arrancó bien

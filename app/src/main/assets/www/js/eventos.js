@@ -1,65 +1,19 @@
 'use strict';
 // ═══════════════════════════════════════════════════════════════════════════
-//  EVENTOS DEL MAPA (0.8): lo que los mapas originales de Warcraft III traen colocado.
+//  EVENTOS DEL MAPA (0.8): lo que los mapas originales de StarCraft traen colocado (Warcraft III se retiró en la 0.23).
 //  · Campamentos de criaturas: duermen en su sitio hasta que te acercas o les pegas, y vuelven a casa si huyes.
 //  · Edificios enemigos: se pueden destruir; las torres disparan, los cuarteles y las guaridas sacan tropas.
-//  · Lugares neutrales: Mercado Goblin, Laboratorio Goblin, Campamento de mercenarios (tiendas con los
-//    objetos reales de Warcraft III, por oro), fuentes de vida y de maná, minas de oro, círculos de poder,
-//    tiendas de campaña, jaulas de prisioneros y reliquias.
-//  · Misiones secundarias con avisos («Mata 30 centauros»): recompensas y objetos especiales desbloqueados.
-//  Datos: js/eventos-datos.js (tools/eventos_mapa.py).
+//  · Lugares neutrales: campos de minerales, géiseres de vespeno y balizas; la Liga Kel-Moriana vende objetos.
+//  · Misiones secundarias con avisos («Mata 30 zerglings»): recompensas y objetos especiales desbloqueados.
+//  Datos: js/eventos-sc-datos.js (tools/starcraft/eventos_sc.py).
 // ═══════════════════════════════════════════════════════════════════════════
 
-// ─── Objetos de las tiendas (los de Warcraft III) ───
-// t: 'uso' = se usa al comprarlo · 'equipo' = se queda toda la partida · 'merc' = mercenario · 'goblin' = invento goblin
+// ─── Objetos de las tiendas ───
+// t: 'uso' = se usa al comprarlo · 'equipo' = se queda toda la partida · 'merc' = mercenario · 'goblin' = invento
 // req: misiones secundarias completadas (en total) para que aparezca a la venta
-const ITEMS = {
-  pocion_vida:   { n: 'Poción de Curación', btn: 'BTNPotionGreenSmall', t: 'uso', p: 30, d: 'Recupera el 45 % de la vida.' },
-  pocion_mana:   { n: 'Poción de Maná', btn: 'BTNPotionBlueSmall', t: 'uso', p: 35, d: 'Carga la mitad de la definitiva.' },
-  pocion_rest:   { n: 'Poción de Restauración', btn: 'BTNPotionOfRestoration', t: 'uso', p: 80, d: 'Vida al máximo y definitiva lista.' },
-  perg_veloc:    { n: 'Pergamino de Velocidad', btn: 'BTNScrollOfHaste', t: 'uso', p: 40, d: '+40 % de velocidad durante 20 s.', buff: { st: { vel: 0.4 }, dur: 20 } },
-  perg_prot:     { n: 'Pergamino de Protección', btn: 'BTNScrollOfProtection', t: 'uso', p: 40, d: '+6 de armadura durante 40 s.', buff: { st: { arm: 6 }, dur: 40 } },
-  perg_regen:    { n: 'Pergamino de Regeneración', btn: 'BTNScrollOfRegenerationGreen', t: 'uso', p: 35, d: '+6 de vida por segundo durante 30 s.', buff: { st: { regen: 6 }, dur: 30 } },
-  pocion_invul:  { n: 'Poción de Invulnerabilidad', btn: 'BTNLesserInvulneralbility', t: 'uso', p: 75, d: 'Invulnerable durante 7 s.' },
-  piedra_vida:   { n: 'Piedra de Salud', btn: 'BTNHealthStone', t: 'equipo', p: 90, d: '+1.5 de vida por segundo.', st: { regen: 1.5 } },
-  garras:        { n: 'Garras de Ataque +9', btn: 'BTNClawsOfAttack', t: 'equipo', p: 120, d: '+12 % de daño.', st: { dano: 0.12 } },
-  anillo_prot:   { n: 'Anillo de Protección +3', btn: 'BTNRingGreen', t: 'equipo', p: 100, d: '+3 de armadura.', st: { arm: 3 } },
-  botas:         { n: 'Botas de Velocidad', btn: 'BTNBootsOfSpeed', t: 'equipo', p: 100, d: '+10 % de velocidad.', st: { vel: 0.1 } },
-  periapto:      { n: 'Periapto de Salud', btn: 'BTNPeriapt', t: 'equipo', p: 110, d: '+80 de vida máxima.', st: { vida: 80 } },
-  sobi:          { n: 'Máscara de Sobi', btn: 'BTNSobiMask', t: 'equipo', p: 120, d: '-8 % de recarga de habilidades.', st: { cd: 0.08 } },
-  talisman:      { n: 'Talismán de Evasión', btn: 'BTNTalisman', t: 'equipo', p: 130, d: '+6 % de evasión.', st: { eva: 0.06 } },
-  guanteletes:   { n: 'Guanteletes de Fuerza de Ogro +3', btn: 'BTNGauntletsOfOgrePower', t: 'equipo', p: 140, d: '+60 de vida y +6 % de daño.', st: { vida: 60, dano: 0.06 } },
-  gema:          { n: 'Gema de Visión Verdadera', btn: 'BTNGem', t: 'equipo', p: 80, d: '+50 % de radio para recoger.', st: { iman: 0.5 } },
-  mascara_muerte:{ n: 'Máscara de la Muerte', btn: 'BTNMaskOfDeath', t: 'equipo', p: 200, d: 'Robas el 5 % del daño como vida.', st: { robo: 0.05 } },
-  orbe_fuego:    { n: 'Orbe de Fuego', btn: 'BTNOrbOfFire', t: 'equipo', p: 180, d: 'Tus proyectiles queman.', st: { quemaP: 0.25 } },
-  orbe_escarcha: { n: 'Orbe de Escarcha', btn: 'BTNOrbOfFrost', t: 'equipo', p: 180, d: 'Tus proyectiles ralentizan.', st: { lentoP: 0.3 } },
-  orbe_rayo:     { n: 'Orbe del Relámpago', btn: 'BTNOrbOfLightning', t: 'equipo', p: 180, d: '+6 % de aturdir al golpear cuerpo a cuerpo.', st: { atur: 0.06 } },
-  tomo:          { n: 'Tomo de Experiencia', btn: 'BTNTome', t: 'uso', p: 60, d: 'Ganas media barra de experiencia.' },
-  // especiales: se desbloquean con misiones secundarias
-  yelmo_valor:   { n: 'Yelmo de Valor', btn: 'BTNHelmOfValor', t: 'equipo', p: 220, req: 1, d: '+60 de vida y +2 de armadura.', st: { vida: 60, arm: 2 } },
-  corona_reyes:  { n: 'Corona de los Reyes +5', btn: 'BTNHelmutPurple', t: 'equipo', p: 300, req: 2, d: '+80 de vida, +10 % de daño, velocidad y recarga.', st: { vida: 80, dano: 0.1, vel: 0.06, cd: 0.06 } },
-  capa_llamas:   { n: 'Capa de Llamas', btn: 'BTNCloakOfFlames', t: 'equipo', p: 320, req: 3, d: 'Quemas a los enemigos que te rodean.', llamas: 1 },
-  piedra_lunar:  { n: 'Piedra Lunar', btn: 'BTNMoonStone', t: 'equipo', p: 260, req: 4, d: '+15 % de área y -6 % de recarga.', st: { area: 0.15, cd: 0.06 } },
-  ankh:          { n: 'Ankh de Reencarnación', btn: 'BTNAnkh', t: 'equipo', p: 400, req: 5, d: 'Revives una vez con el 60 % de vida.', st: { revivir: 1 } },
-  searinox:      { n: 'Corazón de Searinox', btn: 'BTNHeartOfSearinox', t: 'equipo', p: 480, req: 7, d: '+25 % de daño y tus proyectiles queman.', st: { dano: 0.25, quemaP: 0.2 } },
-  // inventos goblin
-  zapador:       { n: 'Zapador Goblin', btn: 'BTNGoblinSapper', t: 'goblin', p: 60, d: 'Corre al enemigo más cercano y explota (gran daño en área).' },
-  minas:         { n: 'Minas Terrestres Goblin', btn: 'BTNGoblinLandMine', t: 'goblin', p: 50, d: 'Siembra 4 minas que explotan al pisarlas.' },
-  // mercenarios (2 minutos)
-  merc_ogro:     { n: 'Guerrero Ogro', btn: 'BTNOgre', t: 'merc', p: 90, d: 'Te acompaña 2 minutos. Duro y fuerte.' },
-  merc_troll:    { n: 'Troll del Bosque', btn: 'BTNForestTroll', t: 'merc', p: 80, d: 'Te acompaña 2 minutos. Lanza hachas.' },
-  merc_troll_h:  { n: 'Troll de Hielo', btn: 'BTNIceTroll', t: 'merc', p: 85, d: 'Te acompaña 2 minutos. Lanza hielo que ralentiza.' },
-  merc_furbolg:  { n: 'Furbolg', btn: 'BTNFurbolg', t: 'merc', p: 85, d: 'Te acompaña 2 minutos. Aguanta mucho.' },
-};
-// qué vende cada sitio
-const TIENDAS = {
-  mercado:     { n: 'Mercado Goblin', btn: 'BTNMarketPlace', vende: ['pocion_vida', 'pocion_mana', 'perg_veloc', 'perg_prot', 'perg_regen', 'pocion_invul', 'tomo', 'garras', 'anillo_prot', 'botas', 'periapto', 'sobi', 'talisman', 'guanteletes', 'gema', 'piedra_vida', 'yelmo_valor', 'corona_reyes', 'capa_llamas', 'piedra_lunar', 'ankh', 'searinox'] },
-  ambulante:   { n: 'Mercader goblin ambulante', btn: 'BTNChestOfGold', vende: ['pocion_vida', 'pocion_mana', 'perg_veloc', 'perg_prot', 'garras', 'anillo_prot', 'botas', 'periapto', 'sobi', 'zapador', 'yelmo_valor', 'corona_reyes', 'capa_llamas', 'piedra_lunar', 'ankh', 'searinox'] },
-  laboratorio: { n: 'Laboratorio Goblin', btn: 'BTNHeroTinker', vende: ['zapador', 'minas', 'pocion_vida', 'perg_veloc', 'orbe_rayo', 'orbe_fuego'] },
-  boveda:      { n: 'Cámara Arcana', btn: 'BTNArcaneVault', vende: ['pocion_mana', 'pocion_rest', 'tomo', 'orbe_fuego', 'orbe_escarcha', 'orbe_rayo', 'mascara_muerte', 'sobi', 'piedra_lunar', 'ankh'] },
-  mercenarios: { n: 'Campamento de mercenarios', btn: 'BTNMercenaryCamp', vende: ['merc_ogro', 'merc_troll', 'merc_troll_h', 'merc_furbolg', 'pocion_vida'] },
-  taberna:     { n: 'Taberna', btn: 'BTNTavern', vende: ['merc_ogro', 'merc_troll', 'pocion_vida', 'pocion_mana'] },
-};
+// efecto: id del efecto que comparte con otro objeto (pocion_vida, pocion_mana, pocion_invul, zapador, minas)
+const ITEMS = {};   // (0.23) los objetos de Warcraft III se fueron con su franquicia
+const TIENDAS = {};   // (0.23) sin las tiendas de Warcraft III: solo la Liga Kel-Moriana (abajo) y los mercaderes de Santuario
 // ─── StarCraft: la tienda es la Liga Kel-Moriana (mismos efectos, objetos y mercenarios del sector Koprulu) ───
 const _icoSC = k => (typeof ICONOS !== 'undefined' && ICONOS.hab && ICONOS.hab[k]) || 'sc/mineral';
 Object.assign(ITEMS, {
@@ -89,13 +43,9 @@ Object.assign(ITEMS, {
   merc_fanatico: { n: 'Fanático Mercenario', btn: _icoSC('cuchillas_psi'), t: 'merc', p: 90, d: 'Te acompaña 2 minutos. Duro y rápido.' },
 });
 TIENDAS.sc_liga = { n: 'Liga Kel-Moriana', btn: 'sc/mineral', vende: ['sc_botiquin', 'sc_celula', 'sc_estim', 'sc_matriz', 'sc_placas', 'sc_u238', 'sc_propulsores', 'sc_quitina', 'sc_khaydarin', 'sc_regen', 'sc_napalm', 'sc_ensnare', 'sc_nuke', 'sc_minas', 'merc_marines', 'merc_fanatico', 'sc_escudos', 'sc_psi', 'sc_irradiar', 'sc_uraj', 'sc_khalis', 'sc_xelnaga'] };
-const LUGAR_ICO = { sc_liga: '💠', mercado: '🛒', ambulante: '🛒', laboratorio: '⚙', boveda: '🔮', mercenarios: '⚔', taberna: '🍺', fuente_vida: '⛲', fuente_mana: '💧', fuente_poder: '💧', mina: '⛏', circulo: '✦', tienda_campana: '⛺', prisioneros: '⛓', jaula: '⛓', reliquia: '★', obelisco: '◈' };
+const LUGAR_ICO = { sc_liga: '💠', fuente_vida: '⛲', fuente_mana: '💧', fuente_poder: '💧', mina: '⛏', circulo: '✦', tienda_campana: '⛺', prisioneros: '⛓', jaula: '⛓', reliquia: '★', obelisco: '◈' };
 if (typeof ICONOS !== 'undefined') { ICONOS.item = ICONOS.item || {}; for (const [k, v] of Object.entries(ITEMS)) ICONOS.item[k] = v.btn; for (const [k, v] of Object.entries(TIENDAS)) ICONOS.item['t_' + k] = v.btn; }
 if (typeof INVOC !== 'undefined') Object.assign(INVOC, {
-  merc_ogro:    { n: 'Guerrero Ogro', vida: 360, dano: 28, vel: 160, cd: 1.1, r: 14, look: 'ogro' },
-  merc_troll:   { n: 'Troll del Bosque', vida: 150, dano: 17, vel: 170, cd: 1, r: 10, distancia: 260, proyC: '#d8c088', look: 'troll_bosque' },
-  merc_troll_h: { n: 'Troll de Hielo', vida: 160, dano: 15, vel: 170, cd: 1, r: 10, distancia: 260, proyC: '#a8e0ff', look: 'troll_hielo' },
-  merc_furbolg: { n: 'Furbolg', vida: 330, dano: 22, vel: 165, cd: 1, r: 13, look: 'furbolg' },
   merc_marines: { n: 'Soldado', vida: 140, dano: 12, vel: 160, cd: 0.6, r: 9, distancia: 240, proyC: '#ffe080', look: 'sc_marine' },
   merc_fanatico:{ n: 'Fanático', vida: 300, dano: 24, vel: 175, cd: 0.9, r: 11, look: 'sc_fanatico' },
 });
@@ -107,14 +57,13 @@ const EVENTOS = (() => {
   // tropas que sacan los edificios enemigos, por raza (prefijo del id de Warcraft III)
   const TROPA_SC = { t: [['t_marine', 't_marine'], ['t_murcielago', 't_murcielago'], ['t_goliat', 't_goliat']], z: [['z_zergling', 'z_zergling'], ['z_hidra', 'z_hidra']], p: [['p_fanatico', 'p_fanatico'], ['p_dragon', 'p_dragon']] };
   const razaSC = id => { const n = +id; return n < 131 ? 't' : n < 154 ? 'z' : 'p'; };
-  const TROPA = { h: [['bandido', 'soldado'], ['gnoll_arq', 'fusilero']], u: [['necro_en', 'necrofago'], ['esqueleto', 'esqueleto']], e: [['gnoll_arq', 'arquera'], ['cazador_vil', 'cazadora']], n: [['murgul', 'murgul'], ['naga_mirmidon', 'naga_mirmidon']] };
   const GRANDE = /^(hcas|hkee|htow|unp2|unpl|etoe|eate|nnad|106|130|131|132|133|154)$/;   // ayuntamientos, colmenas, nexos…
 
   function iniciar() {
     E = null; if (G) G.ev = null;
     const D = typeof EVENTOS_MAPA !== 'undefined' && EVENTOS_MAPA[G.mapa.id];
-    if (!D || !MAPA.activo || G.modo === 'sheeptag') {   // (0.18) sin datos del mapa (Santuario): estado mínimo para comprar en otras tiendas
-      if (G.modo !== 'sheeptag') E = G.ev = { camps: [], edif: [], lug: [], mis: [], comprados: {}, llamas: 0, sigRev: 0, cerca: null, oroMinas: 0, avisoT: 0 };
+    if (!D || !MAPA.activo) {   // (0.18) sin datos del mapa (Santuario): estado mínimo para comprar en otras tiendas
+      E = G.ev = { camps: [], edif: [], lug: [], mis: [], comprados: {}, llamas: 0, sigRev: 0, cerca: null, oroMinas: 0, avisoT: 0 };
       return;
     }
     PERFIL.misSec = PERFIL.misSec || {};
@@ -135,10 +84,10 @@ const EVENTOS = (() => {
       const [tipo, n, x, y] = l;
       E.lug.push({ tipo, n: TIENDAS[tipo] ? TIENDAS[tipo].n : n, x: x * K, y: y * K, usado: 0, cd: 0, oro: 0 });
     }
-    // sin tienda en el mapa: un mercader goblin ambulante cerca del inicio
+    // sin tienda en el mapa: un puesto de la Liga Kel-Moriana cerca del inicio
     if (!E.lug.some(l => TIENDAS[l.tipo])) {
       const q = MAPA.puntoAparicion(G.p.x, G.p.y, 230) || [G.p.x + 120, G.p.y];
-      const sc = G.mapa.fq === 'starcraft', tipo = sc ? 'sc_liga' : 'ambulante', npc = sc ? 't_vce' : 'tinker';
+      const tipo = 'sc_liga', npc = 't_vce';
       E.lug.push({ tipo, n: TIENDAS[tipo].n, x: q[0], y: q[1], usado: 0, cd: 0, oro: 0, npc });
       ARTE.precargar([npc]);
     }
@@ -286,7 +235,7 @@ const EVENTOS = (() => {
       if (b.sig <= 0 && d2 < 380 * 380) {
         b.sig = 1.5;
         const l = Math.sqrt(d2) || 1, s = 330, oy = (b.obj ? b.obj.h * 0.45 : 40);
-        G.pe.push({ x: b.x, y: b.y - oy, vx: (p.x - b.x) / l * s, vy: (p.y - 12 - b.y + oy) / l * s, dano: e.danoTorre, r: 6, c: b.id[0] === 'u' ? '#80ff80' : b.id[0] === 'e' ? '#c0a0ff' : '#ffe080', vida: 2.2, fx: b.id[0] === 'h' || b.id === 'ndgt' ? 'm_flecha' : b.id[0] === 'u' ? 'm_oscuro' : 'm_lunar' });
+        G.pe.push({ x: b.x, y: b.y - oy, vx: (p.x - b.x) / l * s, vy: (p.y - 12 - b.y + oy) / l * s, dano: e.danoTorre, r: 6, c: { t: '#ffe080', z: '#c0ff80', p: '#80d0ff' }[razaSC(b.id)], vida: 2.2, fx: { t: 'scm_misil', z: 'scm_espora', p: 'scm_fotones' }[razaSC(b.id)] });
       }
       return;
     }
@@ -297,7 +246,7 @@ const EVENTOS = (() => {
       if (b.clase === 2) {
         const u = E.camps.flatMap(c => c.u).find(u => u.grupo === b.grupo && u.en !== 'heroe' && !u.jefe);
         if (u) { tipo = u.en; look = u.look; grupo = u.grupo; }
-      } else { const t = /^\d+$/.test(b.id) ? TROPA_SC[razaSC(b.id)] : TROPA[b.id[0]]; if (t) [tipo, look] = elegir(t); if (tipo && EN[tipo]) look = EN[tipo].look; }
+      } else { const t = /^\d+$/.test(b.id) ? TROPA_SC[razaSC(b.id)] : null; if (t) [tipo, look] = elegir(t); if (tipo && EN[tipo]) look = EN[tipo].look; }
       if (tipo && EN[tipo] && G.en.filter(x => x.de === b && x.vida > 0).length < 3) {
         const a = Math.random() * 6.283, R = (b.obj ? b.obj.w * 0.35 : 30) + 20;
         const q = MAPA.puntoAparicion(b.x + Math.cos(a) * R, b.y + Math.sin(a) * R * 0.6, 10);
@@ -351,9 +300,7 @@ const EVENTOS = (() => {
       case 'prisioneros': case 'jaula':
         if (d2 < 110 * 110 && !l.usado) {
           l.usado = 1;
-          const raza = PJ[p.pj] && PJ[p.pj].raza;
-          const tipo = raza === 'orco' ? 'grunt_aliado' : raza === 'nomuerto' ? 'muerto' : raza === 'elfo' ? 'vengadora' : 'caballero';
-          for (let i = 0; i < 2; i++) crearAliado(INVOC[tipo] ? tipo : 'caballero', l.x, l.y, 90, 'prisionero');
+          for (let i = 0; i < 2; i++) crearAliado(PJ[p.pj] && PJ[p.pj].raza === 'protoss' ? 'merc_fanatico' : 'merc_marines', l.x, l.y, 90, 'prisionero');
           UI.anunciar('¡Prisioneros liberados!', 'Luchan a tu lado 90 s'); AUDIO.sfx('secreto');
           progreso('prisioneros', 1);
         }
@@ -410,7 +357,7 @@ const EVENTOS = (() => {
     for (const l of E.lug) usarLugar(l, (l.x - p.x) ** 2 + (l.y - p.y) ** 2, dt);
     // Capa de Llamas
     if (E.llamas) { E.llT = (E.llT || 0) - dt; if (E.llT <= 0) { E.llT = 0.5; cerca(p.x, p.y, 95 * p.mArea, e => golpear(e, (8 + p.nivel * 0.8) * E.llamas * p.mDano * 0.5, { crit: false })); } }
-    // minas goblin y zapadores
+    // minas araña y balizas (las que corren hacia el enemigo)
     if (E.minas) for (const m of E.minas) {
       if (m.t > 0) { m.t -= dt; continue; }
       if (masCercano(m.x, m.y, 34)) { m.fin = true; explotar(m.x, m.y, 110, m.dano); }
@@ -445,7 +392,7 @@ const EVENTOS = (() => {
     const pr = precio(id);
     if (G.oroPartida < pr) return false;
     // (0.20) las pociones de Warcraft / StarCraft van a sus casillas (si caben)
-    const aCasilla = /^pocion_(vida|mana|rest)$/.test(ef) && !p.d2 && G.modo !== 'sheeptag' && (ef !== 'pocion_mana' || p.rec);
+    const aCasilla = /^pocion_(vida|mana|rest)$/.test(ef) && !p.d2 && (ef !== 'pocion_mana' || p.rec);
     if (aCasilla && !RECURSOS.comprarPocion(ef)) { UI.anunciar('Casillas llenas', 'Bebe alguna poción antes'); return false; }
     G.oroPartida -= pr;
     E.comprados[id] = (E.comprados[id] || 0) + 1;
@@ -491,15 +438,15 @@ const EVENTOS = (() => {
       x.font = '16px sans-serif'; x.textAlign = 'center'; x.globalAlpha = 0.9; x.fillText(ico, l.x, by); x.globalAlpha = 1;
     }
     for (const b of E.edif) if (b.e && b.e.vida < b.e.vidaMax) { const h = b.obj ? b.obj.h * 0.75 : 50; barra(x, b.x, b.y - h, 44, b.e.vida / b.e.vidaMax, b.clase === 1 ? '#ff7050' : '#e05050'); }
-    for (const z of E.zapadores || []) ARTE.sprite(x, 'goblin_mec', 'walk', G.t, z.ang || 0, z.x, z.y, 0.7, {}) || (x.fillStyle = '#60c040', x.fillRect(z.x - 4, z.y - 10, 8, 10));
+    for (const z of E.zapadores || []) ARTE.sprite(x, 'mina_arana', 'walk', G.t, z.ang || 0, z.x, z.y, 1, {}) || (x.fillStyle = '#60c040', x.fillRect(z.x - 4, z.y - 10, 8, 10));
     for (const c of E.camps) if (c.activo && !c.despierto && !c.limpio && (c.x - p.x) ** 2 + (c.y - p.y) ** 2 < 450 * 450) {   // zzz sobre los campamentos dormidos
-      x.font = 'bold 11px FrizQT, sans-serif'; x.textAlign = 'center'; x.fillStyle = 'rgba(220,230,255,.7)'; x.fillText('z z', c.x, c.y - 46 + Math.sin(G.t * 2) * 3);
+      x.font = 'bold 11px Georgia, serif'; x.textAlign = 'center'; x.fillStyle = 'rgba(220,230,255,.7)'; x.fillText('z z', c.x, c.y - 46 + Math.sin(G.t * 2) * 3);
     }
   }
   // HUD: misiones secundarias arriba a la izquierda
   function dibujarHud(x, sl) {
     if (!E || !E.mis.length) return;
-    x.textAlign = 'left'; x.font = 'bold 11px FrizQT, sans-serif'; x.lineWidth = 3; x.strokeStyle = '#000';
+    x.textAlign = 'left'; x.font = 'bold 11px Georgia, serif'; x.lineWidth = 3; x.strokeStyle = '#000';
     let y = 58;
     for (const m of E.mis) {
       const t = (m.hecho ? '✔ ' : '• ') + m.texto + (m.hecho ? '' : m.n > 1 ? `  ${Math.floor(m.v)}/${m.n}` : '');

@@ -32,6 +32,9 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.63.0
           node tests/smoke.cjs app/src/main/assets/www capturas
+      # (0.24) Ragnarok Survivor va dentro (www/ro): su propia prueba completa sobre esa copia
+      - name: Probar Ragnarok Survivor (www/ro)
+        run: node tests/smoke-ro.cjs app/src/main/assets/www/ro capturas/ro
       - uses: actions/upload-artifact@v4
         if: always()
         with:

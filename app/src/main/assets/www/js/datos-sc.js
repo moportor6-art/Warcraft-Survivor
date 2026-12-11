@@ -7,7 +7,6 @@
 
 // ─── Franquicias ───
 const FRANQ = {
-  warcraft:  { n: 'Warcraft',  sub: 'Azeroth', moneda: 'oro', icoMoneda: '🪙', nMoneda: 'oro', c: '#e0b040', altar: 'Altar de los Ancestros' },
   starcraft: { n: 'StarCraft', sub: 'Sector Koprulu', moneda: 'min', icoMoneda: '💎', nMoneda: 'minerales', c: '#4ac0ff', altar: 'Bahía de Ingeniería' },
   diablo:    { n: 'Diablo',    sub: 'Santuario', moneda: 'oroD', icoMoneda: '🟡', nMoneda: 'oro de Tristán', c: '#d04030', altar: 'Herrería de Griswold', proximamente: true },
 };
@@ -350,7 +349,6 @@ const MAPAS_SC = [
     oleadas: [[0, ['t_marine', 'p_fanatico']], [2, ['t_goliat', 'p_dragon', 't_medico']], [4, ['p_arconte', 't_tanque', 'p_fanatico']], [7, ['t_valkiria', 'p_corsario', 't_goliat', 'p_reaver']], [10, ['t_crucero', 'p_arbitro', 'p_arconte']], [13, ['t_crucero', 'p_reaver', 't_tanque', 'p_arconte', 'p_tetrico']]],
     jefes: [[5, 'samir_duran'], [10, 'hyperion_j'], [15, 'dugalle_jefe']] },
 ];
-for (const m of MAPAS) if (!m.fq) m.fq = 'warcraft';
 MAPAS.push(...MAPAS_SC);
 // orden dentro de cada franquicia (para la dificultad y para abrir el siguiente mapa)
 { const n = {}; for (const m of MAPAS) m.orden = n[m.fq] = (n[m.fq] ?? -1) + 1; }
@@ -391,7 +389,7 @@ function skinDe(pjId) { const s = (PERFIL.skinAct || {})[pjId]; return s && SKIN
 function hayLookSkin(look, s) { return typeof SPRITES_META !== 'undefined' && !!SPRITES_META[look + SKINS[s].sufijo]; }
 // El look con la skin activa del personaje (si esa forma tiene versión con skin)
 function lookSkin(look, pjId) { const s = pjId && skinDe(pjId); return s && hayLookSkin(look, s) ? look + SKINS[s].sufijo : look; }
-function fqDe(pjId) { const p = PJ[pjId]; return (p && RAZAS[p.raza] && RAZAS[p.raza].fq) || 'warcraft'; }
+function fqDe(pjId) { const p = PJ[pjId]; return (p && RAZAS[p.raza] && RAZAS[p.raza].fq) || 'starcraft'; }
 
 // Siguiente / anterior mapa de la misma franquicia (índices de MAPAS; -1 si no hay)
 function mapaSiguiente(i) { const fq = MAPAS[i].fq; for (let j = i + 1; j < MAPAS.length; j++) if (MAPAS[j].fq === fq) return j; return -1; }

@@ -1,0 +1,407 @@
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #10131d; font-family: system-ui, sans-serif; color: #fff; touch-action: none; }
+#lienzo { position: fixed; inset: 0; width: 100%; height: 100%; }
+#juego { position: fixed; inset: 0; }
+
+/* Joystick */
+#joy { position: fixed; display: none; width: 104px; height: 104px; border-radius: 50%; background: rgba(255,255,255,0.12); border: 2px solid rgba(255,255,255,0.35); pointer-events: none; z-index: 5; }
+#joy-pomo { position: absolute; left: 30px; top: 30px; width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,0.55); }
+
+/* HUD (estilo ventanas de RO: azul claro con borde) */
+#hud { display: none; position: fixed; inset: 0; pointer-events: none; z-index: 4; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+#h-exp-barra { position: absolute; left: 0; right: 0; top: 0; height: 6px; background: rgba(0,0,0,0.5); }
+#h-exp { height: 100%; width: 0; background: linear-gradient(#9fe3ff, #3fa6e0); }
+#h-izq { position: absolute; left: calc(8px + env(safe-area-inset-left)); top: 10px; width: 230px; }
+.barra { position: relative; height: 12px; background: #2a2f45; border-radius: 3px; overflow: hidden; margin-top: 3px; }
+#h-tiempo { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); font-size: 22px; font-weight: 800; text-shadow: 0 2px 3px #000; }
+#h-der { position: absolute; right: calc(10px + env(safe-area-inset-right)); top: 12px; display: flex; gap: 10px; align-items: center; font-weight: 700; text-shadow: 0 1px 2px #000; }
+#h-pausa { pointer-events: auto; width: 44px; height: 44px; min-width: 0; padding: 0; margin: 0; font-size: 16px; }
+#h-jefe { display: none; position: absolute; left: 50%; top: 44px; transform: translateX(-50%); width: min(420px, 60vw); text-align: center; font-weight: 800; color: #ffd0d0; text-shadow: 0 1px 2px #000; }
+#h-aviso { position: absolute; left: 0; right: 0; top: 30%; text-align: center; font-size: 24px; font-weight: 900; color: #ffe14a; text-shadow: 0 2px 4px #000; }
+
+/* Ventanas */
+.ventana { display: none; position: fixed; inset: 0; z-index: 10; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; background: rgba(10,14,28,0.78); text-align: center; overflow-y: auto; }
+#menu { background: radial-gradient(circle at 50% 35%, #2b4a7a, #0c1222); }
+h1 { margin: 0 0 10px; font-size: 42px; letter-spacing: 1px; color: #ffe9a8; text-shadow: 0 3px 0 #7a4a12, 0 6px 12px #000; }
+h1 span { color: #fff; }
+h2 { margin: 0; font-size: 26px; color: #ffe9a8; }
+p { margin: 0; opacity: 0.9; }
+/* Botones con la pieza original de RO (btn_out / btn_press) */
+button { font: inherit; font-size: 14px; font-weight: 700; color: #1b2a55; background: none; border-style: solid; border-width: 0 6px;
+  border-image: url(../assets/ui/boton.png) 0 6 fill / 0 6px stretch; padding: 0 20px; min-width: 220px; min-height: 40px; cursor: pointer; image-rendering: pixelated; }
+button:active { border-image-source: url(../assets/ui/boton_on.png); }
+.tarjetas { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; max-width: 900px; }
+/* Tarjetas de mejora: ventana de RO con ícono o ilustración de carta */
+.tarjeta { display: flex; flex-direction: column; width: 200px; min-width: 0; padding: 0; text-align: left; border: 1px solid #8ea2cf; border-radius: 3px; background: #fff; overflow: hidden; }
+.tarjeta:active { border-image: none; filter: brightness(0.92); }
+.tarjeta .ro-titulo { font-size: 13px; }
+.tarjeta .t-cuerpo { display: flex; gap: 8px; padding: 6px 8px 8px; align-items: flex-start; }
+.tarjeta .t-cuerpo > div { display: flex; flex-direction: column; gap: 3px; }
+.tarjeta img.icono { width: 36px; height: 36px; image-rendering: pixelated; flex: none; background: #eef2fa; border: 1px solid #c3cde3; }
+.tarjeta img.ilus { width: 72px; height: 104px; object-fit: cover; flex: none; border: 1px solid #8ea2cf; }
+.tarjeta canvas { width: 60px; height: 90px; flex: none; background: #eef2fa; border: 1px solid #c3cde3; }
+.tarjeta small { color: #3f62a8; font-weight: 700; }
+.tarjeta span { font-weight: 500; font-size: 12px; color: #222; }
+#pausa-lista { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; max-width: 700px; font-size: 14px; }
+#op-upd { display: flex; flex-direction: column; gap: 10px; }
+label { display: flex; gap: 10px; align-items: center; font-weight: 600; }
+
+/* ---- Interfaz estilo RO (piezas originales de basic_interface) ---- */
+.ro-ventana { background: #fff; border: 1px solid #8ea2cf; border-radius: 3px; box-shadow: 0 2px 8px rgba(0,0,0,0.45); color: #222; text-align: left; }
+.ro-titulo { border-style: solid; border-width: 0 12px; border-image: url(../assets/ui/titulo.png) 0 12 fill / 0 12px stretch; height: 20px; line-height: 20px;
+  font-size: 12px; font-weight: 700; color: #1b2a55; padding: 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; image-rendering: pixelated; }
+.ro-cuerpo { padding: 6px 8px; font-size: 12px; }
+.ro-cuerpo.col { display: flex; flex-direction: column; gap: 8px; align-items: center; padding: 12px 16px; }
+.ro-fila { display: flex; align-items: center; gap: 6px; height: 16px; }
+.ro-fila b { width: 26px; font-size: 11px; color: #1b2a55; }
+.ro-fila span { width: 74px; text-align: right; font-size: 11px; color: #333; }
+.ro-gauge { flex: 1; height: 9px; border-style: solid; border-width: 0 4px 0 2px; border-image: url(../assets/ui/barra_fondo.png) 0 4 0 2 fill / 0 4px 0 2px stretch; image-rendering: pixelated; overflow: hidden; }
+.ro-lleno { height: 8px; width: 100%; border-style: solid; border-width: 0 4px; border-image: url(../assets/ui/barra_azul.png) 0 4 fill / 0 4px stretch; box-sizing: border-box; min-width: 8px; image-rendering: pixelated; }
+.ro-lleno.roja { border-image-source: url(../assets/ui/barra_roja.png); }
+.ro-lleno.exp { filter: hue-rotate(-60deg) saturate(1.2); }
+#h-jefe .ro-gauge { height: 9px; margin-top: 2px; }
+/* Barra de atajos (shortcut_bg) con los íconos de tus habilidades y su recarga */
+#h-atajos { position: absolute; left: 50%; bottom: calc(8px + env(safe-area-inset-bottom)); width: 420px; height: 44px; transform: translateX(-50%);
+  background: url(../assets/ui/shortcut_bg.png) 0 0 / 420px 44px no-repeat; image-rendering: pixelated; }
+#h-atajos .slot { position: absolute; top: 4px; width: 36px; height: 36px; }
+#h-atajos .slot img { width: 36px; height: 36px; image-rendering: pixelated; }
+#h-atajos .slot i { position: absolute; inset: 0; background: conic-gradient(rgba(0,0,0,0.55) var(--cd, 0%), transparent 0); }
+#h-atajos .slot em { position: absolute; right: 1px; bottom: 0; font-style: normal; font-size: 10px; font-weight: 800; color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000; }
+#h-atajos .slot.pasiva { opacity: 0.7; }
+/* Ventana de estado (statwin_bg) en la pausa */
+#estado { position: relative; width: 420px; height: 155px; background: url(../assets/ui/statwin_bg.png) 0 0 / 420px 155px no-repeat; image-rendering: pixelated; }
+#estado span { position: absolute; font-size: 12px; font-weight: 700; color: #1b2a55; }
+#pausa-lista li { display: flex; align-items: center; gap: 4px; color: #222; }
+#pausa-lista img { width: 24px; height: 24px; image-rendering: pixelated; }
+.fila-botones { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.fila-botones button { min-width: 150px; }
+.menu-caja { width: 280px; }
+.ventana p { color: #333; }
+#menu p#record { color: #333; font-size: 12px; }
+#subir h2 { text-shadow: 0 2px 3px #000; }
+#clase > p { color: #e8eefc; text-shadow: 0 1px 2px #000; }
+
+/* Crear personaje */
+.crear-caja { width: min(560px, 96vw); }
+.crear-cuerpo { display: flex; gap: 14px; padding: 10px 14px; align-items: center; }
+.crear-vista { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+#c-vista { width: 150px; height: 190px; background: radial-gradient(#f4f7ff, #cfd9ee); border: 1px solid #8ea2cf; image-rendering: pixelated; }
+.crear-campos { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.crear-campos label { color: #1b2a55; font-size: 13px; }
+.crear-campos input { flex: 1; font: inherit; font-size: 14px; padding: 4px 6px; border: 1px solid #8ea2cf; border-radius: 2px; user-select: text; -webkit-user-select: text; }
+.selector { display: flex; align-items: center; gap: 6px; color: #1b2a55; font-size: 13px; }
+.selector b { width: 104px; }
+.selector span { min-width: 74px; text-align: center; font-weight: 700; }
+button.flecha { min-width: 40px; min-height: 34px; padding: 0 8px; font-size: 14px; }
+button.flecha.activo { border-image-source: url(../assets/ui/boton_on.png); }
+.crear-campos .fila-botones button { min-width: 120px; }
+
+/* Elegir mundo */
+.tarjetas.mundos .tarjeta { width: 250px; }
+.tarjeta img.mini { width: 84px; height: 84px; flex: none; border: 1px solid #8ea2cf; image-rendering: auto; }
+.tarjeta .estrellas { color: #d89a1a; letter-spacing: 1px; font-size: 13px; }
+.tarjeta .rec { color: #2a7a3a; font-weight: 700; }
+#mundos { justify-content: flex-start; padding-top: 18px; }
+
+/* Servicios Kafra */
+.kafra-caja { width: min(860px, 98vw); max-height: 96vh; display: flex; flex-direction: column; }
+.kafra-cuerpo { display: flex; gap: 10px; padding: 8px 10px; min-height: 0; flex: 1; }
+.kafra-izq { position: relative; width: 170px; flex: none; display: flex; align-items: flex-end; }
+.kafra-izq img { width: 170px; max-height: 330px; object-fit: contain; object-position: bottom; }
+.kafra-izq canvas { position: absolute; left: -15px; bottom: 0; width: 200px; height: 200px; pointer-events: none; mix-blend-mode: screen; }
+.kafra-der { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+#k-dice { margin: 0; font-size: 12px; color: #1b2a55; font-style: italic; min-height: 16px; }
+.k-zeny { font-size: 14px; color: #1b2a55; } .k-zeny b { color: #a8761a; }
+.k-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+.k-tabs button { min-width: 0; min-height: 32px; padding: 0 12px; font-size: 13px; }
+.k-tabs button.activo { border-image-source: url(../assets/ui/boton_on.png); }
+#k-lista { flex: 1; overflow-y: auto; max-height: 52vh; display: flex; flex-direction: column; gap: 4px; padding-right: 4px; }
+.k-fila { display: flex; align-items: center; gap: 8px; border: 1px solid #c3cde3; border-radius: 2px; padding: 4px 6px; background: #f7f9fe; }
+.k-fila .k-txt { flex: 1; min-width: 0; font-size: 12px; color: #222; } .k-fila .k-txt b { color: #1b2a55; font-size: 13px; }
+.k-fila button { min-width: 110px; min-height: 32px; font-size: 12px; padding: 0 8px; }
+.k-fila button:disabled { opacity: 0.45; }
+.k-fila canvas { width: 50px; height: 56px; flex: none; image-rendering: pixelated; }
+.k-grande { font-size: 22px; font-weight: 800; color: #1b2a55; text-align: center; margin: 6px 0; }
+#h-der .zeny b { color: #ffe38a; }
+#subir-cambiar { margin-top: 6px; min-width: 200px; }
+
+/* Opciones (0.9.3): filas con etiqueta a la izquierda y control a la derecha */
+#opciones .ro-cuerpo { max-height: 86vh; overflow-y: auto; min-width: min(360px, 92vw); }
+.op-sec { margin: 8px 0 2px; font-size: 13px; color: #1b2a55; border-bottom: 1px solid #b6c3e2; width: 100%; text-align: left; }
+.op-fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; color: #1b2a55; font-size: 13px; }
+.op-fila select { font: inherit; font-size: 13px; padding: 2px 4px; border: 1px solid #8ea2cf; border-radius: 2px; background: #fff; min-width: 110px; }
+.op-fila input[type=checkbox] { width: 18px; height: 18px; }
+.op-fila input[type=range] { width: 150px; }
+#fps { position: fixed; top: 4px; right: 50%; transform: translateX(50%); z-index: 50; display: none; pointer-events: none;
+       font: bold 11px sans-serif; color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000; }
+
+/* 0.9.5: clase meta + Auto, recomendados y atributos explicados */
+.auto-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; margin: 4px 0 8px; font-size: 13px; color: #fff; text-shadow: 0 1px 2px #000; }
+.ro-cuerpo .auto-barra { color: #1b2a55; text-shadow: none; }
+.auto-barra select { font: inherit; font-size: 13px; padding: 2px 4px; border: 1px solid #8ea2cf; border-radius: 2px; background: #fff; color: #1b2a55; max-width: 72vw; }
+.auto-barra input[type=checkbox] { width: 18px; height: 18px; }
+.auto-barra .b-build { width: 100%; text-align: center; opacity: 0.9; font-size: 11px; }
+.tarjeta.recom { box-shadow: 0 0 0 3px #f2c94c, 0 0 12px #f2c94c; }
+#pausa-attr { list-style: none; margin: 0; padding: 0; width: 100%; max-width: 520px; font-size: 11px; color: #1b2a55; }
+#pausa-attr li { padding: 2px 0; border-bottom: 1px dotted #c3cde6; }
+#pausa-attr li.build b { color: #b8860b; }
+#pausa-attr i { opacity: 0.75; }
+#pausa .ro-cuerpo { max-height: 90vh; overflow-y: auto; }
+#clase-build { flex-direction: column; gap: 8px; }
+#pausa .ro-cuerpo > * { flex-shrink: 0; }   /* con desplazamiento, la ventana de estado no se encoge */
+.tarjeta .t-cuerpo span { overflow-wrap: anywhere; }
+
+/* 0.9.6: inicio con la pantalla de título original de RO (rag_title), interfaz escalable en PC, Opciones en pestañas */
+#menu { background: #f6c1cf url(../assets/ui/inicio.webp) left center / contain no-repeat; align-items: flex-end; justify-content: center; padding-right: max(5vw, 16px); }
+@media (max-aspect-ratio: 5/4) { #menu { background-position: center top; align-items: center; justify-content: flex-end; padding-right: 16px; } }
+.menu-caja { box-shadow: 0 4px 18px rgba(0,0,0,0.45); }
+.menu-caja .ro-titulo { display: flex; align-items: center; gap: 4px; }
+.m-icono { width: 16px; height: 16px; image-rendering: auto; }
+.ventana > *, #hud > *:not(#h-exp-barra):not(#h-aviso) { zoom: var(--ui, 1); }
+.op-tabs { display: flex; gap: 2px; width: 100%; border-bottom: 1px solid #8ea2cf; }
+.op-tabs button { min-width: 0; flex: 1; min-height: 30px; padding: 0 6px; font-size: 12px; border-width: 0 4px; opacity: 0.65; }
+.op-tabs button.activo { opacity: 1; }
+.op-pag { display: flex; flex-direction: column; gap: 8px; width: 100%; min-height: 150px; }
+.op-ayuda { font-size: 11px; color: #3f4a6a; text-align: left; }
+#teclas-ayuda { display: none; position: fixed; left: 8px; bottom: 6px; z-index: 4; pointer-events: none; font: 600 11px sans-serif; color: #fff; text-shadow: 0 1px 2px #000; zoom: var(--ui, 1); }
+#opciones .ro-ventana { width: min(430px, 94vw); }
+
+/* 0.10.1: selección de personaje estilo RO (9 ranuras en 3 páginas) */
+#seleccion { background: #f6c1cf url(../assets/ui/inicio.webp) left center / contain no-repeat; align-items: flex-end; padding-right: max(3vw, 12px); }
+@media (max-aspect-ratio: 5/4) { #seleccion { align-items: center; padding-right: 16px; } }
+.sel-caja { width: min(560px, 96vw); }
+.sel-ranuras { display: flex; gap: 8px; justify-content: center; width: 100%; }
+.sel-ranura { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; min-height: 150px;
+  border: 1px solid #8ea2cf; border-radius: 3px; background: #eef2fa; border-image: none; color: #1b2a55; font-weight: 600; }
+.sel-ranura.sel { background: #fff7d6; box-shadow: 0 0 0 2px #f2c94c; }
+.sel-ranura.vacia { justify-content: center; color: #7a86a8; }
+.sel-ranura canvas { width: 70px; height: 100px; }
+.sel-ranura b { font-size: 13px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sel-ranura small { font-size: 10px; font-weight: 500; color: #3f62a8; }
+.sel-info { font-size: 11px; color: #1b2a55; min-height: 16px; text-align: center; }
+.sel-pagina span { min-width: 60px; text-align: center; font-weight: 700; color: #1b2a55; }
+.sel-confirmar { display: none; flex-direction: column; gap: 6px; align-items: center; width: 100%; padding-top: 6px; border-top: 1px dotted #8ea2cf; }
+.sel-confirmar input { font: inherit; padding: 4px 6px; border: 1px solid #8ea2cf; user-select: text; -webkit-user-select: text; }
+.sel-confirmar input.mal { border-color: #d33; background: #fff0f0; }
+#seleccion .fila-botones button { min-width: 110px; }
+.c-meta { color: #1b2a55; font-size: 13px; }
+.c-meta select { font: inherit; font-size: 12px; max-width: 230px; }
+.c-meta-desc { display: block; color: #3f62a8; font-size: 11px; }
+button:disabled { opacity: 0.45; cursor: default; }
+
+/* 0.10.2: HUD de ciudad (sin reloj de partida, barra de habilidades ni conteo de monstruos) */
+#hud.ciudad #h-atajos, #hud.ciudad #h-exp-barra, #hud.ciudad #h-der span:not(.zeny), #hud.ciudad #h-jefe { display: none !important; }
+#hud.ciudad #h-tiempo { font-size: 18px; }
+#h-aviso.chico { font-size: 15px; top: 22%; color: #fff; }
+
+/* NPC, inventario y Navegación (0.10.3-0.10.5) */
+#panel .panel-caja { width: min(560px, 96vw); max-height: 94vh; }
+#panel .ro-cuerpo { max-height: 80vh; overflow-y: auto; align-items: stretch; }
+#pn-top { display: flex; gap: 10px; align-items: flex-end; }
+#pn-ret { width: 80px; height: 110px; flex: none; image-rendering: pixelated; }
+#pn-texto { flex: 1; color: #1b2a55 !important; font-size: 14px; text-align: left; padding-bottom: 8px; }
+#pn-cuerpo .lista-inv, #pn-cuerpo.lista-inv { display: flex; flex-direction: column; gap: 4px; max-height: 46vh; overflow-y: auto; }
+#pn-pie button { min-width: 110px; }
+.inv-ico { width: 24px; height: 24px; image-rendering: pixelated; flex: none; }
+.k-fila .v { min-width: 100px; }
+#h-mini { position: absolute; right: calc(10px + env(safe-area-inset-right)); top: 56px; width: 120px; height: 120px; border: 2px solid #8ea2cf; border-radius: 3px; background: #10131d; opacity: 0.88; pointer-events: auto; }
+#h-bt { position: absolute; right: calc(10px + env(safe-area-inset-right)); top: 182px; display: flex; gap: 6px; }
+#h-bt button { pointer-events: auto; min-width: 0; min-height: 36px; width: 56px; padding: 0; margin: 0; font-size: 13px; }
+#h-navinfo { display: none; position: absolute; left: 50%; top: 44px; transform: translateX(-50%); align-items: center; gap: 6px; padding: 2px 8px; border-radius: 3px; background: rgba(10,14,28,0.7); font-size: 13px; font-weight: 700; color: #ffe14a; }
+#h-navinfo button { pointer-events: auto; min-width: 0; min-height: 26px; width: 30px; padding: 0; margin: 0; font-size: 12px; }
+#h-hablar { display: none; position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%); pointer-events: auto; min-width: 190px; min-height: 48px; font-size: 16px; margin: 0; }
+#h-items { position: absolute; right: calc(8px + env(safe-area-inset-right)); bottom: calc(8px + env(safe-area-inset-bottom)); display: flex; gap: 4px; }
+#hud.ciudad #h-items { display: none; }
+.slot-item { position: relative; width: 38px; height: 38px; pointer-events: auto; border: 1px solid #8ea2cf; border-radius: 3px; background: rgba(16,22,44,0.7); }
+.slot-item img { width: 32px; height: 32px; margin: 2px; image-rendering: pixelated; }
+.slot-item em { position: absolute; right: 2px; bottom: 0; font-style: normal; font-size: 11px; font-weight: 800; color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000; }
+.slot-item small { position: absolute; left: 2px; top: 0; font-size: 8px; color: #cdd8f5; text-shadow: 0 0 2px #000; }
+.slot-item.vacio { opacity: 0.4; }
+
+#h-bt button { width: 38px; font-size: 11px; }
+#h-status.puntos { animation: pt 1s infinite alternate; }
+@keyframes pt { from { filter: none; } to { filter: brightness(1.6) drop-shadow(0 0 4px #ffe14a); } }
+#clase-tarde { margin-top: 6px; min-width: 160px; }
+
+.ro-lleno.sp { filter: hue-rotate(20deg) saturate(1.4) brightness(1.1); }
+#h-bt { width: 130px; flex-wrap: wrap; justify-content: flex-end; }
+#h-skill.puntos { animation: pt 1s infinite alternate; }
+
+/* Equipo y servicios (0.12) */
+.eq-tabs { display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: 3px; }
+.eq-tabs button { min-width: 0; width: auto; flex: none; min-height: 26px; margin: 0; font-size: 11px; padding: 0 8px; }
+.eq-tabs button.activo { outline: 2px solid #ffd84a; }
+#h-bt { width: 170px; }
+
+#h-est { position: absolute; left: 50%; transform: translateX(-50%); top: calc(64px + env(safe-area-inset-top)); font: bold 12px sans-serif; text-shadow: 0 0 3px #000, 0 0 3px #000; pointer-events: none; white-space: nowrap; }
+#hud.ciudad #h-est { display: none; }
+
+/* 0.14.1: banner de zona y avisos de objeto obtenido, como en RO */
+#h-banner { position: absolute; left: 0; right: 0; top: 17%; text-align: center; pointer-events: none; opacity: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+#h-banner.on { animation: bn 4.2s ease-out both; }
+#h-banner b { font: 900 28px/1.1 sans-serif; color: #fff; text-shadow: 0 2px 6px #000, 0 0 12px rgba(0,0,0,.8); letter-spacing: 1px; }
+#h-banner small { font: 700 12px sans-serif; color: #ffcf9a; text-shadow: 0 1px 3px #000; letter-spacing: 2px; text-transform: uppercase; }
+#h-banner i { display: block; width: min(360px, 60vw); height: 5px; background: linear-gradient(90deg, transparent, #ff9a3c 25%, #ffd29a 50%, #ff9a3c 75%, transparent); border-radius: 3px; box-shadow: 0 0 10px #ff7a1a; }
+@keyframes bn { 0% { opacity: 0; transform: scale(.92); } 12% { opacity: 1; transform: scale(1); } 75% { opacity: 1; } 100% { opacity: 0; } }
+#h-obtenido { position: absolute; left: 50%; transform: translateX(-50%); top: calc(56px + env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 4px; align-items: center; pointer-events: none; }
+#h-obtenido div { display: flex; align-items: center; gap: 6px; background: rgba(250,250,252,.94); color: #223; border: 1px solid #8a93a8; border-radius: 4px; padding: 3px 10px 3px 4px; font: 700 12px sans-serif; box-shadow: 0 2px 6px rgba(0,0,0,.45); animation: ob .25s ease-out; }
+#h-obtenido img { width: 20px; height: 20px; image-rendering: pixelated; }
+@keyframes ob { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+#h-items .slot-item { width: 34px; height: 34px; }
+#h-items { flex-wrap: wrap; justify-content: flex-end; width: calc(4 * 34px + 3 * 4px); }   /* 8 atajos en 2 filas: ya no pisan la barra de habilidades */
+#h-items .slot-item img { width: 28px; height: 28px; margin: 2px; }
+
+.lista-logros .logro { opacity: .62; }
+.lista-logros .logro.ok { opacity: 1; }
+.lista-logros .logro.ok b { color: #b8860b; }
+.lista-logros .logro em { font-style: normal; font-weight: 800; margin-left: auto; white-space: nowrap; }
+
+/* 0.15.3: editor del HUD */
+body.hud-editando .ventana { display: none !important; }
+body.hud-editando #hud { display: block !important; }
+body.hud-editando #hud * { pointer-events: none !important; }
+body.hud-editando #hud .hud-ed, body.hud-editando #fps.hud-ed, body.hud-editando #joy.hud-ed { pointer-events: auto !important; touch-action: none; cursor: move; }
+.hud-ed { outline: 1px dashed rgba(255,255,255,.65); outline-offset: 2px; }
+.hud-sel { outline: 2px solid #ffd24a !important; outline-offset: 2px; }
+.hud-off { visibility: hidden !important; }
+body.hud-editando .hud-off { visibility: visible !important; filter: opacity(.3) !important; }
+/* en la ciudad o sin partida hay piezas ocultas o vacías: se muestran con ejemplo para poder editarlas */
+body.hud-editando #hud #h-atajos, body.hud-editando #hud #h-exp-barra, body.hud-editando #hud #h-jefe, body.hud-editando #hud #h-est, body.hud-editando #hud #h-navinfo, body.hud-editando #hud #h-hablar { display: block !important; }
+body.hud-editando #hud #h-items { display: flex !important; min-height: 72px; }
+body.hud-editando #hud #h-navinfo { display: flex !important; }
+body.hud-editando #hud #h-der span:not(.zeny) { display: inline !important; }
+body.hud-editando #hud #h-banner { opacity: 1 !important; animation: none !important; }
+body.hud-editando #hud #h-est { min-height: 18px; min-width: 140px; }
+body.hud-editando #hud #h-est:empty::before { content: 'Veneno · Silencio'; color: #c9f; }
+body.hud-editando #hud #h-aviso:empty::before { content: 'Aviso de ejemplo'; }
+body.hud-editando #hud #h-banner:empty::before { content: 'Nombre de la zona'; font: 900 28px sans-serif; color: #fff; text-shadow: 0 2px 6px #000; }
+body.hud-editando #hud #h-obtenido:empty::before { content: 'Objeto obtenido'; background: rgba(250,250,252,.94); color: #223; border: 1px solid #8a93a8; border-radius: 4px; padding: 3px 10px; font: 700 12px sans-serif; }
+body.hud-editando #hud #h-jefe #h-jefe-nombre:empty::before { content: 'Jefe'; }
+body.hud-editando #hud #h-navtxt:empty::before { content: 'Destino'; }
+body.hud-editando #hud #h-atajos:empty, body.hud-editando #hud #h-exp-barra { min-height: 6px; }
+body.hud-editando #hud #h-atajos:empty { min-height: 44px; }
+body.hud-editando #fps { display: block !important; }
+body.hud-editando #fps:empty::before { content: '120 FPS'; }
+body.hud-editando #joy { display: block !important; left: 14vw !important; top: 52vh !important; z-index: 6; }
+#hud-panel { display: none; position: fixed; z-index: 40; left: 50%; bottom: 0; transform: translateX(-50%); width: min(620px, 100vw); max-height: 48vh; overflow-y: auto; box-sizing: border-box;
+  background: rgba(10,14,28,.94); border: 1px solid #8ea2cf; border-radius: 6px 6px 0 0; color: #fff; font: 12px sans-serif; text-align: left; padding: 4px 8px 6px; }
+body.hud-editando #hud-panel { display: block; }
+#hud-panel.arriba { bottom: auto; top: 0; border-radius: 0 0 6px 6px; }
+#hud-panel .hp-cab { display: flex; align-items: center; gap: 8px; position: sticky; top: 0; background: rgba(10,14,28,.98); padding: 2px 0; z-index: 1; }
+#hud-panel .hp-cab b { font-size: 14px; color: #ffd24a; }
+#hud-panel #hp-msg { flex: 1; color: #9fe3a0; font-size: 11px; }
+#hud-panel.min .hp-cuerpo { display: none; }
+#hud-panel .hp-cuerpo { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; }
+#hud-panel .hp-fila { display: flex; align-items: center; gap: 6px; min-height: 28px; }
+#hud-panel .hp-fila input[type=range] { flex: 1; min-width: 0; }
+#hud-panel .hp-fila output { width: 46px; text-align: right; font-variant-numeric: tabular-nums; }
+#hud-panel .hp-fila select { flex: 1; min-width: 0; font-size: 12px; }
+#hud-panel .hp-el, #hud-panel .hp-btns, #hud-panel .hp-ayuda { grid-column: 1 / -1; }
+#hud-panel .hp-btns { flex-wrap: wrap; }
+#hud-panel .hp-ayuda { margin: 2px 0; color: #aab; font-size: 11px; }
+#hud-panel button { pointer-events: auto; min-width: 0; min-height: 28px; margin: 0; padding: 0 8px; font-size: 12px; }
+@media (max-width: 560px) { #hud-panel .hp-cuerpo { grid-template-columns: 1fr; } #hud-panel { max-height: 44vh; } }
+
+/* 0.17.0: ventana de Navegación con las piezas originales de navigation_interface3 (botones, cierre, fondo inferior) */
+#panel.nav-orig .ro-cuerpo button, #panel.nav-orig .k-fila button, #panel.nav-orig #pn-pie button {
+  background: url(../assets/ui/navegacion/btn.png) center / 100% 100% no-repeat; border: 0; color: #1b2a55; font-weight: 700; image-rendering: pixelated; min-height: 30px; text-shadow: 0 1px 0 #fff;
+}
+#panel.nav-orig .ro-cuerpo button:hover, #panel.nav-orig #pn-pie button:hover { background-image: url(../assets/ui/navegacion/btn_over.png); }
+#panel.nav-orig .ro-cuerpo button:active, #panel.nav-orig #pn-pie button:active, #panel.nav-orig .ro-cuerpo button.activo { background-image: url(../assets/ui/navegacion/btn_press.png); color: #fff; text-shadow: 0 1px 0 #1b2a55; }
+#panel.nav-orig #pn-pie { background: url(../assets/ui/navegacion/pie.png) center / 100% 100% no-repeat; padding: 6px 10px; border-radius: 3px; }
+#panel.nav-orig #pn-pie button:last-child { background: url(../assets/ui/navegacion/cerrar.png) center / contain no-repeat; flex: none; min-width: 30px; width: 34px; height: 30px; margin: 0 auto; font-size: 0; }
+#panel.nav-orig #pn-pie button:last-child:hover { background-image: url(../assets/ui/navegacion/cerrar_over.png); }
+/* icono original de MVP junto al nombre del jefe */
+#h-jefe.mvp #h-jefe-nombre::before { content: ''; display: inline-block; width: 24px; height: 24px; margin-right: 4px; vertical-align: middle; background: url(../assets/ui/mvp.png) center / contain no-repeat; image-rendering: pixelated; }
+
+/* 0.18.0: seguimiento de misiones activas */
+#h-mision { position: absolute; left: 8px; top: calc(150px + env(safe-area-inset-top)); white-space: pre; font: 600 11px/1.35 sans-serif; color: #ffe9a8; text-shadow: 0 0 3px #000, 0 0 3px #000; pointer-events: none; max-width: 46vw; overflow: hidden; }
+#h-mision:empty { display: none; }
+#hud.ciudad #h-mision { display: none; }
+
+/* 0.19: botón de emoticonos (un solo icono que despliega la barra) */
+#h-emo { position: absolute; left: 8px; bottom: calc(104px + env(safe-area-inset-bottom)); display: flex; flex-direction: column-reverse; align-items: flex-start; gap: 4px; pointer-events: auto; z-index: 3; }
+#emo-btn, #emo-barra button { background: linear-gradient(#fdfdff, #c9d3ea); border: 1px solid #7b88aa; border-radius: 6px; padding: 2px; width: 42px; height: 42px; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,.5); }
+#emo-btn:active, #emo-barra button:active { background: #aebbe0; }
+#emo-btn canvas, #emo-barra canvas { image-rendering: pixelated; width: 34px; height: 34px; display: block; margin: auto; }
+#emo-barra { display: none; grid-template-columns: repeat(6, 42px); gap: 3px; padding: 5px; background: rgba(20,28,52,.82); border: 1px solid #7b88aa; border-radius: 6px; max-height: 40vh; overflow-y: auto; }
+body.hud-editando #hud #h-emo { outline: 1px dashed #ffd84a; }
+
+/* 0.19: bloqueos de mundos y ranuras */
+.tarjeta.bloqueada, .sel-ranura.bloqueada { filter: grayscale(0.85) brightness(0.7); }
+#mundos-aviso { text-align: center; color: #ffd84a; font-weight: bold; margin: 4px 0; }
+
+/* 0.19: Mapa Mundial */
+.mm-caja { position: relative; width: 100%; max-width: 560px; margin: 0 auto 6px; border: 2px solid #8a6a2a; border-radius: 4px; overflow: hidden; line-height: 0; }
+.mm-img { width: 100%; display: block; }
+.mm-pin { position: absolute; transform: translate(-50%, -50%); box-sizing: border-box; width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 2px solid #3a2a0a; background: #ffd84a; color: #3a2a0a; font-size: 15px; font-weight: bold; line-height: 24px; cursor: pointer; box-shadow: 0 0 6px #000; }
+.mm-pin.hecho { background: #5fe08a; } .mm-pin.bloq { background: #777; color: #fff; }
+.mm-pin.sel { outline: 3px solid #fff; animation: mmlat 0.9s infinite alternate; }
+@keyframes mmlat { to { transform: translate(-50%, -50%) scale(1.2); } }
+.mm-ciudad { position: absolute; transform: translate(-50%, -50%); font-size: 11px; line-height: 1.2; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; pointer-events: none; white-space: nowrap; }
+.k-mm { display: block; margin: 4px auto; } .k-mm img { vertical-align: middle; height: 18px; image-rendering: pixelated; }
+
+/* 0.19: tintes */
+.tn-fila { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 6px 0 10px; }
+.tn-c, .tn-q { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #3a2a0a; padding: 0; cursor: pointer; }
+.tn-q { background: #ddd; color: #333; font-weight: bold; }
+.tn-c.nuevo { border-style: dashed; opacity: 0.75; } .tn-c.sel { outline: 3px solid #fff; }
+.tn-vista { display: block; margin: 0 auto; }
+
+/* 0.19: los botones redondos/cuadrados propios no usan la pieza ancha de RO */
+#emo-btn, #emo-barra button, .mm-pin, .tn-c, .tn-q { border-image: none; min-width: 0; min-height: 0; }
+#emo-btn, #emo-barra button { border: 1px solid #7b88aa; }
+.mm-pin, .tn-c, .tn-q { border: 2px solid #3a2a0a; box-sizing: border-box; }
+.tn-c.nuevo { border-style: dashed; }
+
+/* 0.38: fondos de menú y selección completos: ilustración entera + copia desenfocada que rellena los lados */
+.ventana.fondo-arte { overflow: hidden; }
+.ventana.fondo-arte::before { content: ''; position: absolute; inset: -30px; background: var(--fondo) center / cover no-repeat; filter: blur(22px) brightness(0.85); z-index: -1; pointer-events: none; }
+.ventana.fondo-arte::after { content: ''; position: absolute; inset: 0; background: var(--fondo) center / contain no-repeat; z-index: -1; pointer-events: none; }
+
+/* 0.39: página de gráficos con presets y explicación de cada ajuste */
+.op-bloque { display: flex; flex-direction: column; gap: 2px; width: 100%; padding-bottom: 6px; border-bottom: 1px dotted #b8c4e2; }
+.op-preset { background: #e8eefb; padding: 6px; border: 1px solid #8ea2cf; border-radius: 2px; }
+.op-desc { font-size: 11px; line-height: 1.3; color: #3f4a6a; text-align: left; margin: 0; }
+.op-sub { font-size: 12px; font-weight: bold; color: #1b2a55; text-align: left; margin: 4px 0 0; border-bottom: 1px solid #8ea2cf; }
+#opciones .op-pag[data-pag="graficos"] { max-height: 62vh; overflow-y: auto; }
+
+/* 0.39: filas que no se aplastan (botones agrupados y con salto de línea) y paneles que se desplazan en pantallas bajas */
+.k-fila { flex-wrap: wrap; }
+.k-fila .k-txt { flex: 1 1 180px; }
+.k-fila .k-bots { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; margin-left: auto; }
+.k-fila .k-bots button { min-width: 72px; }
+.k-fila .k-bots button.chico { min-width: 40px; }
+#panel .ro-cuerpo > * { flex-shrink: 0; }
+@media (max-height: 560px) {
+  #pn-ret { width: 56px; height: 77px; }
+  #pn-top { gap: 8px; } #pn-texto { font-size: 12px; padding-bottom: 4px; }
+  .k-tabs button { min-height: 28px; padding: 0 8px; font-size: 12px; }
+  #pn-cuerpo .lista-inv, #pn-cuerpo.lista-inv { max-height: 56vh; }
+}
+
+/* 0.48 · Calidad Mejorada en la interfaz: marcos, botones, barras y ventanas ampliados 2× (assets/hd/ui). CALIDAD pone la clase `hd` en <html>.
+   Los cortes de border-image se duplican (la imagen mide el doble) y el ancho de borde queda igual. */
+html.hd button { border-image: url(../assets/hd/ui/boton.webp) 0 12 fill / 0 6px stretch; image-rendering: auto; }
+html.hd button:active, html.hd button.flecha.activo, html.hd .k-tabs button.activo { border-image-source: url(../assets/hd/ui/boton_on.webp); }
+html.hd .ro-titulo { border-image: url(../assets/hd/ui/titulo.webp) 0 24 fill / 0 12px stretch; }
+html.hd .ro-gauge { border-image: url(../assets/hd/ui/barra_fondo.webp) 0 8 0 4 fill / 0 4px 0 2px stretch; image-rendering: auto; }
+html.hd .ro-lleno { border-image: url(../assets/hd/ui/barra_azul.webp) 0 8 fill / 0 4px stretch; image-rendering: auto; }
+html.hd .ro-lleno.roja { border-image-source: url(../assets/hd/ui/barra_roja.webp); }
+html.hd #h-atajos { background-image: url(../assets/hd/ui/shortcut_bg.webp); image-rendering: auto; }
+html.hd #estado { background-image: url(../assets/hd/ui/statwin_bg.webp); image-rendering: auto; }
+html.hd #panel.nav-orig .ro-cuerpo button, html.hd #panel.nav-orig .k-fila button, html.hd #panel.nav-orig #pn-pie button { background-image: url(../assets/hd/ui/navegacion/btn.webp); image-rendering: auto; }
+html.hd #panel.nav-orig .ro-cuerpo button:hover, html.hd #panel.nav-orig #pn-pie button:hover { background-image: url(../assets/hd/ui/navegacion/btn_over.webp); }
+html.hd #panel.nav-orig .ro-cuerpo button:active, html.hd #panel.nav-orig #pn-pie button:active, html.hd #panel.nav-orig .ro-cuerpo button.activo { background-image: url(../assets/hd/ui/navegacion/btn_press.webp); }
+html.hd #panel.nav-orig #pn-pie { background-image: url(../assets/hd/ui/navegacion/pie.webp); }
+html.hd #panel.nav-orig #pn-pie button:last-child { background-image: url(../assets/hd/ui/navegacion/cerrar.webp); }
+html.hd #panel.nav-orig #pn-pie button:last-child:hover { background-image: url(../assets/hd/ui/navegacion/cerrar_over.webp); }
+html.hd #h-jefe.mvp #h-jefe-nombre::before { background-image: url(../assets/hd/ui/mvp.webp); image-rendering: auto; }
+html.hd #menu, html.hd #seleccion { background-image: url(../assets/hd/ui/inicio.webp); }
+
+/* 0.51: botones de velocidad del juego (x1 x2 x4 x5 x10), una pieza del editor del HUD ('h-vel') */
+#h-vel { position: absolute; left: 38%; top: calc(46px + env(safe-area-inset-top)); display: flex; gap: 2px; pointer-events: auto; z-index: 3; }
+#h-vel button { min-width: 34px; height: 24px; padding: 0 4px; font: bold 12px sans-serif; color: #fff; background: rgba(20,28,52,.78); border: 1px solid #7b88aa; border-radius: 5px; cursor: pointer; }
+#h-vel button.on { background: #e0a800; color: #1a1a1a; border-color: #ffe27a; }
+#hud.ciudad #h-vel { display: none; }
+body.hud-editando #hud #h-vel { outline: 1px dashed #ffd84a; }

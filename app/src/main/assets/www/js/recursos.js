@@ -1,8 +1,6 @@
 'use strict';
 // ═══════════════════════════════════════════════════════════════════════════
-//  RECURSOS DE WARCRAFT Y STARCRAFT (0.20)
-//  · Maná (Warcraft III): todos los héroes y las unidades lanzadoras (sacerdote, hechicera, chamán, necromante,
-//    banshee, druidas, dríada). Máximo y regeneración que suben con el nivel, como la Inteligencia del héroe.
+//  RECURSOS DE STARCRAFT (0.20; Warcraft III se retiró en la 0.23)
 //  · Energía (StarCraft): solo los lanzadores (médico, fantasma, espectro, crucero, nave de ciencia, reina,
 //    profanador, alto templario, arconte oscuro, árbitro, corsario y los héroes que lo son). Máximo 200, como en el original.
 //  · Cada habilidad que no es el ataque básico, ni pasiva, ni aura gasta maná o energía; si no llega, espera.
@@ -11,23 +9,19 @@
 //  Las clases de Diablo II tienen su propio sistema (diablo.js).
 // ═══════════════════════════════════════════════════════════════════════════
 const RECURSOS = (() => {
-  const CAST_WC = new Set(['necromante', 'sacerdote', 'hechicera', 'chaman', 'banshee', 'druida_garra', 'druida_talon', 'driada']);
   const CAST_SC = new Set(['sc_medico', 'sc_fantasma', 'sc_espectro', 'sc_crucero', 'sc_nave_ciencia', 'sc_reina', 'sc_profanador', 'sc_alto_templario', 'sc_arconte_oscuro',
     'sc_arbitro', 'sc_corsario', 'kerrigan', 'stukov', 'duran', 'mengsk', 'dugalle', 'tassadar', 'aldaris', 'raszagal']);
   const POC = {
-    warcraft: { pv1: ['Poción de curación', 'BTNPotionGreenSmall', 0.3, 0], pv2: ['Poción de curación mayor', 'BTNPotionGreen', 0.6, 0], pm1: ['Poción de maná', 'BTNPotionBlueSmall', 0, 0.4],
-      pm2: ['Poción de maná mayor', 'BTNPotionBlueBig', 0, 0.8], prj: ['Poción de rejuvenecimiento menor', 'BTNLesserRejuvPotion', 0.25, 0.25], prs: ['Poción de restauración', 'BTNPotionOfRestoration', 1, 1] },
     starcraft: { pv1: ['Botiquín de campo', 'sc/365', 0.3, 0], pv2: ['Nanobotiquín', 'sc/366', 0.6, 0], pm1: ['Célula de energía', 'sc/63', 0, 0.4],
       pm2: ['Cristal khaydarin', 'sc/318', 0, 0.8], prj: ['Glándula de regeneración', 'sc/297', 0.25, 0.25], prs: ['Matriz de restauración', 'sc/247', 1, 1] },
   };
   const ORDEN = ['pv1', 'pv2', 'pm1', 'pm2', 'prj', 'prs'];
   const MAX_N = 5, CASILLAS = 6;
-  const ok = () => G && G.p && !G.p.d2 && G.modo !== 'sheeptag';
-  const estetica = () => fqDe(G.p.pj) === 'starcraft' ? 'starcraft' : 'warcraft';
+  const ok = () => G && G.p && !G.p.d2;
+  const estetica = () => 'starcraft';
   function tipoDe(pj) {
     const d = PJ[pj]; if (!d || d.d2) return null;
     const fq = fqDe(pj);
-    if (fq === 'warcraft') return d.tipo === 'heroe' && pj !== 'oveja' || CAST_WC.has(pj) ? 'mana' : null;
     if (fq === 'starcraft') return CAST_SC.has(pj) ? 'energia' : null;
     return null;
   }
@@ -139,7 +133,7 @@ const RECURSOS = (() => {
       const r = p.rec, w = CASILLAS * (s + 2) - 2;
       x.fillStyle = 'rgba(0,0,0,.7)'; x.fillRect(sl, y - 10, w, 7);
       x.fillStyle = r.tipo === 'energia' ? '#a040e0' : '#2850d0'; x.fillRect(sl + 1, y - 9, (w - 2) * r.val / r.max, 5);
-      x.font = 'bold 9px FrizQT, sans-serif'; x.textAlign = 'left'; x.fillStyle = '#d8e0ff'; x.lineWidth = 2; x.strokeStyle = '#000';
+      x.font = 'bold 9px Georgia, serif'; x.textAlign = 'left'; x.fillStyle = '#d8e0ff'; x.lineWidth = 2; x.strokeStyle = '#000';
       const t = (r.tipo === 'energia' ? 'Energía ' : 'Maná ') + Math.floor(r.val) + '/' + r.max; x.strokeText(t, sl + w + 4, y - 3); x.fillText(t, sl + w + 4, y - 3);
     }
     for (let i = 0; i < CASILLAS; i++) {
@@ -148,7 +142,7 @@ const RECURSOS = (() => {
       x.strokeStyle = est === 'starcraft' ? '#3a8ab0' : '#8a7040'; x.lineWidth = 1; x.strokeRect(cx + 0.5, y + 0.5, s - 1, s - 1);
       if (c) {
         const im = img(datos(c.k)[1]); if (im) x.drawImage(im, cx + 1, y + 1, s - 2, s - 2);
-        x.font = 'bold 10px FrizQT, sans-serif'; x.textAlign = 'right'; x.fillStyle = '#fff'; x.lineWidth = 2; x.strokeStyle = '#000'; x.strokeText(c.n, cx + s - 2, y + s - 3); x.fillText(c.n, cx + s - 2, y + s - 3);
+        x.font = 'bold 10px Georgia, serif'; x.textAlign = 'right'; x.fillStyle = '#fff'; x.lineWidth = 2; x.strokeStyle = '#000'; x.strokeText(c.n, cx + s - 2, y + s - 3); x.fillText(c.n, cx + s - 2, y + s - 3);
         zonas.push({ x: cx, y, w: s, h: s, i });
       }
     }
