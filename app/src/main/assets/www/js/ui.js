@@ -3,17 +3,17 @@
 const NATIVO = window.BRNative || null;   // puente de la APK (actualizador, FPS, salir); en el navegador no está
 const $ = id => document.getElementById(id);
 const UI = (() => {
-  let prepMapa = 0, prepModo = PERFIL.modo || 'normal', prepPj = PERFIL.ultimoPj || 'soldado', prepRaza = null, volverOpciones = 'menu';
-  // roster completo: cualquier personaje (Warcraft, StarCraft…) en cualquier mapa, con filtros por franquicia, tipo y raza
+  let prepMapa = 0, prepModo = PERFIL.modo === 'infinito' ? 'infinito' : 'normal', prepPj = PERFIL.ultimoPj || 'sc_marine', prepRaza = null, volverOpciones = 'menu';
+  // roster completo: cualquier personaje (StarCraft o Diablo II) en cualquier mapa, con filtros por franquicia, tipo y raza
   let prepFiltro = PERFIL.filtroFq || null, prepTipo = PERFIL.filtroTipo || 'todos';
   let anuncioT = null;
-  const fqAct = () => FRANQ[PERFIL.fq] && !FRANQ[PERFIL.fq].proximamente ? PERFIL.fq : 'warcraft';
+  const fqAct = () => FRANQ[PERFIL.fq] && !FRANQ[PERFIL.fq].proximamente ? PERFIL.fq : 'starcraft';
   const mon = fq => FRANQ[fq || fqAct()].icoMoneda + ' ' + moneda(fq || fqAct());
   const icoM = fq => FRANQ[fq || fqAct()].icoMoneda;
   function tema(fq) {   // estilo de la interfaz según la franquicia
     for (const k of Object.keys(FRANQ)) document.body.classList.toggle('fq-' + k, k === (fq || fqAct()));
   }
-  const LOGO = { warcraft: ['WARCRAFT', 'SURVIVOR', 'Los héroes de Azeroth contra hordas sin fin.'], starcraft: ['STARCRAFT', 'SURVIVOR', 'Terran, Zerg y Protoss contra el Enjambre.'], diablo: ['DIABLO', 'SURVIVOR', 'Los héroes de Santuario contra los Males Menores.'] };
+  const LOGO = { starcraft: ['STARCRAFT', 'SURVIVOR', 'Terran, Zerg y Protoss contra el Enjambre.'], diablo: ['DIABLO', 'SURVIVOR', 'Los héroes de Santuario contra los Males Menores.'] };
   // Retrato animado de StarCraft (los .smk del juego) en un canvas; si no hay, el sprite
   const animRet = new Map();
   function retratoGrande(canvas, look) {
@@ -34,7 +34,7 @@ const UI = (() => {
     im.onload = pinta;
     animRet.set(canvas, setInterval(() => { if (canvas.offsetParent) pinta(); }, 100));
   }
-  function ultimoPj(fq) { const u = (PERFIL.ultimoPjFq || {})[fq]; if (u && PJ[u]) return u; const l = Object.keys(PJ).filter(k => fqDe(k) === fq); return fq === 'warcraft' && PJ[PERFIL.ultimoPj] && fqDe(PERFIL.ultimoPj) === 'warcraft' ? PERFIL.ultimoPj : (l.find(pjDesbloqueado) || l[0]); }
+  function ultimoPj(fq) { const u = (PERFIL.ultimoPjFq || {})[fq]; if (u && PJ[u]) return u; const l = Object.keys(PJ).filter(k => fqDe(k) === fq); return PJ[PERFIL.ultimoPj] && fqDe(PERFIL.ultimoPj) === fq ? PERFIL.ultimoPj : (l.find(pjDesbloqueado) || l[0]); }
 
   function pantalla(id) {
     for (const p of document.querySelectorAll('.pantalla')) p.style.display = 'none';
@@ -63,12 +63,13 @@ const UI = (() => {
       if (r) $('continuar-info').textContent = r.n + ' · ' + r.mapa + ' · Nv ' + r.nivel + ' · ' + r.t; }
     const pj = ultimoPj(fq);
     const lg = LOGO[fq]; $('menu-logo').innerHTML = lg[0] + '<span>' + lg[1] + '</span>'; $('menu-lema').textContent = lg[2];
-    $('btn-altar').querySelector('span').textContent = fq === 'starcraft' ? 'Bahía' : fq === 'diablo' ? 'Herrería' : 'Altar';
+    $('btn-altar').querySelector('span').textContent = fq === 'diablo' ? 'Herrería' : 'Bahía';
+    $('btn-altar').querySelector('i').textContent = fq === 'diablo' ? '⚒' : '🔧';
     const mf = $('menu-fq'); mf.innerHTML = '';
     for (const [id, f] of Object.entries(FRANQ)) {
       const b = document.createElement('button'); b.className = 'fq-btn' + (id === fq ? ' sel' : '') + (f.proximamente ? ' bloq' : '');
       b.innerHTML = `<b>${f.n}</b><small>${f.proximamente ? 'Próximamente' : f.sub}</small>`;
-      b.onclick = () => { if (f.proximamente) return anunciar(f.n, f.roster ? 'Los mapas de Santuario llegan en la 0.14: sus 7 clases ya se juegan en Azeroth y Koprulu (Preparar → filtro Diablo)' : 'Llega en una próxima versión'); AUDIO.init(); AUDIO.sfx('clic'); PERFIL.fq = id; guardarPerfil(); prepRaza = null; menu(); };
+      b.onclick = () => { if (f.proximamente) return anunciar(f.n, f.roster ? 'Los mapas de Santuario llegan en la 0.14: sus 7 clases ya se juegan en Koprulu (Preparar → filtro Diablo)' : 'Llega en una próxima versión'); AUDIO.init(); AUDIO.sfx('clic'); PERFIL.fq = id; guardarPerfil(); prepRaza = null; menu(); };
       mf.appendChild(b);
     }
     retratoGrande($('menu-retrato'), PJ[pj].look);
@@ -76,20 +77,20 @@ const UI = (() => {
     const delFq = MAPAS.filter(m => m.fq === fq);
     $('menu-pie').textContent = `Partidas: ${PERFIL.partidas} · Enemigos derrotados: ${PERFIL.matados} · Mapas ganados (${FRANQ[fq].n}): ${delFq.filter(m => PERFIL.ganados[m.id]).length}/${delFq.length}`;
     $('m-sfx').textContent = AJ.sfx ? '🔊' : '🔇'; $('m-mus').style.opacity = AJ.musica ? 1 : 0.4;
-    AUDIO.musicaInicia(fq === 'starcraft' ? 'menu_sc' : fq === 'diablo' ? 'menu_d2' : 'menu');
+    AUDIO.musicaInicia(fq === 'diablo' ? 'menu_d2' : 'menu_sc');
   }
 
   // ─── Preparar ───
   function preparar() {
     pantalla('preparar');
     const fq = fqAct();
-    const um = (PERFIL.ultimoMapaFq || {})[fq] || (fq === 'warcraft' ? PERFIL.ultimoMapa : null);
+    const um = (PERFIL.ultimoMapaFq || {})[fq] || PERFIL.ultimoMapa;
     prepMapa = MAPAS.findIndex(m => m.id === um && m.fq === fq);
     if (prepMapa < 0 || !mapaDesbloqueado(prepMapa)) prepMapa = MAPAS.findIndex(m => m.fq === fq);
     if (!PJ[prepPj]) prepPj = ultimoPj(fq);
     if (!prepFiltro || (prepFiltro !== 'todos' && (!FRANQ[prepFiltro] || (FRANQ[prepFiltro].proximamente && !FRANQ[prepFiltro].roster)))) prepFiltro = fq;
     if (prepRaza !== 'todas' && (!prepRaza || !RAZAS[prepRaza])) prepRaza = PJ[prepPj].raza;
-    if (prepRaza !== 'todas' && prepFiltro !== 'todos' && (RAZAS[prepRaza].fq || 'warcraft') !== prepFiltro) prepRaza = 'todas';
+    if (prepRaza !== 'todas' && prepFiltro !== 'todos' && RAZAS[prepRaza].fq !== prepFiltro) prepRaza = 'todas';
     pintarPreparar();
   }
   function pintarPreparar() {
@@ -106,7 +107,7 @@ const UI = (() => {
       mp.appendChild(b);
     });
     const md = $('prep-modos'); md.innerHTML = '';
-    for (const [id, n, d] of [['normal', 'Normal', '15 min · jefe final'], ['infinito', 'Infinito', 'sin final, jefes cada 5 min'], ['sheeptag', 'Sheep Tag', 'eres una oveja: granjas contra lobos']]) {
+    for (const [id, n, d] of [['normal', 'Normal', '15 min · jefe final'], ['infinito', 'Infinito', 'sin final, jefes cada 5 min']]) {
       const b = document.createElement('button'); b.className = 'modo' + (prepModo === id ? ' sel' : '');
       b.innerHTML = `<b>${n}</b> <small>${d}</small>`; b.onclick = () => { prepModo = id; PERFIL.modo = id; AUDIO.sfx('clic'); pintarPreparar(); };
       md.appendChild(b);
@@ -117,7 +118,7 @@ const UI = (() => {
       b.innerHTML = `<b>${x.n}</b> <small>${x.d}</small>`; b.onclick = () => { PERFIL.dif = id; guardarPerfil(); AUDIO.sfx('clic'); pintarPreparar(); };
       df.appendChild(b);
     }
-    // roster completo con filtros: cualquier personaje vale en cualquier mapa (los de Warcraft en StarCraft y al revés)
+    // roster completo con filtros: cualquier personaje vale en cualquier mapa (los de Diablo en StarCraft y al revés)
     const pasaFq = id => prepFiltro === 'todos' || fqDe(id) === prepFiltro;
     const tipoOk = (id, d, t) => t === 'todos' || (t === 'heroe' ? d.tipo === 'heroe' : t === 'unidad' ? d.tipo === 'unidad' : pjDesbloqueado(id));
     const pasaTipo = (id, d) => tipoOk(id, d, prepTipo);
@@ -135,9 +136,9 @@ const UI = (() => {
     const rz = $('prep-razas'); rz.innerHTML = '';
     pestana(rz, prepRaza === 'todas', 'Todas', () => { prepRaza = 'todas'; AUDIO.sfx('clic'); pintarPreparar(); });
     for (const [id, r] of Object.entries(RAZAS)) {
-      if (prepFiltro !== 'todos' && (r.fq || 'warcraft') !== prepFiltro) continue;
+      if (prepFiltro !== 'todos' && r.fq !== prepFiltro) continue;
       if (!Object.entries(PJ).some(([k, d]) => d.raza === id && pasaTipo(k, d))) continue;
-      const b = pestana(rz, prepRaza === id, r.n + (prepFiltro === 'todos' ? `<small>${FRANQ[r.fq || 'warcraft'].n}</small>` : ''), () => { prepRaza = id; AUDIO.sfx('clic'); pintarPreparar(); });
+      const b = pestana(rz, prepRaza === id, r.n + (prepFiltro === 'todos' ? `<small>${FRANQ[r.fq].n}</small>` : ''), () => { prepRaza = id; AUDIO.sfx('clic'); pintarPreparar(); });
       b.style.color = r.c;
     }
     const pj = $('prep-pjs'); pj.innerHTML = '';
@@ -279,7 +280,7 @@ const UI = (() => {
 
   // ─── Subida de nivel ───
   function textoOpcion(o) {
-    if (o.tipo === 'oro') { const f = FRANQ[G ? G.mapa.fq : 'warcraft']; return { ico: ICO.html('otros', f.moneda === 'min' ? 'oro_sc' : 'oro', f.icoMoneda), n: f.moneda === 'min' ? 'Cristales de mineral' : 'Bolsa de oro', d: '+' + o.v + ' de ' + f.nMoneda, tag: f.moneda === 'min' ? 'Minerales' : 'Oro' }; }
+    if (o.tipo === 'oro') { const f = FRANQ[G ? G.mapa.fq : 'starcraft']; return { ico: ICO.html('otros', f.moneda === 'min' ? 'oro_sc' : 'oro', f.icoMoneda), n: f.moneda === 'min' ? 'Cristales de mineral' : 'Bolsa de oro', d: '+' + o.v + ' de ' + f.nMoneda, tag: f.moneda === 'min' ? 'Minerales' : 'Oro' }; }
     if (o.tipo === 'cura') return { ico: ICO.html('otros', 'comida', '🍖'), n: 'Festín', d: 'Recuperas la mitad de tu vida', tag: 'Cura' };
     if (o.tipo === 'obj') { const d = OBJ[o.id]; return { ico: ICO.html('obj', o.id, d.ico), n: d.n, d: d.d, tag: o.lvl ? 'Objeto · nivel ' + (o.lvl + 1) : 'Objeto nuevo' }; }
     const d = H[o.id];
@@ -381,9 +382,16 @@ const UI = (() => {
     $('notas-texto').innerHTML = `
       <h3>Cómo se juega</h3>
       <p>Mueve con el dedo en cualquier parte de la pantalla (o WASD / mando). Tus ataques y habilidades se lanzan solos. Al subir de nivel eliges entre 3 mejoras: habilidades de tu propio personaje u objetos. Desde nivel ${NIVEL_ULT} aparece la <b>definitiva</b>: se usa con el botón ★ cuando está cargada.</p>
-      <p>Algunos héroes tienen <b>destino</b>: al nivel 10 eliges su camino (Arthas: la Luz o Frostmourne; Grom: beber o no la sangre de Mannoroth; Illidan: el Cráneo de Gul'dan; Kael'thas: la magia vil; Medivh: el Profeta o Sargeras). Otros evolucionan solos (Kel'Thuzad, Sylvanas). Cada destino llega con su <b>cinemática</b> y los diálogos originales en español (toca la pantalla para pasar de frase; se pueden saltar o apagar en Opciones).</p>
-      <p>Al ganar un mapa puedes <b>seguir luchando</b>: los enemigos se vuelven más duros y al minuto 30 llega un jefe secreto…</p>
-      <p>Los élites (brillo dorado) y los jefes sueltan cofres. Cada mapa dura 15 minutos y termina con un jefe; ganarlo abre el siguiente, más difícil. El oro sirve para desbloquear héroes y comprar mejoras en el Altar.</p>
+      <p>Algunos héroes de StarCraft tienen <b>destino</b> con su cinemática: Raynor sube a su buitre, Kerrigan pasa de Fantasma a Reina de Espadas, Fénix renace como Dragón, Tassadar elige entre Arconte y Templario Tétrico, Stukov y Duran muestran lo que de verdad son. Las 7 clases de Diablo II crecen con su árbol de habilidades, sus atributos y su equipo.</p>
+      <p>Al ganar un mapa puedes <b>seguir luchando</b>: los enemigos se vuelven más duros y llegan más jefes.</p>
+      <p>Los élites (brillo dorado) y los jefes sueltan cofres. Cada mapa dura 15 minutos y termina con un jefe; ganarlo abre el siguiente, más difícil. Los minerales (StarCraft) y el oro de Tristán (Diablo) sirven para desbloquear personajes y comprar mejoras en la Bahía de Ingeniería o la Herrería de Griswold.</p>
+      <h3>Versión 0.23 · Adiós a Warcraft III: solo StarCraft y Diablo II</h3>
+      <p><b>Warcraft III se retira del juego.</b> Sus sprites no se veían bien en movimiento, así que se van sus 56 personajes, sus 11 mapas, sus enemigos y jefes, sus cinemáticas, sus tiendas (Mercado Goblin y compañía), su consola, su música, sus voces, el modo Sheep Tag y la Oveja Rancia. Quedan <b>StarCraft: Brood War</b> (48 personajes, 11 mapas) y <b>Diablo II</b> (7 clases, 11 mapas de Santuario), lo que mejor se ve.</p>
+      <p><b>Tu perfil:</b> el oro de Azeroth que tenías se convierte en minerales (1 a 1). Las mejoras compradas se conservan. Una partida guardada de la versión anterior no se puede continuar (cambió la lista de mapas).</p>
+      <p><b>Objetos de la partida</b> con nombres e iconos de StarCraft (Mejora de Armas, Placas de Neoacero, Propulsores Iónicos, Amuleto Khaydarin, Lanzamisiles Hellfire…), con los mismos efectos. La mejora que revive ahora es el <b>Cristal Khalis</b>.</p>
+      <p><b>Interfaz de Diablo II:</b> el menú de Santuario ya no usa los marcos de piedra de Warcraft, sino su propio estilo oscuro con bordes dorados. Los sonidos de la interfaz vienen del botón de StarCraft y de los santuarios de Diablo II.</p>
+      <p><b>Fauna de Koprulu:</b> el huevo de pascua de las ovejas sigue en los planetas de StarCraft con su fauna (Rhynadon, Bengalas, Kakaru…); tócala muchas veces y verás. El mercader de Santuario sigue trayendo lo de la Liga Kel-Moriana, y los prisioneros liberados son soldados o fanáticos.</p>
+      <p><b>Juego más ligero:</b> fuera casi 480 MB de sprites, mapas, íconos y audio de Warcraft III (el contenido pasa de 1,1 GB a unos 610 MB), así que la instalación y las actualizaciones son mucho más rápidas.</p>
       <h3>Versión 0.22 · Guardar y salir</h3>
       <p><b>Guardar y salir</b> (en la pausa): guarda la partida tal cual (héroe, nivel, habilidades, objetos, pociones, inventario y árbol de Diablo II, enemigos, jefes, campamentos, misiones, templos, mercader, reloj, oro y muertes) y vuelve al menú. El oro de la partida se cobra al terminarla.</p>
       <p><b>Continuar partida</b> (en el menú): la retoma donde la dejaste, con un par de segundos de respiro. Hay una partida guardada, como en Diablo II.</p>

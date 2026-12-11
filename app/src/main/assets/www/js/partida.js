@@ -10,10 +10,10 @@
 //  un área y su habilidad…) y los datos fijos del juego (PJ, H, EN, MAPAS…) se guardan como enlace, no como copia.
 // ═══════════════════════════════════════════════════════════════════════════
 const PARTIDA = (() => {
-  const CLAVE = 'wcs_partida', VERSION = 1;
+  const CLAVE = 'wcs_partida', VERSION = 2;   // (0.23) v2: sin los mapas de Warcraft III cambian los índices de MAPAS
   // tablas fijas del juego: lo que apunte a ellas se guarda como «enlace»
   const FIJAS = ['PJ', 'H', 'EN', 'OBJ', 'MAPAS', 'MAPAS_META', 'MAPAS_D2', 'MAPAS_SC', 'FRANQ', 'JEFES', 'ITEMS', 'TIENDAS', 'EVENTOS_MAPA', 'DIFICULTADES', 'MEJORAS', 'SKINS', 'INVOC', 'RAZAS',
-    'D2_BASES', 'D2_UNICOS', 'D2_CONJUNTOS', 'D2_ENGARCES', 'D2_AFIJOS', 'D2_AFIJOS_M', 'D2_RAROS', 'D2_POCIONES', 'D2_HECHIZOS', 'D2_CLASES', 'D2_CUBO', 'D2_DIALOGOS', 'SHEEPTAG', 'ESCENAS'];
+    'D2_BASES', 'D2_UNICOS', 'D2_CONJUNTOS', 'D2_ENGARCES', 'D2_AFIJOS', 'D2_AFIJOS_M', 'D2_RAROS', 'D2_POCIONES', 'D2_HECHIZOS', 'D2_CLASES', 'D2_CUBO', 'D2_DIALOGOS', 'ESCENAS'];
   let fijas = null;
   function registro() {
     if (fijas) return fijas;
@@ -145,7 +145,7 @@ const PARTIDA = (() => {
     ARTE.precargar([...new Set(G.en.map(e => e.lookAct || e.look).concat(G.al.map(a => a.look)).filter(Boolean))]);
     recalcular();
     UI.tema(G.mapa.fq); UI.pantalla(null); UI.botonTienda(null);
-    if (G.jefe && G.jefe.vida > 0) { const d = JEFES[G.jefe.jefe] || {}; AUDIO.musicaJefe(d.oveja ? 'oveja' : G.mapa.fq === 'starcraft' ? 'jefe_sc' : G.mapa.fq === 'diablo' ? (d.final && AUDIO_META.musica['jefe_' + G.mapa.id] ? 'jefe_' + G.mapa.id : 'jefe_d2') : 'jefe'); }
+    if (G.jefe && G.jefe.vida > 0) { const d = JEFES[G.jefe.jefe] || {}; AUDIO.musicaJefe(G.mapa.fq === 'starcraft' ? 'jefe_sc' : G.mapa.fq === 'diablo' ? (d.final && AUDIO_META.musica['jefe_' + G.mapa.id] ? 'jefe_' + G.mapa.id : 'jefe_d2') : 'jefe_sc'); }
     UI.anunciar('Partida reanudada', G.p.titulo + ' · ' + G.mapa.n + ' · ' + s.res.t);
     return true;
   }

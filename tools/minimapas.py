@@ -1,4 +1,4 @@
-# (0.21) Minimapa de cada mapa para la consola de Warcraft III / StarCraft: une las losetas reducidas en mini.webp
+# (0.21) Minimapa de cada mapa para la consola de StarCraft: une las losetas reducidas en mini.webp
 import os, re, sys
 from PIL import Image
 raiz = sys.argv[1]

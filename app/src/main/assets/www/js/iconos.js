@@ -1,5 +1,5 @@
 'use strict';
-// Íconos originales de Warcraft III (iconos-datos.js + assets/iconos/): en HTML y para dibujar en el canvas.
+// Íconos originales de StarCraft y Diablo II (iconos-datos.js + assets/iconos/): en HTML y para dibujar en el canvas.
 // Si una habilidad no tiene ícono, se usa su emoji de siempre.
 const ICO = (() => {
   const D = typeof ICONOS !== 'undefined' ? ICONOS : { hab: {}, obj: {}, mej: {}, otros: {} };

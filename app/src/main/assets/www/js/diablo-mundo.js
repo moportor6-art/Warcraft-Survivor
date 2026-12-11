@@ -228,7 +228,7 @@ const D2MISION = (() => {
   }
   // ── enganches con la partida ──
   function alEmpezar() {
-    if (!G || G.mapa.fq !== 'diablo' || G.modo === 'sheeptag' || AJ.cine === false) return;
+    if (!G || G.mapa.fq !== 'diablo' || AJ.cine === false) return;
     PERFIL.d2vistos = PERFIL.d2vistos || {};
     const m = G.mapa, vid = VIDEO_ACTO[m.acto];
     const ini = () => { if (!PERFIL.d2vistos[m.id]) { PERFIL.d2vistos[m.id] = 1; guardarPerfil(); setTimeout(() => G && G.mapa === m && dialogo(m.id + '_ini'), 400); } };

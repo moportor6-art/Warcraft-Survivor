@@ -1,10 +1,10 @@
 // Simulador de balance: cada personaje juega solo (se aleja de los enemigos y recoge experiencia) en un mapa,
 // elige mejoras al azar con prioridad y se mide cuánto aguanta, cuántos derrota y qué nivel alcanza.
-// uso: node tools/balance.cjs [minutos] [mapa warcraft] [mapa starcraft] [hilos] [id ...]
+// uso: node tools/balance.cjs [minutos] [mapa de diablo] [mapa de starcraft] [hilos] [id ...]
 const { chromium } = require('/home/claude/pw/node_modules/playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 const WWW = path.resolve(__dirname, '../app/src/main/assets/www');
-const MIN = +(process.argv[2] || 8), MW = process.argv[3] || 'templo', MS = process.argv[4] || 'aiur', HILOS = +(process.argv[5] || 4);
+const MIN = +(process.argv[2] || 8), MW = process.argv[3] || 'cementerio', MS = process.argv[4] || 'aiur', HILOS = +(process.argv[5] || 4);
 const SOLO = process.argv.slice(6);
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html'; const f = path.join(WWW, p);
   if (!fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404); return r.end(); }
@@ -13,7 +13,7 @@ async function main() {
   const base = 'http://127.0.0.1:' + srv.address().port + '/';
   const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--enable-unsafe-swiftshader'] });
   const pg0 = await b.newPage(); await pg0.goto(base); await new Promise(r => setTimeout(r, 800));
-  const ids = SOLO.length ? SOLO : await pg0.evaluate(() => Object.keys(PJ).filter(k => k !== 'oveja'));
+  const ids = SOLO.length ? SOLO : await pg0.evaluate(() => Object.keys(PJ));
   const res = {};
   let cola = ids.slice();
   async function hilo() {
